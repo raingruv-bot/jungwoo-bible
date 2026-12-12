@@ -135,6 +135,14 @@ nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-
 #sheet h2{font-size:15px;margin:18px 0 8px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid.num{grid-template-columns:repeat(5,minmax(0,1fr))}
 .grid button{padding-inline:2px;line-height:1.25;flex-direction:column;gap:3px;min-height:48px}
+.grid.books{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.grid.books button.book-option{min-height:44px;padding:3px 6px;gap:2px;line-height:1.1;white-space:nowrap}
+.book-option .book-label{gap:2px;white-space:nowrap}
+.book-option .book-label>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-option .book-ko{font-size:clamp(12px,3.75vw,15px)}
+.book-option .book-en{font-size:clamp(9px,2.85vw,11px)}
+.book-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:6px 0 8px;background:var(--bg)}
+button.book-tab{min-height:56px;padding:4px 8px 12px;border-radius:8px;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);font-weight:700}
 #search{animation:drop .22s ease-out}
 @keyframes drop{from{transform:translateY(-24px);opacity:.3}to{transform:none;opacity:1}}
 input[type=search],textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;font-size:16px}
@@ -723,13 +731,22 @@ function openMemo(b,c,v,lang){
 function openBooks(){
   if(!data.ko)return;
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
-  const close=()=>s.hidden=true;
-  w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{textContent:"닫기",style:"flex:1",onclick:close})));
-  [["구약",0,39],["신약",39,66]].forEach(([t,a,z])=>{
-    const g=el("div",{className:"grid"});
-    for(let b=a;b<z;b++)g.append(el("button",{className:`book-option${b===st.b?" on":""}`,onclick:()=>openChapters(b)},bookLabel(b),ribbons(colorSet(d=>d.b===b))));
-    w.append(el("h2",{textContent:t}),g);
-  });
+  let testament=st.b<39?0:1;
+  const closeRow=el("div",{className:"row",style:"padding-top:10px"},el("button",{textContent:"닫기",style:"flex:1",onclick:()=>s.hidden=true}));
+  const tabs=el("div",{className:"book-tabs",role:"group"});
+  tabs.setAttribute("aria-label","성경 책 분류");
+  const grid=el("div",{className:"grid books"});
+  const oldTab=el("button",{className:"book-tab",textContent:"구약",onclick:()=>selectTestament(0)});
+  const newTab=el("button",{className:"book-tab",textContent:"신약",onclick:()=>selectTestament(1)});
+  const renderBooks=()=>{
+    const [start,end]=testament===0?[0,39]:[39,66];
+    grid.textContent="";
+    for(let b=start;b<end;b++)grid.append(el("button",{className:`book-option${b===st.b?" on":""}`,onclick:()=>openChapters(b)},bookLabel(b),ribbons(colorSet(d=>d.b===b))));
+    oldTab.classList.toggle("on",testament===0);newTab.classList.toggle("on",testament===1);
+    oldTab.setAttribute("aria-pressed",String(testament===0));newTab.setAttribute("aria-pressed",String(testament===1));
+  };
+  function selectTestament(value){testament=value;s.scrollTop=0;renderBooks()}
+  tabs.append(oldTab,newTab);w.append(closeRow,tabs,grid);renderBooks();
 }
 function openChapters(b=st.b){
   if(!data.ko)return;
