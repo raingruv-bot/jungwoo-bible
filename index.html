@@ -2,7 +2,7 @@
 <title>정우의 성경</title>
 <meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
 <style>
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
@@ -10,7 +10,7 @@
 --h0:rgba(233,164,157,.5);--h1:rgba(240,186,130,.5);--h2:rgba(239,217,115,.5);--h3:rgba(176,208,155,.5);--h4:rgba(148,200,221,.5);--h5:rgba(178,164,220,.5);
 --r0:#a9645f;--r1:#b98660;--r2:#b09a50;--r3:#74906a;--r4:#5f8a9e;--r5:#71678f;
 --m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;
---ui:"Noto Sans KR",system-ui,sans-serif;--ko:"Gowun Batang","Noto Serif KR",serif;--en:"Literata",Georgia,serif;--card:"Song Myung","Gowun Batang",serif;--hand:"Gaegu","Gowun Batang",cursive}
+--ui:"Noto Sans KR",system-ui,sans-serif;--ko:"Gowun Batang","Noto Serif KR",serif;--en:"Literata",Georgia,serif;--card:"Noto Serif KR","Gowun Batang",serif;--hand:"Gaegu","Gowun Batang",cursive}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--panel:#1b202b;--ink:#e6e9f1;--muted:#99a2b8;--line:#2d3444;--accent:#8fabee;--on:#10131b;--sel:#8fabee24;--num:#f08ba0;--m-mark:#59c3b8;
 --button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
 --h0:rgba(229,115,115,.32);--h1:rgba(240,160,96,.32);--h2:rgba(232,201,74,.32);--h3:rgba(124,196,124,.32);--h4:rgba(90,174,208,.32);--h5:rgba(153,133,219,.32);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}}
@@ -60,7 +60,7 @@ button:disabled{opacity:.35;cursor:default}
 #where .book-label>span{max-width:100%;overflow-wrap:anywhere;text-align:center}
 #where .book-ko-long{font-size:clamp(13px,4.3vw,16px);word-break:keep-all;overflow-wrap:normal}
 #where .book-ko-extra-long{font-size:clamp(11px,3.8vw,15px);word-break:keep-all;overflow-wrap:normal}
-#where .book-ko-very-long{font-size:clamp(9.5px,3.2vw,13px);word-break:keep-all;overflow-wrap:normal}
+#where .book-ko-very-long{font-size:clamp(11px,4.3vw,18px);word-break:keep-all;overflow-wrap:normal}
 #where .book-en-long{font-size:clamp(8px,2.5vw,9px);word-break:normal;overflow-wrap:normal}
 #book-prev,#book-next{flex:0 0 20px;width:20px;font-size:17px}
 #chapter{flex:0 0 52px;min-height:56px;flex-direction:column;gap:2px;padding:2px}
@@ -209,30 +209,43 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 #cards button.on{background:#8d713a;border-color:#8d713a;color:#fffaf0}
 .card-size{min-width:42px;padding:4px 7px;display:flex;align-items:center;justify-content:center;gap:2px;line-height:1}
 .card-size .g-small{font-size:.8em}.card-size .g-large{font-size:1.25em}
-.ctop,.cbot{position:relative;display:flex;justify-content:center;align-items:center}
-.ctop{flex:0 0 auto;gap:4px;padding:70px 12px 0;flex-wrap:nowrap}
-.ctop>button{flex:0 1 auto;min-width:0;min-height:40px;padding:4px 7px;white-space:nowrap}
-.cref{position:relative;flex:0 0 auto;padding:10px 20px 0;text-align:center;font-size:19px;line-height:1.35;letter-spacing:.06em}
-.cref small{display:block;font:400 13px/1.8 var(--en);letter-spacing:.08em;color:#8d713a}
-.cbot{flex:0 0 auto;flex-direction:column;gap:7px;padding:0 16px 70px;font-variant-numeric:tabular-nums}
+.ctop,.cbot{position:relative;z-index:1;display:flex;justify-content:center;align-items:center}
+.ctop{flex:0 0 auto;flex-direction:column;gap:8px;padding:8px 12px 0}
+.card-actions{width:100%;display:flex;align-items:center;justify-content:space-between}
+#cards .card-action{width:42px;height:42px;min-height:42px;padding:8px;border-radius:50%;background:#fffaf073}
+#cards .card-actions>button:first-child{transform:translate(10px,10px)}
+#cards .card-actions>button:nth-child(2){transform:translateY(10px)}
+#cards .card-actions>#card-capture{padding:6px;transform:translate(-10px,10px)}
+.card-action svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cards #card-capture svg{width:26.4px;height:26.4px}
+.card-menu{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;flex-wrap:wrap}
+.card-menu>button{min-height:38px;padding:4px 12px;white-space:nowrap}
+.card-menu .card-size{min-height:38px}
+.cref{position:relative;z-index:1;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:7px 16px;text-align:center;font-size:clamp(24.2px,6.6vw,25.3px);line-height:1.3;letter-spacing:.04em;border:0;border-radius:12px;background:transparent;box-shadow:none}
+.cref::before{content:"";position:absolute;z-index:-1;inset:-12px -20px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.24) 0%,rgba(255,255,255,.16) 58%,rgba(255,255,255,.06) 82%,transparent 100%);filter:blur(8px);pointer-events:none}
+.cref small{display:block;font:400 15.95px/1.5 var(--en);letter-spacing:.05em;color:#8d713a}
+.cbot{flex:0 0 auto;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px));font-variant-numeric:tabular-nums}
 .cbot-controls,.csize-controls,.cverse-controls{display:flex;align-items:center;justify-content:center}
 .cbot-controls{gap:12px}
-.csize-controls,.cverse-controls{gap:6px}
-.cverse-controls button{min-width:40px;padding-inline:8px}
-.cverse-count{min-width:48px;text-align:center}
-.chint{flex:none;text-align:center;font-size:12px;color:#8d713a}
-.cbody{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;padding:8px 30px;text-align:center;font-family:var(--card);word-break:keep-all}
-.cin{margin:auto;max-width:560px;width:100%;animation:arise .65s ease-out}
+.csize-controls{gap:6px}
+.cverse-count{min-width:76px;padding:7px 14px;text-align:center;white-space:nowrap;border:1px solid #c9b27c;border-radius:12px;background:#fffaf099;color:#4a3a1c;font-size:16px;font-weight:700;box-shadow:0 2px 6px #4a3a1c1c}
+.menu-collapsed .cbot{display:none}
+.cbody{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;padding:8px 30px 16vh;text-align:center;font-family:var(--card);word-break:keep-all}
+.cin{position:relative;top:-10px;margin:auto;max-width:560px;width:100%;animation:arise .65s ease-out}
 @keyframes arise{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,10px)) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-.cko{line-height:1.95;margin-top:26px;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
+.cko{font-weight:700;line-height:1.95;margin-top:26px;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
 .cen{font-family:var(--en);line-height:1.7;text-shadow:0 0 12px #fff}
 .cko,.cen{animation:verseFloat 2s ease-in-out infinite}
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
 .cko+.cen{border-top:1px solid #b89a5c66;margin-top:22px;padding-top:18px;color:#6a5a3d}
 .cen:first-of-type{margin-top:26px}.cko+.cen:first-of-type{margin-top:22px}
-@media (max-width:420px){.ctop{gap:3px;padding-inline:8px}.ctop>button{padding-inline:5px;font-size:13px}.cref{font-size:18px}.cbot{padding-bottom:30px}.cbot-controls{gap:8px}.csize-controls,.cverse-controls{gap:4px}}
-@media (max-height:620px){.ctop{padding-top:40px}.cbot{padding-bottom:20px}}
-@media (prefers-reduced-motion:reduce){#cards::before,.cin,.cko,.cen,#search{animation:none}#cards::before{opacity:.8}}
+.card-gesture-hint{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;border:1px solid #c9b27c;border-radius:16px;background:#fffaf0e8;color:#4a3a1c;text-align:center;box-shadow:0 8px 28px #2b211b44;animation:cardHintFade 3s ease forwards;pointer-events:none}
+.card-gesture-hint div{display:flex;align-items:center;justify-content:center;gap:10px;font-size:23px;font-weight:700;line-height:1.3}
+.card-gesture-hint small{font-size:14px;font-weight:500}
+@keyframes cardHintFade{0%,72%{opacity:1}100%{opacity:0}}
+@media (max-width:420px){.ctop{padding-inline:8px}.cbot-controls{gap:8px}.cref{padding-inline:12px}}
+@media (max-height:620px){.cbody{padding-bottom:12vh}}
+@media (prefers-reduced-motion:reduce){#cards::before,.cin,.cko,.cen,#search,.card-gesture-hint{animation:none}#cards::before{opacity:.8}}
 </style>
 
 <header><div class="wrap">
@@ -945,30 +958,174 @@ const CARD_BACKGROUNDS=[
   "60_1_Peter.webp","61_2_Peter.webp","62_1_John.webp","63_2_John.webp","64_3_John.webp",
   "65_Jude.webp","66_Revelation.webp"
 ];
+let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardDrawVersion=0;
+const cardVerseCount=(b,c)=>Math.max(data.ko[b][c].length,data[cardMode]?.[b]?.[c]?.length||0);
+function positionCardTitle(){
+  const box=$("#cards"),reference=box.querySelector(".cref");
+  if(!reference)return;
+  reference.style.removeProperty("transform");
+  const titleRect=reference.getBoundingClientRect(),targetCenter=box.clientHeight*.215;
+  reference.style.transform=`translateY(${targetCenter-titleRect.top-titleRect.height/2}px)`;
+}
+let cardPositionFrame=0;
+window.addEventListener("resize",()=>{
+  if(cardV===null)return;
+  cancelAnimationFrame(cardPositionFrame);
+  cardPositionFrame=requestAnimationFrame(positionCardTitle);
+});
+function cardIcon(kind){
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+  if(kind==="camera"){
+    const body=document.createElementNS(ns,"path");
+    body.setAttribute("d","M4 8h3l1.5-2h8L18 8h2v11H4z");svg.append(body);
+    const lens=document.createElementNS(ns,"circle");
+    lens.setAttribute("cx","12");lens.setAttribute("cy","13");lens.setAttribute("r","3.5");svg.append(lens);
+  }else{
+    const path=document.createElementNS(ns,"path");
+    path.setAttribute("d",kind==="back"?"m15 18-6-6 6-6":kind==="up"?"m6 15 6-6 6 6":"m6 9 6 6 6-6");svg.append(path);
+  }
+  return svg;
+}
+function wrapCardText(ctx,text,maxWidth){
+  const lines=[];
+  for(const paragraph of String(text).split(/\n/)){
+    let line="";
+    for(const word of paragraph.split(/\s+/).filter(Boolean)){
+      const combined=line?`${line} ${word}`:word;
+      if(ctx.measureText(combined).width<=maxWidth){line=combined;continue}
+      if(line){lines.push(line);line=""}
+      let part="";
+      for(const char of Array.from(word)){
+        if(part&&ctx.measureText(part+char).width>maxWidth){lines.push(part);part=char}
+        else part+=char;
+      }
+      line=part;
+    }
+    if(line||!paragraph)lines.push(line);
+  }
+  return lines;
+}
+async function cardImageFile(){
+  const box=$("#cards"),{width,height}=box.getBoundingClientRect(),{b,c}=st,v=cardV,mode=cardMode;
+  if(!width||!height||v===null)throw new Error("Card view is not ready");
+  if(document.fonts?.ready)await document.fonts.ready;
+  const image=new Image();
+  await new Promise((resolve,reject)=>{
+    image.onload=resolve;image.onerror=()=>reject(new Error("Card background image could not be loaded"));
+    image.src=CARD_BACKGROUNDS[b];
+  });
+  const scale=Math.min(3,2400/Math.max(width,height),window.devicePixelRatio||1);
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Canvas is unavailable");
+  ctx.scale(scale,scale);ctx.fillStyle="#e8dbbb";ctx.fillRect(0,0,width,height);
+  const cover=Math.max(width/image.width,height/image.height),imageWidth=image.width*cover,imageHeight=image.height*cover;
+  ctx.drawImage(image,(width-imageWidth)/2,(height-imageHeight)/2,imageWidth,imageHeight);
+  const glow=ctx.createRadialGradient(width*.5,height*.48,0,width*.5,height*.48,Math.max(width,height)*.58);
+  glow.addColorStop(0,"#ffffffb8");glow.addColorStop(.38,"#fffbe866");glow.addColorStop(.72,"#ffefbd22");glow.addColorStop(1,"#ffefbd00");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
+  const drawCorner=(x,y,sx,sy)=>{
+    ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.strokeStyle="#a98744";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(3,58);ctx.lineTo(3,3);ctx.lineTo(58,3);ctx.moveTo(9,38);ctx.lineTo(9,9);ctx.lineTo(38,9);ctx.moveTo(9,22);ctx.quadraticCurveTo(22,22,22,9);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(16,12);ctx.lineTo(20,16);ctx.lineTo(16,20);ctx.lineTo(12,16);ctx.closePath();ctx.fillStyle="#a98744";ctx.fill();ctx.restore();
+  };
+  drawCorner(14,14,1,1);drawCorner(width-14,14,-1,1);drawCorner(14,height-14,1,-1);drawCorner(width-14,height-14,-1,-1);
+
+  const title=refKo(b,c,v),titleSize=Math.min(25.3,Math.max(24.2,width*.066)),titleFamily=getComputedStyle(box.querySelector(".cref")).fontFamily;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font=`700 ${titleSize}px ${titleFamily}`;
+  const titleLines=wrapCardText(ctx,title,width-64),titleLineHeight=titleSize*1.15;
+  const englishTitle=`${EN[b]} ${c+1}:${v+1}`;
+  const englishSize=15.95;
+  ctx.font=`400 ${englishSize}px "Literata", Georgia, serif`;
+  const englishWidth=ctx.measureText(englishTitle).width;
+  ctx.font=`700 ${titleSize}px ${titleFamily}`;
+  const titleWidth=Math.max(...titleLines.map(line=>ctx.measureText(line).width));
+  const titleBandWidth=Math.min(width-32,Math.max(englishWidth,titleWidth)+30);
+  const bandHeight=titleLines.length*titleLineHeight+englishSize*1.4+12;
+  const source=box.querySelector(mode==="ko"?".cko":".cen");
+  if(!source)throw new Error("Card verse is not ready");
+  const style=getComputedStyle(source),maxWidth=Math.min(560,width-48),fontFamily=style.fontFamily,fontWeight=style.fontWeight,color=style.color;
+  let fontSize=parseFloat(style.fontSize)||24,lineHeight=parseFloat(style.lineHeight)||fontSize*1.7;
+  const text=verse(mode,b,c,v);
+  ctx.textAlign="center";ctx.textBaseline="top";ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;
+  ctx.font=`${fontWeight} ${fontSize}px ${fontFamily}`;
+  let lines=wrapCardText(ctx,text,maxWidth),totalHeight=lines.length*lineHeight,maxTextHeight=height*.64;
+  if(totalHeight>maxTextHeight){
+    const fit=Math.max(.65,maxTextHeight/totalHeight);fontSize*=fit;lineHeight*=fit;
+    ctx.font=`${fontWeight} ${fontSize}px ${fontFamily}`;lines=wrapCardText(ctx,text,maxWidth);totalHeight=lines.length*lineHeight;
+  }
+  const textY=height*.46-totalHeight/2-10,titleCenter=height*.215,bandTop=Math.max(14,titleCenter-bandHeight/2);
+  ctx.save();ctx.translate(width/2,bandTop+bandHeight/2);ctx.scale(titleBandWidth/2,bandHeight/2);
+  const titleGlow=ctx.createRadialGradient(0,0,0,0,0,1);
+  titleGlow.addColorStop(0,"rgba(255,255,255,.24)");titleGlow.addColorStop(.58,"rgba(255,255,255,.16)");
+  titleGlow.addColorStop(.82,"rgba(255,255,255,.06)");titleGlow.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.filter="blur(6px)";ctx.fillStyle=titleGlow;ctx.fillRect(-1,-1,2,2);ctx.restore();ctx.filter="none";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="rgba(255,255,255,.82)";ctx.shadowBlur=6;
+  ctx.fillStyle="#33291a";ctx.font=`700 ${titleSize}px ${titleFamily}`;
+  titleLines.forEach((line,index)=>ctx.fillText(line,width/2,bandTop+titleSize*.72+index*titleLineHeight,width-48));
+  ctx.fillStyle="#8d713a";ctx.font=`400 ${englishSize}px "Literata", Georgia, serif`;ctx.fillText(englishTitle,width/2,bandTop+titleLines.length*titleLineHeight+englishSize*.65,width-48);
+  ctx.shadowBlur=0;
+  ctx.textAlign="center";ctx.textBaseline="top";ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;
+  ctx.font=`${fontWeight} ${fontSize}px ${fontFamily}`;
+  let verseY=textY;
+  for(const line of lines){ctx.fillText(line,width/2,verseY,maxWidth);verseY+=lineHeight}
+  ctx.shadowBlur=0;
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  if(!blob)throw new Error("Card image could not be encoded");
+  const filename=`Bible-${EN[b].replace(/[^a-z0-9]+/gi,"-")}-${c+1}-${v+1}.png`;
+  return new File([blob],filename,{type:"image/png"});
+}
+function downloadCard(file){
+  const url=URL.createObjectURL(file),link=el("a",{href:url,download:file.name});
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function captureCard(){
+  const button=$("#card-capture");button.disabled=true;
+  try{
+    const file=await cardImageFile();
+    if(navigator.share&&navigator.canShare?.({files:[file]})){
+      try{await navigator.share({files:[file],title:"말씀 카드"})}
+      catch(error){if(error.name==="AbortError")return;if(error.name!=="NotAllowedError")throw error;downloadCard(file);toast("말씀 카드를 이미지로 저장했어요")}
+    }else{downloadCard(file);toast("말씀 카드를 이미지로 저장했어요")}
+  }catch(error){console.error("Card image capture failed:",error);toast("말씀 카드를 캡처하지 못했어요")}
+  finally{button.disabled=false}
+}
 function openCards(){
   if(!data.ko)return;
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
   cardV=sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
-  const box=$("#cards");box.hidden=false;document.documentElement.style.overflow="hidden";
+  cardMenuOpen=false;cardMode="ko";
+  $("#hint").classList.remove("show");
+  const box=$("#cards");box.classList.add("menu-collapsed");box.hidden=false;document.documentElement.style.overflow="hidden";
   box.innerHTML=CORNERS;
   box.append(el("div",{className:"ctop"}),el("div",{className:"cref"}),el("div",{className:"cbody"}),el("div",{className:"cbot"}));
   drawCard();
+  const hint=el("div",{className:"card-gesture-hint","aria-live":"polite"},
+    el("div",{},el("span",{textContent:"←  →"}),el("small",{textContent:"장 이동"})),
+    el("div",{},el("span",{textContent:"↑  ↓"}),el("small",{textContent:"절 이동"})));
+  hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
+  box.append(hint);cardHintTimer=setTimeout(()=>{hint.remove();cardHintTimer=0},3000);
 }
 function closeCards(){
-  const v=cardV;cardV=null;$("#cards").hidden=true;document.documentElement.style.overflow="";
+  const v=cardV;cardV=null;cardDrawVersion++;clearTimeout(cardHintTimer);cardHintTimer=0;$("#cards").hidden=true;document.documentElement.style.overflow="";
   sel.clear();render(v);
 }
 async function drawCard(dir){
+  const drawVersion=++cardDrawVersion;
   stash("pos",st);
-  try{await Promise.all(["ko",...langs()].map(bible))}catch{toast("본문을 불러오지 못했어요");return}
-  if(cardV===null)return;
+  try{await Promise.all(["ko",...(cardMode==="en"?["en"]:[])].map(bible))}catch{if(drawVersion===cardDrawVersion)toast("본문을 불러오지 못했어요");return}
+  if(cardV===null||drawVersion!==cardDrawVersion)return;
   const {b,c}=st,v=cardV,box=$("#cards"),top=box.querySelector(".ctop"),reference=box.querySelector(".cref"),body=box.querySelector(".cbody"),bot=box.querySelector(".cbot");
   if(CARD_BACKGROUNDS[b])box.style.setProperty("--card-background",`url("${CARD_BACKGROUNDS[b]}")`);
   else box.style.removeProperty("--card-background");
+  box.classList.toggle("menu-collapsed",!cardMenuOpen);
   top.textContent="";body.textContent="";bot.textContent="";
   reference.replaceChildren(refKo(b,c,v),el("small",{textContent:`${EN[b]} ${c+1}:${v+1}`}));
-  const back=el("button",{textContent:"← 읽기",onclick:closeCards});
-  back.setAttribute("aria-label","읽기 화면으로 돌아가기");
+  const backButton=el("button",{id:"card-back",className:"card-action",title:"읽기 화면으로 돌아가기",onclick:closeCards},cardIcon("back"));
+  backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
   const adjustSize=delta=>{
     const scroll=body.scrollTop;
     cardFontScale=Math.max(.7,Math.min(1.5,Math.round((cardFontScale+delta)*10)/10));
@@ -977,25 +1134,34 @@ async function drawCard(dir){
   const smaller=el("button",{className:"card-size",title:"글자 작게",disabled:cardFontScale<=.7,onclick:()=>adjustSize(-.1)},el("span",{className:"g-small",textContent:"가"}),"−");
   const larger=el("button",{className:"card-size",title:"글자 크게",disabled:cardFontScale>=1.5,onclick:()=>adjustSize(.1)},"+",el("span",{className:"g-large",textContent:"가"}));
   smaller.setAttribute("aria-label","글자 작게");larger.setAttribute("aria-label","글자 크게");
-  top.append(back,...["ko","en","both"].map(k=>el("button",{className:st.mode===k?"on":"",onclick:()=>{st.mode=k;drawCard()}},modeLabel(k))));
+  const sizeControls=el("div",{className:"csize-controls"},smaller,larger);
+  const menuButton=el("button",{className:"card-action",title:cardMenuOpen?"메뉴 접기":"메뉴 펼치기",onclick:()=>{cardMenuOpen=!cardMenuOpen;drawCard()}},cardIcon(cardMenuOpen?"up":"down"));
+  menuButton.setAttribute("aria-label",cardMenuOpen?"메뉴 접기":"메뉴 펼치기");
+  menuButton.setAttribute("aria-expanded",String(cardMenuOpen));
+  const captureButton=el("button",{id:"card-capture",className:"card-action",title:"말씀 카드 캡처",onclick:captureCard},cardIcon("camera"));
+  captureButton.setAttribute("aria-label","말씀 카드 캡처");
+  const actions=el("div",{className:"card-actions"},backButton,menuButton,captureButton);
+  top.append(actions);
+  if(cardMenuOpen){
+    const korean=el("button",{className:cardMode==="ko"?"on":"",textContent:"한글",onclick:()=>{cardMode="ko";drawCard()}});
+    const english=el("button",{className:cardMode==="en"?"on":"",textContent:"Eng",onclick:()=>{cardMode="en";drawCard()}});
+    top.append(el("div",{className:"card-menu"},korean,english,sizeControls));
+  }
   const inner=el("div",{className:"cin"});
   const len=data.ko[b][c][v]?.length||0,koSize=((len<60?27:len<110?23:20)+(st.size-19))*cardFontScale;
-  for(const l of langs())inner.append(el("div",{className:l==="ko"?"cko":"cen",textContent:verse(l,b,c,v),style:`font-size:${l==="ko"?koSize:st.mode==="en"?koSize-3*cardFontScale:Math.max(14*cardFontScale,koSize-8*cardFontScale)}px`}));
+  const cardSize=cardMode==="ko"?koSize:koSize-3*cardFontScale;
+  inner.append(el("div",{className:cardMode==="ko"?"cko":"cen",textContent:verse(cardMode,b,c,v),style:`font-size:${cardSize}px`}));
   if(dir){const [fx,fy]={n:["0px","46px"],p:["0px","-46px"],cn:["70px","0px"],cp:["-70px","0px"]}[dir];inner.style.setProperty("--fx",fx);inner.style.setProperty("--fy",fy)}
-  body.append(inner);body.scrollTop=0;
-  const prev=el("button",{textContent:"‹",onclick:()=>stepCard(-1),disabled:b===0&&c===0&&v===0});
-  const next=el("button",{textContent:"›",onclick:()=>stepCard(1),disabled:b===65&&c===data.ko[65].length-1&&v===verseCount(b,c)-1});
-  prev.setAttribute("aria-label","이전 절");next.setAttribute("aria-label","다음 절");
-  const sizeControls=el("div",{className:"csize-controls"},smaller,larger);
-  const verseControls=el("div",{className:"cverse-controls"},prev,el("span",{className:"cverse-count",textContent:`${v+1} / ${verseCount(b,c)}`}),next);
-  bot.append(el("div",{className:"cbot-controls"},sizeControls,verseControls),el("div",{className:"chint",textContent:"← → 장 이동 · ↑ ↓ 절 넘김"}));
+  body.append(inner);body.scrollTop=0;requestAnimationFrame(positionCardTitle);document.fonts?.ready.then(positionCardTitle);
+  const verseCountLabel=el("span",{className:"cverse-count",textContent:`${KO[b]} ${c+1}장 ${v+1}/${cardVerseCount(b,c)}`});
+  bot.append(el("div",{className:"cbot-controls"},verseCountLabel));
 }
 async function stepCard(d){
   if(cardV===null)return;
   const v=cardV+d;
-  if(v>=0&&v<verseCount(st.b,st.c)){cardV=v;navigator.vibrate?.(6);return drawCard(d>0?"n":"p")}
+  if(v>=0&&v<cardVerseCount(st.b,st.c)){cardV=v;navigator.vibrate?.(6);return drawCard(d>0?"n":"p")}
   const p=nextPlace(d);if(!p)return;
-  [st.b,st.c]=p;cardV=d>0?0:verseCount(...p)-1;navigator.vibrate?.(8);drawCard(d>0?"n":"p");
+  [st.b,st.c]=p;cardV=d>0?0:cardVerseCount(...p)-1;navigator.vibrate?.(8);drawCard(d>0?"n":"p");
 }
 function chapterCard(d){
   if(cardV===null)return;
