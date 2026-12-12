@@ -958,7 +958,8 @@ const CARD_BACKGROUNDS=[
   "60_1_Peter.webp","61_2_Peter.webp","62_1_John.webp","63_2_John.webp","64_3_John.webp",
   "65_Jude.webp","66_Revelation.webp"
 ];
-let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardDrawVersion=0;
+const CARD_HISTORY_KEY="__jeongwooBibleCard";
+let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardDrawVersion=0,cardHistoryMarker=null,cardHistoryClosing=false,cardHistorySequence=0;
 const cardVerseCount=(b,c)=>Math.max(data.ko[b][c].length,data[cardMode]?.[b]?.[c]?.length||0);
 function positionCardTitle(){
   const box=$("#cards"),reference=box.querySelector(".cref");
@@ -1095,6 +1096,9 @@ async function captureCard(){
 }
 function openCards(){
   if(!data.ko)return;
+  const state=history.state&&typeof history.state==="object"?history.state:{};
+  cardHistoryMarker=`${Date.now()}-${++cardHistorySequence}`;
+  history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
   cardV=sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
   cardMenuOpen=false;cardMode="ko";
@@ -1109,7 +1113,10 @@ function openCards(){
   hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
   box.append(hint);cardHintTimer=setTimeout(()=>{hint.remove();cardHintTimer=0},3000);
 }
-function closeCards(){
+function closeCards(fromHistory=false){
+  if(cardV===null)return;
+  const marker=cardHistoryMarker;cardHistoryMarker=null;
+  if(!fromHistory&&marker&&history.state?.[CARD_HISTORY_KEY]===marker){cardHistoryClosing=true;history.back()}
   const v=cardV;cardV=null;cardDrawVersion++;clearTimeout(cardHintTimer);cardHintTimer=0;$("#cards").hidden=true;document.documentElement.style.overflow="";
   sel.clear();render(v);
 }
@@ -1261,6 +1268,10 @@ $("#highlight").onclick=()=>{if(sel.size)openColors([...sel].sort((a,b)=>a-b)[0]
 $("#pop").onclick=e=>{if(!e.target.closest("#pop .box"))closePop()};
 readDrag($("#main"));
 cardGesture($("#cards"));
+window.addEventListener("popstate",event=>{
+  if(cardHistoryClosing){cardHistoryClosing=false;return}
+  if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker)closeCards(true);
+});
 document.addEventListener("keydown",e=>{
   if(e.target.closest("input,textarea")||!$("#pop").hidden||!$("#sheet").hidden||!$("#search").hidden)return;
   const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0,u=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
