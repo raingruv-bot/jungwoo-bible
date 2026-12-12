@@ -958,8 +958,11 @@ const CARD_BACKGROUNDS=[
   "60_1_Peter.webp","61_2_Peter.webp","62_1_John.webp","63_2_John.webp","64_3_John.webp",
   "65_Jude.webp","66_Revelation.webp"
 ];
-const CARD_HISTORY_KEY="__jeongwooBibleCard";
+const CARD_HISTORY_KEY="__jeongwooBibleCard",EXIT_HISTORY_KEY="__jeongwooBibleExit";
 let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardDrawVersion=0,cardHistoryMarker=null,cardHistoryClosing=false,cardHistorySequence=0;
+const initialHistoryState=history.state&&typeof history.state==="object"?history.state:{};
+let exitHistoryMarker=initialHistoryState[EXIT_HISTORY_KEY]||`exit-${Date.now()}-${++cardHistorySequence}`;
+if(!initialHistoryState[EXIT_HISTORY_KEY])history.pushState({...initialHistoryState,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
 const cardVerseCount=(b,c)=>Math.max(data.ko[b][c].length,data[cardMode]?.[b]?.[c]?.length||0);
 function positionCardTitle(){
   const box=$("#cards"),reference=box.querySelector(".cref");
@@ -1270,7 +1273,11 @@ readDrag($("#main"));
 cardGesture($("#cards"));
 window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
-  if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker)closeCards(true);
+  if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){closeCards(true);return}
+  if(!exitHistoryMarker||event.state?.[EXIT_HISTORY_KEY]===exitHistoryMarker)return;
+  if(window.confirm("앱을 종료할까요?")){exitHistoryMarker=null;history.back();return}
+  const state=event.state&&typeof event.state==="object"?event.state:{};
+  history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
 });
 document.addEventListener("keydown",e=>{
   if(e.target.closest("input,textarea")||!$("#pop").hidden||!$("#sheet").hidden||!$("#search").hidden)return;
