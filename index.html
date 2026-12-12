@@ -162,7 +162,10 @@ mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
 #pop-backdrop.lite{background:#0003}
 .box.fixed{overflow:hidden;max-height:88vh}
 .stk{display:flex;flex-direction:column;gap:8px;flex:none;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.sbody{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;padding:2px 3px 4px}
+.settings-title{justify-content:space-between;min-height:42px}
+.settings-title-label{display:flex;align-items:center;gap:8px}
+.settings-title-label .gear-icon{width:18px;height:18px;color:var(--accent)}
+.sbody{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 3px 4px}
 .sh{font-size:14px;color:var(--muted);margin:8px 0 0;font-weight:700}
 .prev{pointer-events:none;background:var(--bg);border-radius:10px}
 .prev .memo{padding-block:0 2px}
@@ -1000,18 +1003,19 @@ function openSettings(){
   const bump=d=>{st.size=Math.max(15,Math.min(31,st.size+d));changed()};
   const sizes=el("div",{className:"row nw"},el("button",{textContent:"가−",onclick:()=>bump(-2)}),sizeLabel,el("button",{textContent:"가+",onclick:()=>bump(2)}));
   const head=el("div",{className:"stk"},
-    el("div",{className:"row",style:"justify-content:space-between"},el("b",{textContent:"보기 설정"}),el("button",{textContent:"닫기",onclick:closePop})),
-    hd("글자 크기"),sizes,hd("영어 글자 크기 (한영 보기)"));
+    el("div",{className:"row settings-title"},
+      el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"보기 설정"})),
+      el("button",{textContent:"닫기",onclick:closePop})));
   const tag=(b,k,v)=>{b.dataset[k]=v;return b};
   const sw=([k,n,bg,ink,acc])=>{const b=el("button",{className:"sw",onclick:()=>{st.skin=k;changed()}},el("b",{textContent:"가나다"}),el("i"),el("small",{textContent:n}));b.style.cssText=`--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}`;b.setAttribute("aria-label",n+" 화면 색");return tag(b,"k",k)};
   const auto=tag(el("button",{className:"opt",textContent:"자동 (휴대폰 설정 따라가기)",onclick:()=>{st.skin="auto";changed()}}),"k","auto");
   const ens=[2,1,0].map(i=>tag(el("button",{className:"opt",textContent:ENS[i][0],onclick:()=>{st.en=i;changed()}}),"i",i));
   const enSizes=el("div",{className:"grid"},...ens);
-  head.append(enSizes,prev);
   const hands=HANDS.map(h=>tag(el("button",{className:"opt",onclick:()=>{st.hand=h[0];changed()}},
     el("span",{textContent:"은혜 가득한 하루 · Amen",style:`font:${h[3]} ${Math.round(18*h[2])}px/1.3 "${h[0]}","Gowun Batang",cursive`}),el("small",{textContent:h[1],style:"color:var(--muted)"})),"h",h[0]));
   const fxs=FX.map(f=>tag(el("button",{className:"opt",textContent:FXN[f],onclick:()=>{st.fx=f;changed()}}),"f",f));
   const body=el("div",{className:"sbody"},
+    hd("글자 크기"),sizes,hd("영어 글자 크기 (한영 보기)"),enSizes,prev,
     hd("화면 색"),auto,el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
     hd("메모 손글씨"),el("div",{className:"grid two"},...hands),
     hd("페이지 넘김 효과"),el("div",{className:"grid"},...fxs));
