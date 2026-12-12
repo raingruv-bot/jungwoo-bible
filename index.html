@@ -58,6 +58,10 @@ button:disabled{opacity:.35;cursor:default}
 #where .book-ko{font:700 18px/1.05 var(--ko)}
 #where .book-en{font:400 9px/1.1 var(--en)}
 #where .book-label>span{max-width:100%;overflow-wrap:anywhere;text-align:center}
+#where .book-ko-long{font-size:clamp(13px,4.3vw,16px);word-break:keep-all;overflow-wrap:normal}
+#where .book-ko-extra-long{font-size:clamp(11px,3.8vw,15px);word-break:keep-all;overflow-wrap:normal}
+#where .book-ko-very-long{font-size:clamp(9.5px,3.2vw,13px);word-break:keep-all;overflow-wrap:normal}
+#where .book-en-long{font-size:clamp(8px,2.5vw,9px);word-break:normal;overflow-wrap:normal}
 #book-prev,#book-next{flex:0 0 20px;width:20px;font-size:17px}
 #chapter{flex:0 0 52px;min-height:56px;flex-direction:column;gap:2px;padding:2px}
 #chapter-title{display:inline-flex;align-items:baseline;gap:0;font:500 12px/1.1 var(--ui)}
@@ -279,7 +283,12 @@ const EN_ABBR="Gen,Exod,Lev,Num,Deut,Josh,Judg,Ruth,1 Sam,2 Sam,1 Kgs,2 Kgs,1 Ch
 const COLORS=[["빨","빨강"],["주","주황"],["노","노랑"],["초","초록"],["파","파랑"],["보","보라"]], MEMOS=["빨강","파랑","초록"], MKEY=["r","b","g"];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const bookLabel=b=>el("span",{className:"book-label"},el("span",{className:"book-ko",textContent:`${KO[b]} | ${KO_ABBR[b]}`}),el("span",{className:"book-en",textContent:`${EN[b]} | ${EN_ABBR[b]}`}));
+const bookLabel=b=>{
+  const koLength=KO[b].length;
+  const koClass=koLength>=7?" book-ko-very-long":koLength===6?" book-ko-extra-long":koLength>=5?" book-ko-long":"";
+  const enClass=EN[b].length>=12?" book-en-long":"";
+  return el("span",{className:"book-label"},el("span",{className:"book-ko"+koClass,textContent:`${KO[b]} | ${KO_ABBR[b]}`}),el("span",{className:"book-en"+enClass,textContent:`${EN[b]} | ${EN_ABBR[b]}`}));
+};
 const modeLabel=mode=>mode==="ko"?el("span",{className:"mode-label"},el("span",{className:"mode-han",textContent:"한"}),"글"):mode==="en"?el("span",{className:"mode-label",textContent:"Eng"}):el("span",{className:"mode-label"},el("span",{className:"mode-han",textContent:"한"}),"/Eng");
 const titleIcon=id=>{const svg=$(`#${id} svg`).cloneNode(true);svg.removeAttribute("id");svg.setAttribute("aria-hidden","true");return svg};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
