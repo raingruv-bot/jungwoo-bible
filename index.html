@@ -319,7 +319,8 @@ if(!FX.includes(st.fx))st.fx="slide";
 const data={},pending={};
 let tab="read",sel=new Set(),saved=new Map(),col=null,ready=false,cardV=null;
 let selectionDrag=null,memoFocus=null;
-let cardFontScale=1;
+const CARD_FONT_SCALE_DEFAULT=1.27;   // 카드성경 기본 글자 배율 (갤럭시 S24 울트라 폭 384px 기준, 제이쌤이 폰에서 직접 고른 크기)
+let cardFontScale=CARD_FONT_SCALE_DEFAULT;
 const DRAG_SCROLL_INTERVAL=50,DRAG_SCROLL_STEP=8;
 let query="",scope="all",shown=40,filter="all",order="recent",undo=null;
 
@@ -1113,7 +1114,7 @@ async function cardImageFile(){
 
   // 말씀: 화면에서 보이는 줄 나눔 그대로. 너무 길어 화면 밖으로 나가면 이미지 안에 들어가게 줄여요
   ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;ctx.letterSpacing="0px";
-  const visTop=Math.max(bodyRect.top-boxRect.top,titleBottom+8),visBottom=bodyRect.bottom-boxRect.top;
+  const visTop=Math.max(bodyRect.top-boxRect.top,titleBottom),visBottom=bodyRect.bottom-boxRect.top;
   const first=verseLines[0],last=verseLines[verseLines.length-1];
   const fits=first&&first.y-first.h/2>=visTop-2&&last.y+last.h/2<=visBottom+2;
   if(fits){
