@@ -1058,45 +1058,78 @@ async function cardImageFile(){
   };
   drawCorner(14,14,1,1);drawCorner(width-14,14,-1,1);drawCorner(14,height-14,1,-1);drawCorner(width-14,height-14,-1,-1);
 
-  const title=refKo(b,c,v),titleSize=Math.min(25.3,Math.max(24.2,width*.066)),titleFamily=getComputedStyle(box.querySelector(".cref")).fontFamily;
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font=`700 ${titleSize}px ${titleFamily}`;
-  const titleLines=wrapCardText(ctx,title,width-64),titleLineHeight=titleSize*1.15;
-  const englishTitle=`${EN[b]} ${c+1}:${v+1}`;
-  const englishSize=15.95;
-  ctx.font=`400 ${englishSize}px "Literata", Georgia, serif`;
-  const englishWidth=ctx.measureText(englishTitle).width;
-  ctx.font=`700 ${titleSize}px ${titleFamily}`;
-  const titleWidth=Math.max(...titleLines.map(line=>ctx.measureText(line).width));
-  const titleBandWidth=Math.min(width-32,Math.max(englishWidth,titleWidth)+30);
-  const bandHeight=titleLines.length*titleLineHeight+englishSize*1.4+12;
+  /* 글자는 화면에 실제로 보이는 위치·글꼴·굵기·자간을 그대로 재서 그려요 (화면 = 저장 이미지) */
+  const ref=box.querySelector(".cref"),small=ref?.querySelector("small"),body=box.querySelector(".cbody");
   const source=box.querySelector(mode==="ko"?".cko":".cen");
-  if(!source)throw new Error("Card verse is not ready");
-  const style=getComputedStyle(source),maxWidth=Math.min(560,width-48),fontFamily=style.fontFamily,fontWeight=style.fontWeight,color=style.color;
-  let fontSize=parseFloat(style.fontSize)||24,lineHeight=parseFloat(style.lineHeight)||fontSize*1.7;
-  const text=verse(mode,b,c,v);
-  ctx.textAlign="center";ctx.textBaseline="top";ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;
-  ctx.font=`${fontWeight} ${fontSize}px ${fontFamily}`;
-  let lines=wrapCardText(ctx,text,maxWidth),totalHeight=lines.length*lineHeight,maxTextHeight=height*.64;
-  if(totalHeight>maxTextHeight){
-    const fit=Math.max(.65,maxTextHeight/totalHeight);fontSize*=fit;lineHeight*=fit;
-    ctx.font=`${fontWeight} ${fontSize}px ${fontFamily}`;lines=wrapCardText(ctx,text,maxWidth);totalHeight=lines.length*lineHeight;
-  }
-  const textY=height*.46-totalHeight/2-10,titleCenter=height*.215,bandTop=Math.max(14,titleCenter-bandHeight/2);
-  ctx.save();ctx.translate(width/2,bandTop+bandHeight/2);ctx.scale(titleBandWidth/2,bandHeight/2);
+  if(!ref||!small||!body||!source)throw new Error("Card verse is not ready");
+  const titleNode=[...ref.childNodes].find(n=>n.nodeType===3),smallNode=small.firstChild,verseNode=source.firstChild;
+  const boxRect=box.getBoundingClientRect();
+  const lineBoxes=node=>{
+    if(!node||node.nodeType!==3)return [];
+    const str=node.textContent,range=document.createRange(),lines=[];let cur=null;
+    for(let i=0;i<str.length;i++){
+      range.setStart(node,i);range.setEnd(node,i+1);
+      const r=range.getClientRects()[0];
+      if(!r||(!r.width&&!r.height))continue;
+      const blank=/\s/.test(str[i]);
+      if(!cur||r.top>cur.bottom-r.height*.5){if(blank&&cur)continue;cur={text:"",top:r.top,bottom:r.bottom,left:Infinity,right:-Infinity};lines.push(cur)}
+      cur.text+=str[i];
+      if(!blank){cur.left=Math.min(cur.left,r.left);cur.right=Math.max(cur.right,r.right)}
+    }
+    return lines.filter(l=>l.text.trim()).map(l=>({text:l.text.trim(),x:(l.left+l.right)/2-boxRect.left,y:(l.top+l.bottom)/2-boxRect.top,h:l.bottom-l.top}));
+  };
+  // 글자가 둥둥 떠 있는 애니메이션은 잠깐 멈춰 제자리 위치로 잰 뒤 되돌려요
+  const anims=box.getAnimations({subtree:true}).filter(x=>x.animationName==="verseFloat"||x.animationName==="arise");
+  const before=anims.map(x=>[x,x.currentTime,x.playState]);
+  let titleLines,smallLines,verseLines,refRect,bodyRect;
+  try{
+    anims.forEach(x=>{x.pause();x.currentTime=x.animationName==="arise"?x.effect.getComputedTiming().endTime:0});
+    titleLines=lineBoxes(titleNode);smallLines=lineBoxes(smallNode);verseLines=lineBoxes(verseNode);
+    refRect=ref.getBoundingClientRect();bodyRect=body.getBoundingClientRect();
+  }finally{before.forEach(([x,t,state])=>{x.currentTime=t;if(state==="running")x.play()})}
+  const refStyle=getComputedStyle(ref),smallStyle=getComputedStyle(small),verseStyle=getComputedStyle(source);
+  const fontOf=(st,size=parseFloat(st.fontSize))=>`${st.fontStyle} ${st.fontWeight} ${size}px ${st.fontFamily}`;
+  const text=verse(mode,b,c,v),title=refKo(b,c,v),englishTitle=`${EN[b]} ${c+1}:${v+1}`;
+  // 글꼴 파일이 아직 안 내려왔으면 캔버스가 다른 글꼴로 그리니, 쓸 글꼴을 먼저 불러와요
+  await Promise.all([[fontOf(refStyle),title],[fontOf(smallStyle),englishTitle],[fontOf(verseStyle),text]].map(([f,t])=>document.fonts?.load(f,t).catch(()=>{})));
+  const color=verseStyle.color;
+  let fontSize=parseFloat(verseStyle.fontSize)||24,lineHeight=parseFloat(verseStyle.lineHeight)||fontSize*1.7;
+  const titleBottom=refRect.bottom-boxRect.top;
+
+  // 제목 뒤 은은한 빛
+  const glowW=refRect.width+40,glowH=refRect.height+24;
+  ctx.save();ctx.translate(refRect.left-boxRect.left+refRect.width/2,refRect.top-boxRect.top+refRect.height/2);ctx.scale(glowW/2,glowH/2);
   const titleGlow=ctx.createRadialGradient(0,0,0,0,0,1);
   titleGlow.addColorStop(0,"rgba(255,255,255,.24)");titleGlow.addColorStop(.58,"rgba(255,255,255,.16)");
   titleGlow.addColorStop(.82,"rgba(255,255,255,.06)");titleGlow.addColorStop(1,"rgba(255,255,255,0)");
   ctx.filter="blur(6px)";ctx.fillStyle=titleGlow;ctx.fillRect(-1,-1,2,2);ctx.restore();ctx.filter="none";
+
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="rgba(255,255,255,.82)";ctx.shadowBlur=6;
-  ctx.fillStyle="#33291a";ctx.font=`700 ${titleSize}px ${titleFamily}`;
-  titleLines.forEach((line,index)=>ctx.fillText(line,width/2,bandTop+titleSize*.72+index*titleLineHeight,width-48));
-  ctx.fillStyle="#8d713a";ctx.font=`400 ${englishSize}px "Literata", Georgia, serif`;ctx.fillText(englishTitle,width/2,bandTop+titleLines.length*titleLineHeight+englishSize*.65,width-48);
+  ctx.fillStyle="#33291a";ctx.font=fontOf(refStyle);ctx.letterSpacing=refStyle.letterSpacing==="normal"?"0px":refStyle.letterSpacing;
+  titleLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
+  ctx.fillStyle="#8d713a";ctx.font=fontOf(smallStyle);ctx.letterSpacing=smallStyle.letterSpacing==="normal"?"0px":smallStyle.letterSpacing;
+  smallLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
   ctx.shadowBlur=0;
-  ctx.textAlign="center";ctx.textBaseline="top";ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;
-  ctx.font=`${fontWeight} ${fontSize}px ${fontFamily}`;
-  let verseY=textY;
-  for(const line of lines){ctx.fillText(line,width/2,verseY,maxWidth);verseY+=lineHeight}
+
+  // 말씀: 화면에서 보이는 줄 나눔 그대로. 너무 길어 화면 밖으로 나가면 이미지 안에 들어가게 줄여요
+  ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;ctx.letterSpacing="0px";
+  const visTop=Math.max(bodyRect.top-boxRect.top,titleBottom+8),visBottom=bodyRect.bottom-boxRect.top;
+  const first=verseLines[0],last=verseLines[verseLines.length-1];
+  const fits=first&&first.y-first.h/2>=visTop-2&&last.y+last.h/2<=visBottom+2;
+  if(fits){
+    ctx.font=fontOf(verseStyle);
+    verseLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
+  }else{
+    const maxWidth=Math.min(560,width-60),top=visTop+4,bottom=Math.min(visBottom,height-24);
+    ctx.font=fontOf(verseStyle,fontSize);
+    let lines=wrapCardText(ctx,text,maxWidth),total=lines.length*lineHeight;
+    if(total>bottom-top){
+      const fit=Math.max(.5,(bottom-top)/total);fontSize*=fit;lineHeight*=fit;
+      ctx.font=fontOf(verseStyle,fontSize);lines=wrapCardText(ctx,text,maxWidth);total=lines.length*lineHeight;
+    }
+    let y=(top+bottom)/2-total/2+lineHeight/2;
+    for(const line of lines){ctx.fillText(line,width/2,y);y+=lineHeight}
+  }
   ctx.shadowBlur=0;
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
   if(!blob)throw new Error("Card image could not be encoded");
