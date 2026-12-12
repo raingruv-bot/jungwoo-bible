@@ -889,7 +889,16 @@ async function renderNotes(){
 const CORNER=`<svg class="corner" viewBox="0 0 60 60" style="POS" aria-hidden="true"><g fill="none" stroke="#a98744" stroke-width="1.4"><path d="M3 58V3H58"/><path d="M9 38V9H38"/><path d="M9 22C22 22 22 22 22 9"/></g><path d="M16 12l4 4-4 4-4-4z" fill="#a98744"/></svg>`;
 const CORNERS=[["top","left",""],["top","right","scaleX(-1)"],["bottom","left","scaleY(-1)"],["bottom","right","scale(-1)"]]
   .map(([y,x,t])=>CORNER.replace("POS",`${y}:calc(14px + env(safe-area-inset-${y},0px));${x}:14px;transform:${t||"none"}`)).join("");
-const CARD_BACKGROUNDS=["01_genesis.webp","02_Exodus.webp","03_Leviticus.webp","04_Numbers.webp","05_Deuteronomy.webp"];
+const CARD_BACKGROUNDS=[
+  "01_genesis.webp","02_Exodus.webp","03_Leviticus.webp","04_Numbers.webp","05_Deuteronomy.webp",
+  "06_Joshua.webp","07_Judges.webp","08_Ruth.webp","09_1_Samuel.webp","10_2_Samuel.webp",
+  "11_1_Kings.webp","12_2_Kings.webp","13_1_Chronicles.webp","14_2_Chronicles.webp","15_Ezra.webp",
+  "16_Nehemiah.webp","17_Esther.webp","18_Job.webp","19_Psalms.webp","20_Proverbs.webp",
+  "21_Ecclesiastes.webp","22_Song_of_Solomon.webp","23_Isaiah.webp","24_Jeremiah.webp","25_Lamentations.webp",
+  "26_Ezekiel.webp","27_Daniel.webp","28_Hosea.webp","29_Joel.webp","30_Amos.webp",
+  "31_Obadiah.webp","32_Jonah.webp","33_Micah.webp","34_Nahum.webp","35_Habakkuk.webp",
+  "36_Zephaniah.webp","37_Haggai.webp","38_Zechariah.webp","39_Malachi.webp"
+];
 function openCards(){
   if(!data.ko)return;
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
