@@ -190,22 +190,31 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .corner{position:absolute;width:64px;height:64px;pointer-events:none}
 #cards button{background:#fffaf0cc;border-color:#c9b27c;color:#4a3a1c}
 #cards button.on{background:#8d713a;border-color:#8d713a;color:#fffaf0}
-.ctop .card-size{min-width:44px;padding:4px 7px;display:flex;align-items:center;justify-content:center;gap:2px;line-height:1}
+.card-size{min-width:42px;padding:4px 7px;display:flex;align-items:center;justify-content:center;gap:2px;line-height:1}
 .card-size .g-small{font-size:.8em}.card-size .g-large{font-size:1.25em}
-.ctop,.cbot{position:relative;display:flex;gap:6px;justify-content:center;align-items:center;padding:0 24px}
-.ctop{padding-top:70px;flex-wrap:wrap}.cbot{padding-bottom:70px;gap:6px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
-.chint{flex-basis:100%;text-align:center;font-size:12px;color:#8d713a}
+.ctop,.cbot{position:relative;display:flex;justify-content:center;align-items:center}
+.ctop{flex:0 0 auto;gap:4px;padding:70px 12px 0;flex-wrap:nowrap}
+.ctop>button{flex:0 1 auto;min-width:0;min-height:40px;padding:4px 7px;white-space:nowrap}
+.cref{position:relative;flex:0 0 auto;padding:10px 20px 0;text-align:center;font-size:19px;line-height:1.35;letter-spacing:.06em}
+.cref small{display:block;font:400 13px/1.8 var(--en);letter-spacing:.08em;color:#8d713a}
+.cbot{flex:0 0 auto;flex-direction:column;gap:7px;padding:0 16px 70px;font-variant-numeric:tabular-nums}
+.cbot-controls,.csize-controls,.cverse-controls{display:flex;align-items:center;justify-content:center}
+.cbot-controls{gap:12px}
+.csize-controls,.cverse-controls{gap:6px}
+.cverse-controls button{min-width:40px;padding-inline:8px}
+.cverse-count{min-width:48px;text-align:center}
+.chint{flex:none;text-align:center;font-size:12px;color:#8d713a}
 .cbody{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;padding:8px 30px;text-align:center;font-family:var(--card);word-break:keep-all}
 .cin{margin:auto;max-width:560px;width:100%;animation:arise .65s ease-out}
 @keyframes arise{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,10px)) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-.cref{font-size:19px;letter-spacing:.06em}.cref small{display:block;font:400 13px/1.8 var(--en);letter-spacing:.08em;color:#8d713a}
 .cko{line-height:1.95;margin-top:26px;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
 .cen{font-family:var(--en);line-height:1.7;text-shadow:0 0 12px #fff}
 .cko,.cen{animation:verseFloat 2s ease-in-out infinite}
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
 .cko+.cen{border-top:1px solid #b89a5c66;margin-top:22px;padding-top:18px;color:#6a5a3d}
 .cen:first-of-type{margin-top:26px}.cko+.cen:first-of-type{margin-top:22px}
-@media (max-height:620px){.ctop{padding-top:40px}.cbot{padding-bottom:30px}}
+@media (max-width:420px){.ctop{gap:3px;padding-inline:8px}.ctop>button{padding-inline:5px;font-size:13px}.cref{font-size:18px}.cbot{padding-bottom:30px}.cbot-controls{gap:8px}.csize-controls,.cverse-controls{gap:4px}}
+@media (max-height:620px){.ctop{padding-top:40px}.cbot{padding-bottom:20px}}
 @media (prefers-reduced-motion:reduce){#cards::before,.cin,.cko,.cen,#search{animation:none}#cards::before{opacity:.8}}
 </style>
 
@@ -897,7 +906,13 @@ const CARD_BACKGROUNDS=[
   "21_Ecclesiastes.webp","22_Song_of_Solomon.webp","23_Isaiah.webp","24_Jeremiah.webp","25_Lamentations.webp",
   "26_Ezekiel.webp","27_Daniel.webp","28_Hosea.webp","29_Joel.webp","30_Amos.webp",
   "31_Obadiah.webp","32_Jonah.webp","33_Micah.webp","34_Nahum.webp","35_Habakkuk.webp",
-  "36_Zephaniah.webp","37_Haggai.webp","38_Zechariah.webp","39_Malachi.webp"
+  "36_Zephaniah.webp","37_Haggai.webp","38_Zechariah.webp","39_Malachi.webp",
+  "40_Matthew.webp","41_Mark.webp","42_Luke.webp","43_John.webp","44_Acts.webp",
+  "45_Romans.webp","46_1_Corinthians.webp","47_2_Corinthians.webp","48_Galatians.webp","49_Ephesians.webp",
+  "50_Philippians.webp","51_Colossians.webp","52_1_Thessalonians.webp","53_2_Thessalonians.webp","54_1_Timothy.webp",
+  "55_2_Timothy.webp","56_Titus.webp","57_Philemon.webp","58_Hebrews.webp","59_James.webp",
+  "60_1_Peter.webp","61_2_Peter.webp","62_1_John.webp","63_2_John.webp","64_3_John.webp",
+  "65_Jude.webp","66_Revelation.webp"
 ];
 function openCards(){
   if(!data.ko)return;
@@ -905,7 +920,7 @@ function openCards(){
   cardV=sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
   const box=$("#cards");box.hidden=false;document.documentElement.style.overflow="hidden";
   box.innerHTML=CORNERS;
-  box.append(el("div",{className:"ctop"}),el("div",{className:"cbody"}),el("div",{className:"cbot"}));
+  box.append(el("div",{className:"ctop"}),el("div",{className:"cref"}),el("div",{className:"cbody"}),el("div",{className:"cbot"}));
   drawCard();
 }
 function closeCards(){
@@ -916,10 +931,11 @@ async function drawCard(dir){
   stash("pos",st);
   try{await Promise.all(["ko",...langs()].map(bible))}catch{toast("본문을 불러오지 못했어요");return}
   if(cardV===null)return;
-  const {b,c}=st,v=cardV,box=$("#cards"),top=box.querySelector(".ctop"),body=box.querySelector(".cbody"),bot=box.querySelector(".cbot");
+  const {b,c}=st,v=cardV,box=$("#cards"),top=box.querySelector(".ctop"),reference=box.querySelector(".cref"),body=box.querySelector(".cbody"),bot=box.querySelector(".cbot");
   if(CARD_BACKGROUNDS[b])box.style.setProperty("--card-background",`url("${CARD_BACKGROUNDS[b]}")`);
   else box.style.removeProperty("--card-background");
   top.textContent="";body.textContent="";bot.textContent="";
+  reference.replaceChildren(refKo(b,c,v),el("small",{textContent:`${EN[b]} ${c+1}:${v+1}`}));
   const back=el("button",{textContent:"← 읽기",onclick:closeCards});
   back.setAttribute("aria-label","읽기 화면으로 돌아가기");
   const adjustSize=delta=>{
@@ -930,8 +946,8 @@ async function drawCard(dir){
   const smaller=el("button",{className:"card-size",title:"글자 작게",disabled:cardFontScale<=.7,onclick:()=>adjustSize(-.1)},el("span",{className:"g-small",textContent:"가"}),"−");
   const larger=el("button",{className:"card-size",title:"글자 크게",disabled:cardFontScale>=1.5,onclick:()=>adjustSize(.1)},"+",el("span",{className:"g-large",textContent:"가"}));
   smaller.setAttribute("aria-label","글자 작게");larger.setAttribute("aria-label","글자 크게");
-  top.append(back,...["ko","en","both"].map(k=>el("button",{className:st.mode===k?"on":"",onclick:()=>{st.mode=k;drawCard()}},modeLabel(k))),smaller,larger);
-  const inner=el("div",{className:"cin"},el("div",{className:"cref"},refKo(b,c,v),el("small",{textContent:`${EN[b]} ${c+1}:${v+1}`})));
+  top.append(back,...["ko","en","both"].map(k=>el("button",{className:st.mode===k?"on":"",onclick:()=>{st.mode=k;drawCard()}},modeLabel(k))));
+  const inner=el("div",{className:"cin"});
   const len=data.ko[b][c][v]?.length||0,koSize=((len<60?27:len<110?23:20)+(st.size-19))*cardFontScale;
   for(const l of langs())inner.append(el("div",{className:l==="ko"?"cko":"cen",textContent:verse(l,b,c,v),style:`font-size:${l==="ko"?koSize:st.mode==="en"?koSize-3*cardFontScale:Math.max(14*cardFontScale,koSize-8*cardFontScale)}px`}));
   if(dir){const [fx,fy]={n:["0px","46px"],p:["0px","-46px"],cn:["70px","0px"],cp:["-70px","0px"]}[dir];inner.style.setProperty("--fx",fx);inner.style.setProperty("--fy",fy)}
@@ -939,7 +955,9 @@ async function drawCard(dir){
   const prev=el("button",{textContent:"‹",onclick:()=>stepCard(-1),disabled:b===0&&c===0&&v===0});
   const next=el("button",{textContent:"›",onclick:()=>stepCard(1),disabled:b===65&&c===data.ko[65].length-1&&v===verseCount(b,c)-1});
   prev.setAttribute("aria-label","이전 절");next.setAttribute("aria-label","다음 절");
-  bot.append(prev,el("span",{textContent:`${v+1} / ${verseCount(b,c)}`}),next,el("div",{className:"chint",textContent:"← → 장 이동 · ↑ ↓ 절 넘김"}));
+  const sizeControls=el("div",{className:"csize-controls"},smaller,larger);
+  const verseControls=el("div",{className:"cverse-controls"},prev,el("span",{className:"cverse-count",textContent:`${v+1} / ${verseCount(b,c)}`}),next);
+  bot.append(el("div",{className:"cbot-controls"},sizeControls,verseControls),el("div",{className:"chint",textContent:"← → 장 이동 · ↑ ↓ 절 넘김"}));
 }
 async function stepCard(d){
   if(cardV===null)return;
