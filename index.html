@@ -92,6 +92,7 @@ button:disabled{opacity:.35;cursor:default}
 .book-label{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;min-width:0}
 .book-ko{font:700 12px/1.1 var(--ko)}
 .book-en{font:400 9px/1.1 var(--en);color:var(--muted)}
+button.on .book-en{color:var(--on);opacity:.75}   /* 고른 책 버튼(금색/남색 바탕)에서는 영어 이름도 버튼 글자색으로 */
 .book-option{white-space:normal;text-align:center}
 .book-option .book-label{width:100%}
 .book-heading{display:flex;justify-content:center}
@@ -117,7 +118,7 @@ h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈
 .note-filter button:nth-child(1){width:54px}.note-filter button:nth-child(2){width:106px}.note-filter button:nth-child(3){width:104px;overflow:hidden}.note-filter .push{width:70px}
 .on .hand-chip{color:#f09aa2}
 :root[data-skin="navy"] .on .hand-chip,:root[data-skin="ink"] .on .hand-chip,:root[data-skin="espresso"] .on .hand-chip{color:#a53f49}
-.chips.nw .push{border:1.5px solid var(--accent);font-weight:700}   /* "최근 ⇅" 정렬 버튼 테두리 강조 */
+.chips.nw .push,button.rebook{border:1.5px solid var(--accent);font-weight:700}   /* 테두리 강조 + 굵게 ("최근 ⇅", "책 다시 고르기") */   /* "최근 ⇅" 정렬 버튼 테두리 강조 */
 .on .m-chip{color:#59c3b8}   /* 골랐을 때(진한 바탕)는 밝은 청록 */
 :root[data-skin="navy"] .on .m-chip,:root[data-skin="ink"] .on .m-chip,:root[data-skin="espresso"] .on .m-chip{color:#16877f}   /* 어두운 화면은 금색 바탕이라 진한 청록 */
 .icon-heading>svg .yellow-mark{stroke:#f5e61b;stroke-width:4.5;stroke-linecap:round}
@@ -380,7 +381,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 <button id="highlight" aria-label="형광펜 색 선택" title="형광펜 색 선택">
 <svg id="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="hl-band" x="2.5" y="12" width="19" height="8" rx="2" fill="#f5e61b" stroke="none"/><text x="12" y="18.2" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" style="font-family:var(--ui)">가</text></svg><i id="highlight-color">가</i></button>
 <button id="clear" aria-label="선택 해제" title="선택 해제">✕</button></div></div></div>
-<nav><div class="wrap"><button data-tab="read">읽기</button><button data-tab="notes">마이노트</button></div></nav>
+<nav><div class="wrap"><button data-tab="read">성경 읽기</button><button data-tab="notes"><b class="m-chip">M</b> 마이노트</button></div></nav>
 <div id="search" class="over" hidden></div>
 <div id="cards" role="dialog" aria-label="카드성경" hidden></div>
 <div id="sheet" class="over" hidden></div>
@@ -473,11 +474,9 @@ function change(b,c,v,patch){
 
 /* ───── 리본 ───── */
 const dot=i=>el("i",{style:`background:var(--r${i})`});
-function chapterColors(b,c){
-  const list=[...saved.values()].filter(d=>d.b===b&&d.c===c&&hasColor(d)).sort((x,y)=>x.v-y.v);
-  return list.filter((d,i)=>!i||!(list[i-1].v===d.v-1&&list[i-1].color===d.color)).map(d=>d.color); // 이어진 같은 색은 하나로
-}
-const colorSet=test=>[...new Set([...saved.values()].filter(d=>hasColor(d)&&test(d)).map(d=>d.color))].sort();
+const colorSet=test=>[...new Set([...saved.values()].filter(d=>hasColor(d)&&test(d)).map(d=>d.color))].sort((x,y)=>x-y);
+// 장 박스 밑 깃발: 이 장에 쓰인 형광펜 색만 하나씩, 빨주노초파보 순서로 (최대 6개)
+const chapterColors=(b,c)=>colorSet(d=>d.b===b&&d.c===c);
 const ribbons=list=>el("span",{className:"rib"},...list.map(dot));
 
 /* ───── 읽기 화면 ───── */
@@ -970,7 +969,7 @@ function openChapters(b=st.b){
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   const g=el("div",{className:"grid num"});
   data.ko[b].forEach((_,c)=>g.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c)))));
-  w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{textContent:"‹ 책 다시 고르기",onclick:openBooks})),el("h2",{className:"book-heading"},bookLabel(b)),g);
+  w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks})),el("h2",{className:"book-heading"},bookLabel(b)),g);
 }
 
 /* ───── 검색 ───── */
@@ -1667,7 +1666,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121404;
+const APP_VERSION=2026121405;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
