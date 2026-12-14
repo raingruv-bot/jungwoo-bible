@@ -109,15 +109,27 @@ main{padding-block:16px 180px;min-height:70vh;touch-action:pan-y;overflow-x:clip
 h1{font:700 24px/1.3 var(--ko);margin:4px 0 6px}
 .icon-heading{display:flex;align-items:center;gap:7px}
 .icon-heading>svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈피는 크게 */
+.m-chip{color:var(--m-mark);font-weight:800}
+.hand-chip{font:var(--hw,700) calc(17px * var(--hs,1))/1 var(--hand);color:var(--m0);white-space:nowrap}   /* 마이노트 "손글씨 메모" 칩: 고른 손글씨(약 13pt, 글꼴별 보정 --hs) + 빨강. 넘치면 fitHandChip이 줄여요 */
+/* 마이노트 위 버튼 4개는 크기를 고정(폰 화면 한 줄 352px에 딱 맞게) */
+.note-filter button{flex:none;padding-inline:6px}
+.note-filter button:nth-child(1){width:54px}.note-filter button:nth-child(2){width:106px}.note-filter button:nth-child(3){width:104px;overflow:hidden}.note-filter .push{width:70px}
+.on .hand-chip{color:#f09aa2}
+:root[data-skin="navy"] .on .hand-chip,:root[data-skin="ink"] .on .hand-chip,:root[data-skin="espresso"] .on .hand-chip{color:#a53f49}
+.chips.nw .push{border:1.5px solid var(--accent);font-weight:700}   /* "최근 ⇅" 정렬 버튼 테두리 강조 */
+.on .m-chip{color:#59c3b8}   /* 골랐을 때(진한 바탕)는 밝은 청록 */
+:root[data-skin="navy"] .on .m-chip,:root[data-skin="ink"] .on .m-chip,:root[data-skin="espresso"] .on .m-chip{color:#16877f}   /* 어두운 화면은 금색 바탕이라 진한 청록 */
 .icon-heading>svg .yellow-mark{stroke:#f5e61b;stroke-width:4.5;stroke-linecap:round}
 .icon-heading>svg .marker-body{fill:var(--panel);stroke-width:1.7}
 .note{color:var(--muted);font-size:13px}
 .undo-glow{border-color:var(--accent);box-shadow:0 0 8px var(--glow);animation:undoGlow 3s ease-in-out 1}
 @keyframes undoGlow{0%,33.33%,66.67%,100%{box-shadow:0 0 8px var(--glow)}16.67%,50%,83.33%{box-shadow:0 0 20px 5px var(--glow)}}
 @media(prefers-reduced-motion:reduce){.undo-glow{animation:none}}
-.v{display:grid;grid-template-columns:1.4em minmax(0,1fr);padding:7px 6px;border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:1.5px solid transparent}
+.v{display:grid;grid-template-columns:26px minmax(0,1fr);padding:7px 6px;border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:1.5px solid transparent}
 #main .v{margin-left:-10px}   /* 절 번호 왼쪽 여백을 반 글자쯤 줄여요 */
-.v .n{color:var(--num);font-size:12px;font-weight:700;letter-spacing:-.06em;padding-top:.5em;font-variant-numeric:tabular-nums}
+/* 절 번호: 10pt(13.3px), 오른쪽 맞춤 → 본문과의 거리는 늘 같고, 세 자리(100~)는 왼쪽으로 튀어나와요 */
+.v .n{color:var(--num);font-size:13.3px;font-weight:700;letter-spacing:-.06em;padding:5.5px 10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
 .v p{margin:0;font:400 var(--size)/1.64 var(--ko);word-break:keep-all;overflow-wrap:anywhere}
 .v p.en{font-family:var(--en);line-height:1.65;word-break:normal}
 .v.pair p.en{opacity:.72;font-size:calc(var(--size) - var(--ed,4px));line-height:var(--elh,1.5);margin-top:2px}
@@ -142,15 +154,16 @@ nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-
 #bar .wrap>div{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px #0003,0 0 14px var(--glow)}
 #bar span{flex:1;font-weight:700;white-space:nowrap}
 #bar button{width:48px;padding:0;flex:none}
-@media(max-width:420px){#bar .wrap>div{gap:3px;padding:5px}#bar button{width:40px}#bar span{font-size:12px}}
-@media(max-width:360px){#bar .wrap>div{gap:2px;padding:4px}#bar button{width:36px}#bar span{font-size:11px}}
+@media(max-width:420px){#bar .wrap>div{gap:3px;padding:5px}#bar button{width:40px}#bar span{font-size:14px}}
+@media(max-width:360px){#bar .wrap>div{gap:2px;padding:4px}#bar button{width:36px}#bar span{font-size:13px}}
 #bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#bar #highlight-icon{width:28px;height:30px}
+#bar #highlight-icon{width:26px;height:26px}
 #highlight-icon .yellow-mark{stroke:#f5e61b;stroke-width:4.5;stroke-linecap:round}
 #highlight-icon .marker-body{fill:var(--panel);stroke-width:1.7}
-#highlight-color{display:none;width:24px;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+#highlight-color{display:none;width:24px;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--panel);place-items:center;font:800 15px/1 var(--ui);font-style:normal;color:#1c2333}
+#highlight.has-color{background:#fff}   /* 형광펜 색이 잘 보이게 순백색 바탕 (어두운 화면에서도 "가"는 진한 색) */
 #highlight.has-color #highlight-icon{display:none}
-#highlight.has-color #highlight-color{display:block}
+#highlight.has-color #highlight-color{display:grid}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(128px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:30;width:max-content;max-width:90%;text-align:center}
 .over{position:fixed;inset:0;background:var(--bg);z-index:15;overflow:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 #sheet h2{font-size:15px;margin:18px 0 8px;color:var(--muted)}
@@ -170,7 +183,10 @@ button.book-tab.on{margin-bottom:-3px;min-height:51px}
 input[type=search],textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;font-size:16px}
 input[type=search]{min-height:46px;flex:1;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
-.card>p{margin:6px 0 8px;font:400 17px/1.75 var(--ko);word-break:keep-all;border-radius:6px;padding:2px 4px}.card>p.en{font-family:var(--en);word-break:normal}
+/* 마이노트 구절 글자는 읽기 화면 설정(Aa 글자 크기, 영어 글자 크기)을 그대로 따라요 */
+.card>p{margin:6px 0 8px;font:400 var(--size)/1.64 var(--ko);word-break:keep-all;border-radius:6px;padding:2px 4px}
+.card>p.en{font-family:var(--en);line-height:1.65;word-break:normal}
+.card>p.ko~p.en{font-size:calc(var(--size) - var(--ed,4px));line-height:var(--elh,1.5);opacity:.72}   /* 한/Eng: 영어는 설정만큼 작게 */
 .card b{color:var(--accent)}
 button.hit{display:block;width:100%;text-align:left;margin-top:10px;border-radius:12px;padding:12px}
 button.hit b{color:var(--accent)}button.hit span{display:block;margin-top:4px;font:400 17px/1.75 var(--ko);word-break:keep-all}
@@ -178,7 +194,7 @@ mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chips.nw{flex-wrap:nowrap;overflow-x:auto}.chips.nw button{flex:none;padding-inline:11px;white-space:nowrap}.chips.nw .push{margin-left:auto}
 .chips.ribs{flex-wrap:nowrap}.ribs button{flex:1;min-width:0;padding:0;min-height:46px}
-.ribs i{width:15px;height:28px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+.ribs i{width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
 .ribs button.on{background:var(--panel);border:2px solid var(--ink);box-shadow:0 0 12px 1px var(--glow)}
 .row.nw{flex-wrap:nowrap}.row.nw button{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}
 #pop-backdrop{position:fixed;inset:0;z-index:25;background:#0005}
@@ -281,11 +297,30 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
 .cko+.cen{border-top:1px solid #b89a5c66;margin-top:22px;padding-top:18px;color:#6a5a3d}
 .cen:first-of-type{margin-top:0}.cko+.cen:first-of-type{margin-top:22px}
+/* 끝까지 당기고 멈추면 반대쪽에 나타나는 화살표 동그라미 */
+.card-pull{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;opacity:0;transition:opacity .35s ease;color:#6a5a3d;font:700 12px/1.2 var(--ui);text-shadow:0 0 6px #fff}
+.card-pull.show{opacity:1}
+.card-pull i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1px solid #c9b27c;background:#fffaf0e8;box-shadow:0 4px 16px #2b211b33;color:#8d713a}
+/* 책이 바뀔 때는 동그라미 대신 책 모양(왼쪽 책등 + 오른쪽 아래 겹친 종이) */
+.card-pull.book i{width:46px;height:60px;border-radius:3px 8px 8px 3px;border-left:7px solid #8d713a;
+ box-shadow:3px 3px 0 -1px #fffaf0,3px 3px 0 0 #c9b27c,6px 6px 0 -1px #fffaf0,6px 6px 0 0 #c9b27c,0 4px 16px #2b211b33}
+.card-pull.book svg{width:24px;height:24px}
+.card-pull span{padding:2px 8px;border-radius:10px;background:#fffaf0d9}
+.card-pull svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.card-pull.r{right:10px;top:46%;transform:translateY(-50%)}.card-pull.l{left:10px;top:46%;transform:translateY(-50%)}
+.card-pull.d{bottom:15%;left:50%;transform:translateX(-50%)}.card-pull.u{top:27%;left:50%;transform:translateX(-50%)}
+.card-pull.l svg{rotate:180deg}.card-pull.d svg{rotate:90deg}.card-pull.u svg{rotate:-90deg}
+.card-pull.show.r i,.card-pull.show.l i{animation:pullX 1.2s ease-in-out infinite}
+.card-pull.show.d i,.card-pull.show.u i{animation:pullY 1.2s ease-in-out infinite}
+@keyframes pullX{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@keyframes pullY{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.card-pull i{animation:none!important}}
 .card-gesture-hint{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;border:1px solid #c9b27c;border-radius:16px;background:#fffaf0e8;color:#4a3a1c;text-align:center;box-shadow:0 8px 28px #2b211b44;animation:cardHintFade 4s ease forwards;pointer-events:none}
 .card-gesture-hint div{display:flex;align-items:center;justify-content:flex-start;gap:14px;font-size:20px;font-weight:700;line-height:1.3}
 .card-gesture-hint div+div{margin-top:10px}
 .card-gesture-hint svg{flex:none;width:46px;height:46px;color:#8d713a;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #fff)}
-.card-gesture-hint small{font-size:15px;font-weight:600}
+.card-gesture-hint small{font-size:15px;font-weight:600;white-space:nowrap}
+.card-gesture-hint{width:max-content}
 @keyframes cardHintFade{0%,79%{opacity:1}100%{opacity:0}}
 @media (max-width:420px){.ctop{padding-inline:8px}.cbot-controls{gap:8px}.cref{padding-inline:12px}}
 @media (prefers-reduced-motion:reduce){#cards::before,.cin,.cko,.cen,#search,.card-gesture-hint{animation:none}#cards::before{opacity:.8}}
@@ -335,11 +370,11 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 </div></header>
 <main class="wrap" id="main"><p class="note">성경을 불러오는 중이에요…</p></main>
 <div id="bar" hidden><div class="wrap"><div><span id="count"></span>
-<button id="copy" aria-label="복사" title="복사"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
-<button id="keep" aria-label="마이노트에 담기" title="마이노트에 담기"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M9.5 3v18"/><path d="M13.5 7.5h3.5M13.5 11h3.5"/><text x="12.5" y="19" font-family="Arial,sans-serif" font-size="7" font-weight="700" fill="var(--m-mark)" stroke="none">M</text></svg></button>
+<button id="copy" aria-label="복사" title="복사"><svg viewBox="0 0 24 24" style="stroke-width:1.7"><path d="M15.5 5.5V5a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><rect x="9" y="7.5" width="11" height="13.5" rx="2.2"/><path d="M12 12h5M12 15.5h3.5" opacity=".7"/></svg></button>
+<button id="keep" aria-label="마이노트에 담기" title="마이노트에 담기"><svg viewBox="0 0 24 24"><path d="M7 3h10a1.5 1.5 0 0 1 1.5 1.5V21L12 16.8 5.5 21V4.5A1.5 1.5 0 0 1 7 3z"/><path d="M8.8 13V7.2l3.2 3.6 3.2-3.6V13" stroke="var(--m-mark)" stroke-width="2"/></svg></button>
 <button id="memo" aria-label="메모" title="메모"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
 <button id="highlight" aria-label="형광펜 색 선택" title="형광펜 색 선택">
-<svg id="highlight-icon" viewBox="0 0 28 30" aria-hidden="true"><path class="yellow-mark" d="M8.5 22h17"/><g class="marker-body" transform="rotate(45 16.5 14)"><rect x="13" y="3" width="7" height="15" rx="1.4"/><path d="M13 17h7l-1.5 7h-4z"/><path d="M13 6h7" fill="none"/></g></svg><i id="highlight-color"></i></button>
+<svg id="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="12" width="19" height="8" rx="2" fill="#f5e61b" stroke="none"/><text x="12" y="18.2" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" style="font-family:var(--ui)">가</text></svg><i id="highlight-color">가</i></button>
 <button id="clear" aria-label="선택 해제" title="선택 해제">✕</button></div></div></div>
 <nav><div class="wrap"><button data-tab="read">읽기</button><button data-tab="notes">마이노트</button></div></nav>
 <div id="search" class="over" hidden></div>
@@ -702,14 +737,31 @@ function readDrag(node){
   node.addEventListener("touchcancel",()=>{if(lock)springBack(node);s=null;lock=false},{passive:true});
 }
 /* 카드성경: 좌우 = 장, 위아래 = 긴 절 안에서 스크롤, 끝에서 한 번 더 = 다음·이전 절 */
-/* 끄는 동안 글자가 손가락을 따라 한 글자 폭만큼 움직이고, 손을 떼면 넘어가거나 제자리로 돌아와요 */
+/* 끄는 동안 글자가 손가락을 따라 한 글자 반 폭만큼 움직이고, 손을 떼면 넘어가거나 제자리로 돌아와요.
+   끝까지 당긴 채 멈추면 반대쪽에 화살표 동그라미(다음 장·이전 장·다음 절·이전 절)가 떠요 */
 function cardGesture(node){
-  let s=null;
+  let s=null,holdTimer=0;
   const inner=()=>node.querySelector(".cin");
-  const reach=()=>{const v=node.querySelector(".cko,.cen");return v?parseFloat(getComputedStyle(v).fontSize)||30:30};   // 한 글자 폭
+  const reach=()=>{const v=node.querySelector(".cko,.cen");return 1.5*(v?parseFloat(getComputedStyle(v).fontSize)||30:30)};   // 한 글자 반 폭
   const follow=d=>Math.max(-s.max,Math.min(s.max,d*.6));
+  const pull=el("div",{className:"card-pull",innerHTML:'<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><span></span>'});
+  node.append(pull);
+  const PULL={r:["다음 장","Next chapter"],l:["이전 장","Prev chapter"],d:["다음 절","Next verse"],u:["이전 절","Prev verse"]};
+  const hidePull=()=>{clearTimeout(holdTimer);holdTimer=0;pull.classList.remove("show")};
+  const canGo=(axis,dir)=>axis==="x"?!!nextPlace(dir):(cardV+dir>=0&&cardV+dir<cardVerseCount(st.b,st.c))||!!nextPlace(dir);
+  const watchPull=(axis,d)=>{
+    const dir=d<0?1:-1,side=axis==="x"?(d<0?"r":"l"):(d<0?"d":"u");
+    if(Math.abs(d*.6)<s.max||cardV===null||!canGo(axis,dir)){hidePull();return}
+    if(!pull.isConnected)node.append(pull);   // 카드를 새로 열면 안쪽이 다시 그려지므로 다시 붙여요
+    if(pull.dataset.side!==side){hidePull();pull.className="card-pull "+side;pull.dataset.side=side}
+  const lang=cardMode==="en"?1:0,toBook=axis==="x"&&nextPlace(dir)[0]!==st.b;   // 첫 장·마지막 장이면 책이 바뀌어요
+    pull.classList.toggle("book",toBook);
+    pull.lastChild.textContent=toBook?(dir>0?["다음 책으로","Next book"]:["이전 책으로","Prev book"])[lang]:PULL[side][lang];
+    if(!pull.classList.contains("show")&&!holdTimer)holdTimer=setTimeout(()=>{holdTimer=0;pull.classList.add("show")},200);   // 잠깐 멈추면 나타나요
+  };
   const back=n=>{if(!n||!n.style.transform)return;n.animate([{transform:n.style.transform},{transform:"none"}],{duration:220,easing:"ease-out"});n.style.transform=""};
   node.addEventListener("touchstart",e=>{
+    hidePull();
     if(e.touches.length!==1){if(s)back(s.node);s=null;return}
     const b=node.querySelector(".cbody");
     s={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),top:b.scrollTop<=1,bot:b.scrollTop+b.clientHeight>=b.scrollHeight-2,axis:null,node:inner(),max:reach()};
@@ -723,24 +775,25 @@ function cardGesture(node){
       else return;
       if(s.axis!=="scroll")s.node.getAnimations().forEach(a=>a.finish());   // 나타나는 효과가 남아 있으면 끝내요
     }
-    if(s.axis==="x")s.node.style.transform=`translateX(${follow(dx)}px)`;
+    if(s.axis==="x"){s.node.style.transform=`translateX(${follow(dx)}px)`;watchPull("x",dx)}
     else if(s.axis==="y"){
       const d=(dy<0&&s.bot)||(dy>0&&s.top)?dy:0;
-      s.node.style.transform=`translateY(${follow(d)}px)`;
+      s.node.style.transform=`translateY(${follow(d)}px)`;watchPull("y",d);
     }
   },{passive:true});
   node.addEventListener("touchend",e=>{
     if(!s||e.touches.length)return;
+    hidePull();
     const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y,z=s,ax=Math.abs(dx),ay=Math.abs(dy);s=null;
     let go=null;
-    if(Date.now()-z.t<=1200&&z.axis!=="scroll"){
+    if(z.axis!=="scroll"){   // 당긴 채 오래 멈춰 있다가 떼도 넘어가요
       if(ax>60&&ax>ay*1.5)go=chapterCard(dx<0?1:-1);
       else if(ay>50&&ay>ax*1.5&&((dy<0&&z.bot)||(dy>0&&z.top)))go=stepCard(dy<0?1:-1);
     }
     // 넘어가지 않았으면(첫 장·마지막 장 포함) 글자를 제자리로 돌려놔요
     Promise.resolve(go).then(()=>{if(z.node?.isConnected)back(z.node)});
   },{passive:true});
-  node.addEventListener("touchcancel",()=>{if(s)back(s.node);s=null},{passive:true});
+  node.addEventListener("touchcancel",()=>{hidePull();if(s)back(s.node);s=null},{passive:true});
 }
 function cardPinchGesture(node){
   let pinch=null;
@@ -1030,18 +1083,27 @@ async function copyText(t){
 }
 
 /* ───── 마이노트 ───── */
+/* "손글씨 메모" 글자가 버튼 밖으로 나가면 0.5px씩 줄여서 딱 맞춰요(글꼴마다 폭이 달라서) */
+function fitHandChip(box){
+  const s=box.querySelector(".hand-chip");if(!s||!s.isConnected)return;
+  s.style.fontSize="";
+  const btn=s.parentElement,pad=getComputedStyle(btn),room=btn.clientWidth-parseFloat(pad.paddingLeft)-parseFloat(pad.paddingRight)-2;
+  let size=parseFloat(getComputedStyle(s).fontSize);
+  while(size>10&&s.getBoundingClientRect().width>room){size-=.5;s.style.fontSize=size+"px"}
+}
 async function renderNotes(){
   try{await Promise.all(["ko",...langs()].map(bible))}catch{return fail()}
   if(tab!=="notes")return;
   const m=$("#main");m.textContent="";
   m.append(el("h1",{className:"icon-heading",style:"margin-top:env(safe-area-inset-top,0px)"},titleIcon("keep"),el("span",{textContent:"마이노트"})));
   const pickF=f=>{filter=f;undo=null;renderNotes()};
-  const chips=el("div",{className:"chips nw"});
-  [["all","전체"],["kept","담은 구절"],["memo","메모"]].forEach(([k,t])=>chips.append(el("button",{textContent:t,className:filter===k?"on":"",onclick:()=>pickF(k)})));
+  const chips=el("div",{className:"chips nw note-filter"});
+  [["all","전체"],["kept","담은 구절"],["memo","메모"]].forEach(([k,t])=>chips.append(el("button",{className:filter===k?"on":"",onclick:()=>pickF(k)},...(k==="kept"?[el("b",{className:"m-chip",textContent:"M"})," ",t]:k==="memo"?[el("span",{className:"hand-chip",textContent:"손글씨 메모"})]:[t]))));
   const dots=el("div",{className:"chips ribs"});
   COLORS.forEach(([,name],i)=>{const x=el("button",{className:filter===i?"on":"",onclick:()=>pickF(i)},dot(i));x.setAttribute("aria-label",name+" 형광펜");dots.append(x)});
   const sort=el("button",{className:"push",textContent:order==="recent"?"최근 ⇅":"성경 ⇅",onclick:()=>{order=order==="recent"?"bible":"recent";renderNotes()}});
   chips.append(sort);m.append(chips,dots);
+  fitHandChip(chips);document.fonts?.ready.then(()=>fitHandChip(chips));   // 손글씨 글꼴이 늦게 내려와도 다시 맞춰요
   if(col&&!ready){m.append(el("p",{className:"note",textContent:"마이노트를 불러오는 중이에요…"}));if(!saved.size)return}
   if(undo){const [k,old]=undo;m.append(el("button",{className:"undo-glow",textContent:"방금 빼기 한거 다시 담기",onclick:()=>{undo=null;put(k,old);refresh()}}))}
   const match=d=>filter==="all"?true:filter==="kept"?isKept(d):filter==="memo"?hasMemo(d):d.color===filter;
@@ -1051,15 +1113,18 @@ async function renderNotes(){
   const removeLabel="빼기";
   for(const [key,d] of list){
     const {b,c,v}=d;
-    const verses=langs().map(l=>{
+    // 메모는 자기 언어 구절 바로 밑에: 한글 메모(memo)는 한글 구절 밑, 영어 메모(memoEn)는 영어 구절 밑
+    const shown=langs();
+    const memosOf=(l,tag)=>{const src=l==="ko"?d.memo:d.memoEn;return MKEY.flatMap((k,i)=>src?.[k]?[el("div",{className:"memo m"+i,textContent:(tag?tag+" ":"")+src[k]})]:[])};
+    const verses=shown.flatMap(l=>{
       const p=el("p",{className:l,textContent:verse(l,b,c,v)});
       if(hasColor(d))p.style.backgroundColor=`var(--h${d.color})`;
-      return p;
+      return [p,...memosOf(l)];
     });
-    const card=el("div",{className:"card",style:"cursor:pointer"},el("b",{textContent:refKo(b,c,v)}),...verses);
+    // 지금 화면에 안 보이는 언어의 메모도 잃지 않게 맨 아래에 붙여요
+    const hidden=["ko","en"].filter(l=>!shown.includes(l)).flatMap(l=>memosOf(l,l==="en"?"(영어)":"(한글)"));
+    const card=el("div",{className:"card",style:"cursor:pointer"},el("b",{textContent:refKo(b,c,v)}),...verses,...hidden);
     card.onclick=e=>{if(!e.target.closest("button"))viewFromNotes(b,c,v)};   // 카드를 누르면 그 구절로
-    MKEY.forEach((k,i)=>{if(d.memo?.[k])card.append(el("div",{className:"memo m"+i,textContent:d.memo[k]}))});
-    MKEY.forEach((k,i)=>{if(d.memoEn?.[k])card.append(el("div",{className:"memo m"+i,textContent:"(영어) "+d.memoEn[k]}))});
     card.append(el("div",{className:"row nw",style:"margin-top:8px"},
       el("button",{textContent:"보기",onclick:()=>viewFromNotes(b,c,v)}),
       el("button",{textContent:"복사",onclick:async()=>copyText(await verseText(b,c,[v]))}),
@@ -1316,9 +1381,15 @@ function openCards(){
   refNode.setAttribute("aria-label","책과 장 고르기");
   box.append(el("div",{className:"ctop"}),refNode,el("div",{className:"cbody"}),el("div",{className:"cbot"}));
   drawCard();
-  const hint=el("div",{className:"card-gesture-hint","aria-live":"polite"},
-    el("div",{},cardIcon("h2"),el("small",{textContent:"장 이동"})),
-    el("div",{},cardIcon("v2"),el("small",{textContent:"절 이동"})));
+  showCardHint();
+}
+/* 카드 가운데에 4초 동안 뜨는 좌우(장)·상하(절) 안내. Eng 버튼을 누르면 영어로 다시 떠요 */
+function showCardHint(){
+  const box=$("#cards"),en=cardMode==="en";
+  clearTimeout(cardHintTimer);box.querySelector(".card-gesture-hint")?.remove();
+  const hint=el("div",{className:"card-gesture-hint"},
+    el("div",{},cardIcon("h2"),el("small",{textContent:en?"Change chapter":"장 이동"})),
+    el("div",{},cardIcon("v2"),el("small",{textContent:en?"Change verse":"절 이동"})));
   hint.querySelector("svg").classList.add("a-x");hint.querySelectorAll("svg")[1].classList.add("a-y");
   hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
   box.append(hint);cardHintTimer=setTimeout(()=>{hint.remove();cardHintTimer=0},4000);
@@ -1361,7 +1432,7 @@ async function drawCard(dir){
   top.append(actions);
   if(cardMenuOpen){
     const korean=el("button",{className:cardMode==="ko"?"on":"",textContent:"한글",onclick:()=>{cardMode="ko";drawCard()}});
-    const english=el("button",{className:cardMode==="en"?"on":"",textContent:"Eng",onclick:()=>{cardMode="en";drawCard()}});
+    const english=el("button",{className:cardMode==="en"?"on":"",textContent:"Eng",onclick:()=>{const was=cardMode;cardMode="en";drawCard();if(was!=="en")showCardHint()}});
     top.append(el("div",{className:"card-menu"},korean,english,sizeControls));
   }
   const inner=el("div",{className:"cin"});
@@ -1591,7 +1662,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121402;
+const APP_VERSION=2026121403;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
