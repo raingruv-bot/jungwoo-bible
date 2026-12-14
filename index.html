@@ -212,6 +212,11 @@ button.sw{flex-direction:column;min-height:62px;gap:2px;background:var(--sw-bg);
 .sw b{font:700 17px/1.2 var(--ko)}.sw small{font-size:12px}
 .sw i{display:block;width:22px;height:3px;border-radius:2px;background:var(--sw-acc)}
 button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--sw-acc);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
+/* 새 버전 안내 */
+#update{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:12px;
+ width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border:1px solid var(--accent);border-radius:16px;background:var(--panel);color:var(--ink);
+ font-size:15px;box-shadow:0 0 16px var(--glow),0 6px 20px #0003}
+#update button{flex:none;padding:8px 14px;border:0;border-radius:12px;background:var(--accent);color:var(--bg);font:inherit;font-weight:700}
 /* 안내 팝업 */
 #hint{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;z-index:9;
  background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:14px;padding:10px 18px;width:max-content;max-width:calc(100% - 32px);
@@ -1553,6 +1558,40 @@ document.addEventListener("keydown",e=>{
 applyLook();
 render();
 setTimeout(showHint,900);
+
+/* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
+   업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
+const APP_VERSION=2026121401;
+let versionCheckedAt=0;
+async function checkVersion(){
+  if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
+  versionCheckedAt=Date.now();
+  try{
+    const r=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)return;
+    const {version}=await r.json();
+    if(Number(version)>APP_VERSION)showUpdate();
+  }catch{}
+}
+function showUpdate(){
+  if($("#update"))return;
+  const btn=el("button",{type:"button",textContent:"지금 받기"});
+  const bar=el("div",{id:"update"},el("span",{textContent:"✨ 새 버전이 나왔어요"}),btn);
+  bar.setAttribute("role","status");
+  btn.onclick=async()=>{
+    btn.disabled=true;btn.textContent="받는 중…";
+    try{
+      // 폰에 보관해 둔 옛 파일을 지우고(메모·형광펜·마이노트는 그대로예요) 새 파일을 받아요
+      if("caches" in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("jeongwoo-bible-")).map(k=>caches.delete(k)))}
+      const reg="serviceWorker" in navigator&&await navigator.serviceWorker.getRegistration();
+      if(reg)await reg.update().catch(()=>{});
+      await Promise.all(["./","./index.html","./ko.json"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));
+    }finally{location.reload()}
+  };
+  document.body.append(bar);
+}
+setTimeout(checkVersion,3000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVersion()});
 </script>
 
 <script>
