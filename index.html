@@ -217,6 +217,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
  background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:14px;padding:10px 18px;width:max-content;max-width:calc(100% - 32px);
  text-align:left;font-size:15px;line-height:1.4;box-shadow:0 0 16px var(--glow),0 6px 20px #0003;
  transition:opacity .7s ease,transform .7s ease,visibility 0s linear .7s}
+#hint.slow{transition:opacity 1.8s ease,transform 1.8s ease,visibility 0s linear 1.8s}
 #hint.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
 .hint-row{display:flex;align-items:center;gap:12px}
 .hint-row+.hint-row{margin-top:8px}
@@ -269,7 +270,8 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 @keyframes arise{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,10px)) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 .cko{font-weight:700;line-height:1.95;margin-top:0;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
 .cen{font-family:var(--en);line-height:1.7;text-shadow:0 0 12px #fff}
-.cko,.cen{animation:verseFloat 3s ease-in-out infinite}
+.cko,.cen{position:relative;isolation:isolate;animation:verseFloat 3s ease-in-out infinite}
+.cko::before,.cen::before{content:"";position:absolute;z-index:-1;inset:-24px -28px;border-radius:40px;background:rgba(255,252,242,.56);filter:blur(16px);pointer-events:none}
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
 .cko+.cen{border-top:1px solid #b89a5c66;margin-top:22px;padding-top:18px;color:#6a5a3d}
 .cen:first-of-type{margin-top:0}.cko+.cen:first-of-type{margin-top:22px}
@@ -377,7 +379,7 @@ if(!FX.includes(st.fx))st.fx="slide";
 const data={},pending={};
 let tab="read",sel=new Set(),saved=new Map(),col=null,ready=false,cardV=null;
 let selectionDrag=null,memoFocus=null;
-let cardFontScale=1;
+let cardFontScale=(()=>{const n=Number(st.cs);return n>=.7&&n<=1.5?n:1})();   // 제이쌤이 카드에서 정한 글자 크기는 기억해요
 const DRAG_SCROLL_INTERVAL=50,DRAG_SCROLL_STEP=8;
 let query="",scope="all",shown=40,filter="all",order="recent",undo=null;
 
@@ -725,7 +727,7 @@ function cardPinchGesture(node){
     const controls=node.querySelector(".csize-controls");
     if(controls){controls.children[0].disabled=cardFontScale<=.7;controls.children[1].disabled=cardFontScale>=1.5}
   },{passive:false});
-  node.addEventListener("touchend",e=>{if(pinch&&e.touches.length<2){pinch=null;layoutCard(false)}},{passive:true});
+  node.addEventListener("touchend",e=>{if(pinch&&e.touches.length<2){pinch=null;st.cs=cardFontScale;stash("pos",st);layoutCard(false)}},{passive:true});
   node.addEventListener("touchcancel",()=>{pinch=null},{passive:true});
 }
 
@@ -1080,7 +1082,7 @@ window.addEventListener("resize",()=>{
   cardPositionFrame=requestAnimationFrame(layoutCard);
 });
 /* 카드 말씀: 한 화면에 다 들어오게 글자 크기를 맞추고, 세로로 화면 가운데(빛이 모이는 자리)에 놓아요 */
-const CARD_BASE_PX=28,CARD_MIN_PX=14,CARD_CENTER=.46,CARD_GAP_TITLE=22,CARD_GAP_BOTTOM=16;
+const CARD_BASE_PX=30,CARD_MIN_PX=14,CARD_CENTER=.46,CARD_GAP_TITLE=22,CARD_GAP_BOTTOM=16;
 function layoutCard(refit=true){
   if(cardV===null)return;
   positionCardTitle();
@@ -1188,11 +1190,11 @@ async function cardImageFile(){
   // 글자가 둥둥 떠 있는 애니메이션은 잠깐 멈춰 제자리 위치로 잰 뒤 되돌려요
   const anims=box.getAnimations({subtree:true}).filter(x=>x.animationName==="verseFloat"||x.animationName==="arise");
   const before=anims.map(x=>[x,x.currentTime,x.playState]);
-  let titleLines,smallLines,verseLines,refRect,bodyRect;
+  let titleLines,smallLines,verseLines,refRect,bodyRect,verseRect;
   try{
     anims.forEach(x=>{x.pause();x.currentTime=x.animationName==="arise"?x.effect.getComputedTiming().endTime:0});
     titleLines=lineBoxes(titleNode);smallLines=lineBoxes(smallNode);verseLines=lineBoxes(verseNode);
-    refRect=ref.getBoundingClientRect();bodyRect=body.getBoundingClientRect();
+    refRect=ref.getBoundingClientRect();bodyRect=body.getBoundingClientRect();verseRect=source.getBoundingClientRect();
   }finally{before.forEach(([x,t,state])=>{x.currentTime=t;if(state==="running")x.play()})}
   const refStyle=getComputedStyle(ref),smallStyle=getComputedStyle(small),verseStyle=getComputedStyle(source);
   const fontOf=(st,size=parseFloat(st.fontSize))=>`${st.fontStyle} ${st.fontWeight} ${size}px ${st.fontFamily}`;
@@ -1218,6 +1220,14 @@ async function cardImageFile(){
   smallLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
   ctx.shadowBlur=0;
 
+  // 글자 뒤 흰 막(화면과 같은 위치·번짐): 그림과 겹쳐도 잘 읽히게
+  {
+    const vx=verseRect.left-boxRect.left-28,vy=verseRect.top-boxRect.top-24,vw=verseRect.width+56,vh=verseRect.height+48;
+    ctx.save();ctx.shadowBlur=0;if("filter" in ctx)ctx.filter="blur(16px)";
+    ctx.fillStyle="rgba(255,252,242,.56)";ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(vx,vy,vw,vh,40);else ctx.rect(vx,vy,vw,vh);
+    ctx.fill();ctx.restore();
+  }
   // 말씀: 화면에서 보이는 줄 나눔 그대로. 너무 길어 화면 밖으로 나가면 이미지 안에 들어가게 줄여요
   ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;ctx.letterSpacing="0px";
   const visTop=Math.max(bodyRect.top-boxRect.top,titleBottom+8),visBottom=bodyRect.bottom-boxRect.top;
@@ -1302,7 +1312,7 @@ async function drawCard(dir){
   backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
   const adjustSize=delta=>{
     const scroll=body.scrollTop;
-    cardFontScale=Math.max(.7,Math.min(1.5,Math.round((cardFontScale+delta)*10)/10));
+    cardFontScale=Math.max(.7,Math.min(1.5,Math.round((cardFontScale+delta)*10)/10));st.cs=cardFontScale;
     drawCard().then(()=>{body.scrollTop=scroll});
   };
   const smaller=el("button",{className:"card-size",title:"글자 작게",disabled:cardFontScale<=.7,onclick:()=>adjustSize(-.1)},el("span",{className:"g-small",textContent:"가"}),"−");
@@ -1322,7 +1332,7 @@ async function drawCard(dir){
     top.append(el("div",{className:"card-menu"},korean,english,sizeControls));
   }
   const inner=el("div",{className:"cin"});
-  const baseSize=CARD_BASE_PX+(st.size-19)-(cardMode==="ko"?0:3);   // 처음 크기: 한글 21pt(=28px), 영어는 3px 작게
+  const baseSize=CARD_BASE_PX-(cardMode==="ko"?0:3);   // 처음 크기: 한글 30px(약 22pt, 폰 설정 Aa와 무관), 영어는 3px 작게
   const verseNode=el("div",{className:cardMode==="ko"?"cko":"cen",textContent:verse(cardMode,b,c,v),style:`font-size:${baseSize*cardFontScale}px`});
   verseNode.dataset.base=baseSize;
   inner.append(verseNode);
@@ -1462,14 +1472,16 @@ function openSettings(){
   sync();
 }
 
-/* 안내 팝업: 읽기 화면에 들어올 때 아래쪽에 잠깐 떴다가 사라져요 */
-let hintTimer;
+/* 안내 팝업: 읽기 화면에 들어오면 아래쪽에 떠 있다가, 화면을 터치하면 천천히 사라져요 */
 function showHint(){
-  clearTimeout(hintTimer);
   if(tab!=="read"||sel.size||cardV!==null)return;
+  $("#hint").classList.remove("slow");
   $("#hint").classList.add("show");
-  hintTimer=setTimeout(()=>$("#hint").classList.remove("show"),5800);
 }
+document.addEventListener("pointerdown",()=>{
+  const h=$("#hint");if(!h.classList.contains("show"))return;
+  h.classList.add("slow");h.classList.remove("show");
+},{capture:true,passive:true});
 
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
