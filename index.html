@@ -445,9 +445,18 @@ function toast(t){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeou
 /* ───── 저장 (색·메모·마이노트) ───── */
 const info=k=>saved.get(k);
 const isKept=d=>!!d&&(d.n??(d.color==null&&!d.memo));          // 예전에 저장한 구절은 '담은 구절'
-const hasMemo=d=>!!d&&[d.memo,d.memoEn].some(m=>m&&MKEY.some(k=>m[k]));
+// 메모는 언어와 상관없이 장·절에 하나(빨·파·초 3칸). 화면에서는 맨 먼저 보이는 구절(한글이 있으면 한글) 밑에 붙어요
+const hasMemo=d=>!!d?.memo&&MKEY.some(k=>d.memo[k]);
 const hasColor=d=>Number.isInteger(d?.color)&&d.color>=0&&d.color<6;
-const loadSaved=entries=>new Map(entries.map(([key,d])=>[key,Number.isInteger(d?.color)&&d.color===6?{...d,color:5}:d]));
+// 예전의 영어 메모(memoEn)는 같은 색 칸으로 합쳐요. 한글 메모가 이미 있으면 다음 줄에 이어 붙여서 하나도 잃지 않아요
+const mergeMemo=d=>{
+  if(!d?.memoEn)return d;
+  const memo={...(d.memo||{})};
+  MKEY.forEach(k=>{const e=d.memoEn[k];if(e)memo[k]=memo[k]?memo[k]+"\n"+e:e});
+  const {memoEn,...rest}=d;
+  return {...rest,memo:Object.keys(memo).length?memo:null};
+};
+const loadSaved=entries=>new Map(entries.map(([key,d])=>[key,mergeMemo(Number.isInteger(d?.color)&&d.color===6?{...d,color:5}:d)]));
 const queue={};
 function canEdit(){if(col&&!ready){toast("마이노트를 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요");return false}return true}
 function put(key,item){
@@ -488,11 +497,8 @@ function paintRow(row,v){
   row.setAttribute("aria-pressed",sel.has(v));
   const box=row.lastChild;
   box.querySelectorAll(".memo").forEach(x=>x.remove());
-  for(const l of langs()){   // 한글 메모는 한글 본문 바로 밑에, 영어 메모는 영어 본문 바로 밑에
-    const m=d?.[l==="en"?"memoEn":"memo"],p=box.querySelector("p."+l);
-    if(!m||!p)continue;
-    p.after(...MKEY.filter(k=>m[k]).map(k=>el("button",{className:"memo m"+MKEY.indexOf(k),textContent:m[k]})));
-  }
+  const m=d?.memo,p=box.querySelector("p."+langs()[0]);   // 메모는 맨 위 구절(한글이 있으면 한글) 바로 밑에
+  if(m&&p)p.after(...MKEY.filter(k=>m[k]).map(k=>el("button",{className:"memo m"+MKEY.indexOf(k),textContent:m[k]})));
 }
 function paintBar(){
   const bar=$("#bar");
@@ -872,13 +878,11 @@ function openColors(v){
   popup(el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:refKo(b,c,v)+(targets.length>1?` 등 총 ${targets.length}절`:""),style:"font-family:var(--ko)"})),pal,
     el("div",{className:"row"},el("button",{textContent:"색 지우기",style:"flex:1",onclick:()=>apply(null)}),el("button",{textContent:"닫기",style:"flex:1",onclick:closePop})));
 }
-function openMemo(b,c,v,lang){
+function openMemo(b,c,v){
   if(!canEdit())return;
   const d=info(id(b,c,v));
-  const drafts={ko:{...(d?.memo||{})},en:{...(d?.memoEn||{})}};   // 한글 메모(memo)와 영어 메모(memoEn)는 따로 저장
-  let cur=lang||(st.mode==="en"?"en":"ko");
-  const both=st.mode==="both"||tab==="notes";
-  const holder=el("div",{style:"display:flex;flex-direction:column;gap:10px"}),seg=el("div",{className:"seg"});
+  const draft={...(d?.memo||{})};   // 메모는 언어와 상관없이 이 장·절에 하나
+  const holder=el("div",{style:"display:flex;flex-direction:column;gap:10px"});
   let undoMemo=null;
   const fitters=[];
   const draw=()=>{
@@ -887,7 +891,7 @@ function openMemo(b,c,v,lang){
     const updateActions=[];
     MKEY.forEach((k,i)=>{
       const field=el("div",{className:"memo-field"});
-      const a=el("textarea",{rows:1,maxLength:2000,value:drafts[cur][k]||"",placeholder:`${MEMOS[i]} 메모 (${cur==="en"?"영어":"한글"} 구절 밑에 보여요)`,id:"memo-"+k,className:"m"+i});
+      const a=el("textarea",{rows:1,maxLength:2000,value:draft[k]||"",placeholder:`${MEMOS[i]} 메모`,id:"memo-"+k,className:"m"+i});
       a.setAttribute("aria-label",`${MEMOS[i]} 메모`);
       const fit=()=>{
         a.style.height="auto";
@@ -899,17 +903,17 @@ function openMemo(b,c,v,lang){
         actions.textContent="";
         const clear=el("button",{type:"button",className:"memo-clear",textContent:"×",title:`${MEMOS[i]} 메모 지우기`,onclick:()=>{
           if(!a.value){
-            if(undoMemo?.lang===cur&&undoMemo.key===k){undoMemo=null;updateActions.forEach(fn=>fn())}
+            if(undoMemo?.key===k){undoMemo=null;updateActions.forEach(fn=>fn())}
             return;
           }
-          undoMemo={lang:cur,key:k,value:a.value};drafts[cur][k]="";a.value="";fit();
+          undoMemo={key:k,value:a.value};draft[k]="";a.value="";fit();
           updateActions.forEach(fn=>fn());
         }});
         clear.setAttribute("aria-label",`${MEMOS[i]} 메모 지우기`);
         actions.append(clear);
-        if(undoMemo?.lang===cur&&undoMemo.key===k){
+        if(undoMemo?.key===k){
           const undo=el("button",{type:"button",textContent:"되살리기",onclick:()=>{
-            drafts[cur][k]=undoMemo.value;a.value=undoMemo.value;undoMemo=null;fit();
+            draft[k]=undoMemo.value;a.value=undoMemo.value;undoMemo=null;fit();
             updateActions.forEach(fn=>fn());
           }});
           undo.setAttribute("aria-label",`${MEMOS[i]} 메모 되살리기`);actions.append(undo);
@@ -917,8 +921,8 @@ function openMemo(b,c,v,lang){
       };
       updateActions.push(update);update();
       a.oninput=()=>{
-        drafts[cur][k]=a.value;fit();
-        if(undoMemo?.lang===cur&&undoMemo.key===k){undoMemo=null;updateActions.forEach(fn=>fn())}
+        draft[k]=a.value;fit();
+        if(undoMemo?.key===k){undoMemo=null;updateActions.forEach(fn=>fn())}
       };
       a.onkeydown=e=>{
         if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();save()}
@@ -927,20 +931,18 @@ function openMemo(b,c,v,lang){
       fitters.push(fit);
       if(holder.isConnected)fit();
     });
-    [...seg.children].forEach(x=>x.classList.toggle("on",x.getAttribute("data-l")===cur));
   };
-  if(both)["ko","en"].forEach(l=>{const x=el("button",{textContent:l==="ko"?"한글 구절 메모":"영어 구절 메모",onclick:()=>{clearMemoFocus();cur=l;draw();focusMemoVerse(b,c,v,cur)}});x.setAttribute("data-l",l);seg.append(x)});
   const clean=o=>{const r={};MKEY.forEach(k=>{const t=(o[k]||"").trim();if(t)r[k]=t});return Object.keys(r).length?r:null};
   const save=()=>{
     closePop();sel.clear();
-    change(b,c,v,{memo:clean(drafts.ko),memoEn:clean(drafts.en)}).then(ok=>{if(ok)toast("메모를 저장했어요")});refresh();paintBar();
+    change(b,c,v,{memo:clean(draft)}).then(ok=>{if(ok)toast("메모를 저장했어요")});refresh();paintBar();
   };
   draw();
-  popup(el("b",{className:"icon-heading"},titleIcon("memo"),el("span",{textContent:"메모 | "}),el("span",{textContent:refKo(b,c,v),style:"font-family:var(--ko)"})),...(both?[seg]:[]),holder,el("div",{className:"row"},
+  popup(el("b",{className:"icon-heading"},titleIcon("memo"),el("span",{textContent:"메모 | "}),el("span",{textContent:refKo(b,c,v),style:"font-family:var(--ko)"})),holder,el("div",{className:"row"},
     el("button",{textContent:"취소",style:"flex:1",onclick:closePop}),
     el("button",{textContent:"저장",className:"on",style:"flex:2",onclick:save})));
   fitters.forEach(fit=>fit());
-  focusMemoVerse(b,c,v,cur);
+  focusMemoVerse(b,c,v,langs()[0]);   // 메모가 붙는 구절(맨 위 언어)을 비춰 줘요
 }
 
 /* ───── 책·장 고르기 ───── */
@@ -1117,17 +1119,14 @@ async function renderNotes(){
   const removeLabel="빼기";
   for(const [key,d] of list){
     const {b,c,v}=d;
-    // 메모는 자기 언어 구절 바로 밑에: 한글 메모(memo)는 한글 구절 밑, 영어 메모(memoEn)는 영어 구절 밑
-    const shown=langs();
-    const memosOf=(l,tag)=>{const src=l==="ko"?d.memo:d.memoEn;return MKEY.flatMap((k,i)=>src?.[k]?[el("div",{className:"memo m"+i,textContent:(tag?tag+" ":"")+src[k]})]:[])};
-    const verses=shown.flatMap(l=>{
+    // 메모는 장·절에 하나. 맨 위 구절(한글이 보이면 한글) 바로 밑에 붙여요
+    const memos=MKEY.flatMap((k,i)=>d.memo?.[k]?[el("div",{className:"memo m"+i,textContent:d.memo[k]})]:[]);
+    const verses=langs().flatMap((l,i)=>{
       const p=el("p",{className:l,textContent:verse(l,b,c,v)});
       if(hasColor(d))p.style.backgroundColor=`var(--h${d.color})`;
-      return [p,...memosOf(l)];
+      return i===0?[p,...memos]:[p];
     });
-    // 지금 화면에 안 보이는 언어의 메모도 잃지 않게 맨 아래에 붙여요
-    const hidden=["ko","en"].filter(l=>!shown.includes(l)).flatMap(l=>memosOf(l,l==="en"?"(영어)":"(한글)"));
-    const card=el("div",{className:"card",style:"cursor:pointer"},el("b",{textContent:refKo(b,c,v)}),...verses,...hidden);
+    const card=el("div",{className:"card",style:"cursor:pointer"},el("b",{textContent:refKo(b,c,v)}),...verses);
     card.onclick=e=>{if(!e.target.closest("button"))viewFromNotes(b,c,v)};   // 카드를 누르면 그 구절로
     card.append(el("div",{className:"row nw",style:"margin-top:8px"},
       el("button",{textContent:"보기",onclick:()=>viewFromNotes(b,c,v)}),
@@ -1137,7 +1136,7 @@ async function renderNotes(){
         if(!canEdit())return;
         const old={...d,n:isKept(d)};undo=[key,old];
         if(filter==="all")put(key,null);
-        else change(b,c,v,filter==="kept"?{n:false}:filter==="memo"?{memo:null,memoEn:null}:{color:null});
+        else change(b,c,v,filter==="kept"?{n:false}:filter==="memo"?{memo:null}:{color:null});
         refresh();
       }})));
     m.append(card);
@@ -1542,8 +1541,8 @@ function openSettings(){
   const prev=el("div",{className:"v pair prev"},el("span",{className:"n",textContent:"1"}),el("div",{},
     el("p",{className:"ko",textContent:"태초에 하나님이 창조하시니라"}),
     el("button",{className:"memo m0",textContent:"메모 · 은혜 가득한 하루"}),
-    el("p",{className:"en",textContent:"In the beginning God created"}),
-    el("button",{className:"memo m1",textContent:"memo · grace and peace"})));
+    el("button",{className:"memo m1",textContent:"memo · grace and peace"}),
+    el("p",{className:"en",textContent:"In the beginning God created"})));
   const sizeLabel=el("span",{style:"flex:1;text-align:center;font-weight:700"});
   const bump=d=>{st.size=Math.max(15,Math.min(31,st.size+d));changed()};
   const sizes=el("div",{className:"row nw"},el("button",{textContent:"가−",onclick:()=>bump(-2)}),sizeLabel,el("button",{textContent:"가+",onclick:()=>bump(2)}));
@@ -1666,7 +1665,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121405;
+const APP_VERSION=2026121406;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
