@@ -61,6 +61,9 @@ async function cacheFirst(request) {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // 버전 확인 파일은 보관하지 않고 항상 서버에서 새로 확인해요
+  if (url.pathname.endsWith("/version.json")) return;
   event.respondWith(request.mode === "navigate" ? networkFirst(request) : cacheFirst(request));
 });
