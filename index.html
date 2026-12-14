@@ -18,7 +18,7 @@
 <title>정우의 성경</title>
 <meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;700&family=EB+Garamond:wght@400&family=Newsreader:opsz,wght@6..72,400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=IM+Fell+English&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
 <style>
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
@@ -449,8 +449,8 @@ const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const HANDS=[["Gaegu","개구",1,700],["Nanum Pen Script","나눔 손글씨 펜",1.2,400],["Gamja Flower","감자꽃",1.1,400],["Hi Melody","하이멜로디",1.1,400],["Poor Story","푸어스토리",1,400],["Single Day","싱글데이",1.05,400]];
 const ENS=[["크게",2,1.65],["보통",4,1.5],["작게",6,1.4]];
 // 읽기 글꼴(보기 설정 → 글꼴 고르기). [글꼴 이름, 화면에 보일 이름, 한 줄 설명]
-const KFONTS=[["Noto Serif KR","노토 세리프 KR","단정한 명조"],["Noto Sans KR","노토 산스 KR","깔끔한 고딕"],["Hahmlet","함렛","힘 있는 명조"],["IBM Plex Sans KR","IBM 플렉스 산스 KR","또렷한 고딕"]];
-const EFONTS=[["Literata","Literata","책처럼 편안한"],["EB Garamond","EB Garamond","고전적인 성경책 느낌"],["Newsreader","Newsreader","신문처럼 또렷한"]];   // 영어 글자를 한글보다 몇 px 작게, 줄 간격
+const KFONTS=[["Noto Serif KR","노토 세리프 KR","단정한 명조"],["Hahmlet","함렛","힘 있는 명조"],["Gowun Dodum","고운 돋움","부드럽고 둥근 고딕"],["Noto Sans KR","노토 산스 KR","깔끔한 고딕"]];
+const EFONTS=[["Source Serif 4","Source Serif 4","또렷하고 읽기 편한"],["IM Fell English","IM Fell English","옛 성경책 활자 느낌"],["Inter","Inter","깔끔한 현대 고딕"]];   // 영어 글자를 한글보다 몇 px 작게, 줄 간격
 const SKINS=[["ivory","아이보리","#f7f1e1","#2b2f36","#1f3a5f"],["snow","순백","#f4f6fa","#2b2f36","#1f3a5f"],["sage","세이지","#f1f4ee","#263029","#4a6b52"],["navy","남색","#121a2b","#f1e9d6","#d9bd7c"],["ink","먹색","#14151a","#ece8df","#d9bd7c"],["espresso","에스프레소","#1b1612","#f0e6d2","#d6b06a"]];
 const st=Object.assign({b:0,c:0,mode:"ko",size:19,fx:"slide",hand:"Gaegu",en:1,skin:"auto"},load("pos",{}));
 const FX=["slide","page","fade"],FXN={slide:"밀기",page:"책장 넘김",fade:"은은하게"};
@@ -1762,7 +1762,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121408;
+const APP_VERSION=2026121409;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
