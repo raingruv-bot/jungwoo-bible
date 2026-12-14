@@ -51,7 +51,12 @@ async function networkFirst(request) {
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
-  return saveResponse(request, await fetch(request));
+  try {
+    return await saveResponse(request, await fetch(request));
+  } catch {
+    // 인터넷이 끊겼거나 없는 파일이면 오류를 남기지 않고 조용히 넘어가요
+    return Response.error();
+  }
 }
 
 self.addEventListener("fetch", event => {
