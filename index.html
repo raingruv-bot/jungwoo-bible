@@ -18,7 +18,7 @@
 <title>정우의 성경</title>
 <meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
 <style>
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
@@ -180,9 +180,17 @@ nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-
 .book-option .book-label>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .book-option .book-ko{font-size:clamp(12px,3.75vw,15px)}
 .book-option .book-en{font-size:clamp(9px,2.85vw,11px)}
-.book-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0 0;margin-bottom:10px;background:var(--bg);border-bottom:3px solid var(--accent)}
+.book-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 64px;gap:6px;padding:8px 0 0;margin-bottom:10px;background:var(--bg);border-bottom:3px solid var(--accent)}
 button.book-tab{min-height:48px;padding:4px 8px;border-radius:12px 12px 0 0;border-bottom:0;font-weight:700}
 button.book-tab.on{margin-bottom:-3px;min-height:51px}
+button.star-tab{position:relative;overflow:visible}
+.star-tab .tw{position:absolute;fill:#f2b730;pointer-events:none;filter:drop-shadow(0 0 2.5px rgba(255,196,50,.95)) drop-shadow(0 0 6px rgba(255,196,50,.6));animation:tw-float 2.6s ease-in-out infinite}
+.star-tab .tw1{top:6px;right:7px;width:13px;height:13px}
+.star-tab .tw2{top:22px;right:5px;width:7px;height:7px;animation-delay:-1.3s}
+button.star-tab.on .tw{fill:#ffd24d}
+:root[data-skin="navy"] button.star-tab.on .tw,:root[data-skin="ink"] button.star-tab.on .tw,:root[data-skin="espresso"] button.star-tab.on .tw{fill:#fffdf3;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(255,255,255,.8))}
+@keyframes tw-float{0%,100%{transform:translateY(0) scale(1);opacity:.85}50%{transform:translateY(-2.5px) scale(1.12);opacity:1}}
+@media (prefers-reduced-motion:reduce){.star-tab .tw{animation:none}}
 #search{animation:drop .22s ease-out}
 @keyframes drop{from{transform:translateY(-24px);opacity:.3}to{transform:none;opacity:1}}
 input[type=search],textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;font-size:16px}
@@ -946,25 +954,36 @@ function openMemo(b,c,v){
 }
 
 /* ───── 책·장 고르기 ───── */
-function openBooks(){
+function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이면 별 목록으로 돌아온 것
   if(!data.ko)return;
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
-  let testament=st.b<39?0:1;
+  let testament=String(start).startsWith("stars")?2:st.b<39?0:1;   // 0 구약, 1 신약, 2 별
   const closeRow=el("div",{className:"row",style:"padding-top:10px"},el("button",{textContent:"닫기",style:"flex:1",onclick:()=>s.hidden=true}));
   const tabs=el("div",{className:"book-tabs",role:"group"});
   tabs.setAttribute("aria-label","성경 책 분류");
   const grid=el("div",{className:"grid books"});
   const oldTab=el("button",{className:"book-tab",textContent:"구약",onclick:()=>selectTestament(0)});
   const newTab=el("button",{className:"book-tab",textContent:"신약",onclick:()=>selectTestament(1)});
+  const starTab=el("button",{className:"book-tab star-tab",onclick:()=>selectTestament(2)});
+  // 별 탭: 오른쪽 위에 반짝이 두 개가 살랑살랑 떠다니며 빛나요(시안 B)
+  const spark=`<path d="M12 1C12.8 8 16 11.2 23 12 16 12.8 12.8 16 12 23 11.2 16 8 12.8 1 12 8 11.2 11.2 8 12 1z"/>`;
+  starTab.innerHTML=`별<svg class="tw tw1" viewBox="0 0 24 24" aria-hidden="true">${spark}</svg><svg class="tw tw2" viewBox="0 0 24 24" aria-hidden="true">${spark}</svg>`;
+  const starPane=el("div",{className:"stars-pane"});   // 별 탭 내용은 stars.js가 채워요
   const renderBooks=()=>{
-    const [start,end]=testament===0?[0,39]:[39,66];
+    [oldTab,newTab,starTab].forEach((x,i)=>{x.classList.toggle("on",testament===i);x.setAttribute("aria-pressed",String(testament===i))});
+    grid.hidden=testament===2;starPane.hidden=testament!==2;
+    if(testament===2){
+      if(window.Stars)Stars.render(starPane,s,start==="stars-back");
+      else{starPane.textContent="";starPane.append(el("p",{className:"note",textContent:"별 목록을 불러오는 중이에요… 잠시 뒤 다시 눌러 주세요."}))}
+      start=null;return;
+    }
+    starPane.textContent="";
+    const [from,end]=testament===0?[0,39]:[39,66];
     grid.textContent="";
-    for(let b=start;b<end;b++)grid.append(el("button",{className:`book-option${b===st.b?" on":""}`,onclick:()=>openChapters(b)},bookLabel(b),ribbons(colorSet(d=>d.b===b))));
-    oldTab.classList.toggle("on",testament===0);newTab.classList.toggle("on",testament===1);
-    oldTab.setAttribute("aria-pressed",String(testament===0));newTab.setAttribute("aria-pressed",String(testament===1));
+    for(let b=from;b<end;b++)grid.append(el("button",{className:`book-option${b===st.b?" on":""}`,onclick:()=>openChapters(b)},bookLabel(b),ribbons(colorSet(d=>d.b===b))));
   };
   function selectTestament(value){testament=value;s.scrollTop=0;renderBooks()}
-  tabs.append(oldTab,newTab);w.append(closeRow,tabs,grid);renderBooks();
+  tabs.append(oldTab,newTab,starTab);w.append(closeRow,tabs,grid,starPane);renderBooks();
 }
 function openChapters(b=st.b){
   if(!data.ko)return;
@@ -1594,7 +1613,7 @@ document.addEventListener("pointerdown",()=>{
 
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
-function showBack(kind){backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
+function showBack(kind){backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":kind==="stars"?"‹ 별 목록으로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
 function hideBack(){backTo=null;$("#back").hidden=true}
 function viewFromNotes(b,c,v){notesY=window.scrollY;showBack("notes");return go(b,c,v)}
 
@@ -1603,6 +1622,7 @@ $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("#book-prev").o
 $("#find").onclick=openSearch;$("#cardbtn").onclick=openCards;$("#aa").onclick=openSettings;
 $("#back").onclick=async()=>{
   if(backTo==="notes"){hideBack();tab="notes";sel.clear();await render();window.scrollTo(0,notesY)}
+  else if(backTo==="stars"){hideBack();openBooks("stars-back")}
   else openSearch();
 };
 $$("[data-mode]").forEach(x=>x.onclick=()=>{st.mode=x.dataset.mode;render()});
@@ -1665,7 +1685,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121406;
+const APP_VERSION=2026121407;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
@@ -1695,6 +1715,8 @@ function showUpdate(){
   document.body.append(bar);
 }
 setTimeout(checkVersion,3000);
+// 별(★) 탭은 stars.js 파일에 따로 있어요. 버전 번호를 붙여서, 앱이 새로 올라가면 새 파일을 받아요
+document.head.append(Object.assign(document.createElement("script"),{src:"./stars.js?v="+APP_VERSION}));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVersion()});
 </script>
 

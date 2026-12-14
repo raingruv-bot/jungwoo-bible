@@ -1,0 +1,151 @@
+/* ───── 별(★) 탭 ─────
+   책 고르기 창의 세 번째 탭 "별": 별명이 붙은 말씀 61줄 + 맨 아래 '성서 속의 7' 박스와 시트.
+   index.html의 도우미(el, $, KO, go, showBack)를 그대로 씁니다. 데이터는 data/stars.json, 그림은 img/stars/.
+   index.html에서 window.Stars.render(별 칸, #sheet, 돌아온 것인지)로 부릅니다. */
+(()=>{
+if(window.__framed)return;   // 컴퓨터 화면의 바깥 틀에서는 켜지 않아요(앱은 안쪽 틀에서만)
+
+const VER=typeof APP_VERSION!=="undefined"?APP_VERSION:Date.now();
+const pic=p=>"./img/stars/"+p.split("/").pop();
+let data=null,loading=null;
+let listY=0;          // 별 목록 스크롤 위치(다른 탭에 갔다 와도 그대로)
+let openGroups=null;  // '7' 시트에서 펼쳐 둔 묶음
+let fromSeven=false;  // 마지막으로 '7' 시트에서 이동했는지(돌아올 때 시트를 다시 열어 줘요)
+const load=()=>loading||=fetch(`./data/stars.json?v=${VER}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>data=j).catch(e=>{loading=null;throw e});
+
+const css=document.createElement("style");
+css.textContent=`
+.book-tabs:has(~.stars-pane:not([hidden])){box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg)}   /* 별 그림이 탭 옆으로 비쳐 보이지 않게 */
+.stars-head{padding:6px 2px 0}
+.stars-title{margin:6px 0 2px;font:700 23px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
+.stars-desc{font-size:12.5px;color:var(--muted)}
+.stars-list{padding:44px 0 calc(124px + env(safe-area-inset-bottom,0px))}
+button.star-row{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:0;width:100%;height:64px;min-height:0;margin:0 0 12px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:none;color:var(--ink);text-align:left;font-weight:400}
+button.star-row.plain{height:56px;padding:0 20px}
+.star-pic{position:absolute;top:-38px;left:-8px;width:104px;height:104px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.star-row.right .star-pic{left:auto;right:-8px}
+.star-pic img{flex:none;max-width:none}
+.star-gap{flex:none}
+.star-txt{display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0}
+.star-txt.r{align-items:flex-end;text-align:right}
+.star-name{font:400 17px/1.35 "Hahmlet","Noto Serif KR",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.star-sub{font-size:12.5px;line-height:1.4;color:var(--muted);white-space:nowrap}
+.stars-sevenbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--bg);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+button.seven-open{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;max-width:648px;margin:0 auto;height:68px;padding:0 16px;border:0;border-radius:16px;background:#1f2a44;color:#faf6ec;box-shadow:none;text-align:left;font-weight:400}
+button.seven-open img{flex:none;width:100px;height:44px;max-width:none}
+.seven-open-txt{display:flex;flex-direction:column;flex:1;min-width:0}
+.seven-open-txt b{font:700 17px/1.35 "Hahmlet","Noto Serif KR",serif}
+.seven-open-txt small{font-size:12px;color:#d9d2bd}
+:root[data-skin="navy"] button.seven-open,:root[data-skin="ink"] button.seven-open,:root[data-skin="espresso"] button.seven-open{background:#263a68;border:1px solid #3a5290;color:#f4ecd4}
+:root[data-skin="navy"] .seven-open-txt small,:root[data-skin="ink"] .seven-open-txt small,:root[data-skin="espresso"] .seven-open-txt small{color:#d4cfba}
+.seven-shade{position:fixed;inset:0;z-index:30;background:rgba(20,32,58,.5);animation:seven-fade .2s ease}
+.seven-sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;height:79vh;height:79dvh;max-width:680px;margin:0 auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);border-radius:26px 26px 0 0;border-top:1px solid var(--line);box-shadow:0 -6px 28px rgba(0,0,0,.25);overflow-y:auto;overscroll-behavior:contain;animation:seven-up .28s cubic-bezier(.2,.8,.2,1)}
+.seven-handle{flex:none;align-self:center;width:40px;height:4px;border-radius:2px;background:var(--line)}
+.seven-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px}
+.seven-top h2{margin:0;font:700 22px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
+button.seven-close{width:44px;height:44px;min-height:0;margin:-8px -8px -8px 0;padding:0;border:0;background:none;box-shadow:none}
+.seven-group{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
+.seven-group.open{padding-bottom:8px}
+button.seven-ghead{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:46px;min-height:0;padding:0;border:0;background:none;box-shadow:none;text-align:left}
+button.seven-ghead img{flex:none;width:40px;height:40px;max-width:none}
+.seven-ghead b{flex:1;font:700 17px/1.3 "Hahmlet","Noto Serif KR",serif}
+.seven-ghead svg{flex:none;transition:transform .2s}
+.seven-group.open .seven-ghead svg{transform:rotate(180deg)}
+.seven-items{border-top:1px solid var(--line);padding-top:4px}
+button.seven-item{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:38px;padding:3px 0;border:0;background:none;box-shadow:none;text-align:left;font-weight:400}
+.seven-num{flex:none;width:22px;height:22px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12px;display:flex;align-items:center;justify-content:center}
+.seven-t{flex:1;min-width:0;font-size:14.5px;line-height:1.35}
+.seven-n{flex:none;font-size:12px;color:var(--muted)}
+.seven-two{flex:1;min-width:0;display:flex;flex-direction:column}
+.seven-two small{font-size:12px;line-height:1.4;color:var(--muted);word-break:keep-all}
+@keyframes seven-up{from{transform:translateY(100%)}}
+@keyframes seven-fade{from{opacity:0}}
+`;
+document.body.append(css);   // 앱 기본 스타일보다 뒤에 와야 이겨요(앱 스타일이 body 안에 있음)
+
+const arrow=up=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","16");s.setAttribute("height","16");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.innerHTML=`<path d="${up?"M6 15l6-6 6 6":"M6 9l6 6 6-6"}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;return s};
+
+// 성경 위치로 이동: 장 전체면 그 장 맨 위, 절이 있으면 시작 절로 스크롤(잠깐 반짝)
+function jump(ref,seven){
+  const b=KO.indexOf(ref.book);if(b<0)return;
+  fromSeven=seven;
+  closeSeven();
+  const sheet=$("#sheet");listY=sheet.scrollTop;sheet.hidden=true;
+  showBack("stars");
+  go(b,ref.chapterStart-1,ref.verseStart?ref.verseStart-1:undefined);
+}
+
+function row(s,next){
+  const sub=el("span",{className:"star-sub",textContent:`${s.testament} · ${s.refText}`});
+  const name=el("span",{className:"star-name",textContent:s.name});
+  const go=()=>jump(s,false);
+  if(!s.image){
+    const right=next?.image&&next.imageSide==="left";   // 바로 다음 줄 그림이 왼쪽이면 오른쪽 맞춤
+    return el("button",{className:"star-row plain",onclick:go},el("span",{className:"star-txt"+(right?" r":"")},name,sub));
+  }
+  const size=s.imageSize||104,gap=el("span",{className:"star-gap",style:`width:${34+size/2+(s.imageGap||0)}px`});
+  const img=el("img",{src:pic(s.image),alt:"",width:size,height:size,loading:"lazy",decoding:"async"});
+  const box=el("span",{className:"star-pic"},img);
+  const right=s.imageSide==="right";
+  const txt=el("span",{className:"star-txt"+(right?" r":"")},name,sub);
+  return el("button",{className:"star-row"+(right?" right":""),onclick:go},box,...(right?[txt,gap]:[gap,txt]));
+}
+
+function closeSeven(){document.querySelectorAll(".seven-shade,.seven-sheet").forEach(x=>x.remove())}
+function openSeven(){
+  closeSeven();
+  const sv=data.sevens;
+  if(!openGroups)openGroups=new Set([sv.groups[0].id]);   // 처음엔 '일곱 참회시'만 펼쳐요
+  const shade=el("div",{className:"seven-shade",onclick:closeSeven});
+  const close=el("button",{className:"seven-close",onclick:closeSeven},(()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","20");s.setAttribute("height","20");s.setAttribute("viewBox","0 0 24 24");s.innerHTML=`<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`;return s})());
+  close.setAttribute("aria-label","닫기");
+  const sheet=el("div",{className:"seven-sheet"},el("div",{className:"seven-handle"}),el("div",{className:"seven-top"},el("h2",{textContent:sv.boxTitle}),close));
+  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label",sv.boxTitle);
+  for(const g of sv.groups){
+    const box=el("div",{className:"seven-group"});
+    const draw=()=>{
+      const open=openGroups.has(g.id);
+      box.className="seven-group"+(open?" open":"");box.textContent="";
+      const head=el("button",{className:"seven-ghead",onclick:()=>{open?openGroups.delete(g.id):openGroups.add(g.id);draw()}},el("img",{src:pic(g.image),alt:""}),el("b",{textContent:g.title}),arrow(false));
+      head.setAttribute("aria-expanded",String(open));
+      box.append(head);
+      if(!open)return;
+      // 제목과 위치가 같으면(시편 6편) 한 줄: 번호 + 위치 + 오른쪽 짧은 설명 / 다르면 제목 + 아래 작은 글씨로 위치·설명
+      box.append(el("div",{className:"seven-items"},...g.items.map(it=>{
+        const num=el("span",{className:"seven-num",textContent:String(it.n)});
+        const kids=it.title===it.refText
+          ?[num,el("span",{className:"seven-t",textContent:it.title}),el("span",{className:"seven-n",textContent:it.note})]
+          :[num,el("span",{className:"seven-two"},el("span",{className:"seven-t",textContent:it.title}),el("small",{textContent:`${it.refText} · ${it.note}`}))];
+        return el("button",{className:"seven-item",onclick:()=>jump(it.ref,true)},...kids);
+      })));
+    };
+    draw();sheet.append(box);
+  }
+  document.body.append(shade,sheet);
+}
+
+window.Stars={
+  // pane: 별 탭 칸, sheet: #sheet(스크롤 상자), back: "별 목록으로 돌아가기"로 돌아온 것인지
+  render(pane,sheet,back){
+    pane.textContent="";
+    const fill=()=>{
+      const head=el("div",{className:"stars-head"},el("div",{className:"stars-title",textContent:"별명이 붙은 말씀들"}),el("div",{className:"stars-desc",textContent:"“산상수훈”, “사랑장”처럼 이름으로 불리는 말씀"}));
+      const list=el("div",{className:"stars-list"},...data.stars.map((s,i)=>row(s,data.stars[i+1])));
+      const sv=data.sevens;
+      const bar=el("div",{className:"stars-sevenbar"},el("button",{className:"seven-open",onclick:openSeven},
+        el("img",{src:pic(sv.boxImage),alt:""}),
+        el("span",{className:"seven-open-txt"},el("b",{textContent:sv.boxTitle}),el("small",{textContent:sv.boxSubtitle})),
+        arrow(true)));
+      pane.append(head,list,bar);
+      sheet.scrollTop=listY;
+      if(back&&fromSeven)openSeven();
+    };
+    if(data)return fill();
+    pane.append(el("p",{className:"note",textContent:"별 목록을 불러오는 중이에요…"}));
+    load().then(()=>{if(pane.isConnected){pane.textContent="";fill()}}).catch(()=>{pane.textContent="";pane.append(el("p",{className:"note",textContent:"별 목록을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요."}))});
+  },
+  close:closeSeven
+};
+// 별 목록을 보고 있을 때 스크롤 위치를 기억해요
+$("#sheet").addEventListener("scroll",e=>{const p=e.currentTarget.querySelector(".stars-pane");if(p&&!p.hidden&&p.childElementCount>1)listY=e.currentTarget.scrollTop},{passive:true});
+})();
