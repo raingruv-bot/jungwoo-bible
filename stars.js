@@ -7,6 +7,7 @@ if(window.__framed)return;   // 컴퓨터 화면의 바깥 틀에서는 켜지 �
 
 const VER=typeof APP_VERSION!=="undefined"?APP_VERSION:Date.now();
 const pic=p=>"./img/stars/"+p.split("/").pop();
+const PIC_SCALE=.8;   // 폰에서 그림이 윗줄 글자를 가려서 줄였어요(2026-12-15)
 let data=null,loading=null;
 let listY=0;          // 별 목록 스크롤 위치(다른 탭에 갔다 와도 그대로)
 let openGroups=null;  // '7' 시트에서 펼쳐 둔 묶음
@@ -22,7 +23,7 @@ css.textContent=`
 .stars-list{padding:44px 0 calc(124px + env(safe-area-inset-bottom,0px))}
 button.star-row{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:0;width:100%;height:64px;min-height:0;margin:0 0 12px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:none;color:var(--ink);text-align:left;font-weight:400}
 button.star-row.plain{height:56px;padding:0 20px}
-.star-pic{position:absolute;top:-38px;left:-8px;width:104px;height:104px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.star-pic{position:absolute;top:-32px;left:-8px;width:104px;height:104px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .star-row.right .star-pic{left:auto;right:-8px}
 .star-pic img{flex:none;max-width:none}
 .star-gap{flex:none}
@@ -31,11 +32,11 @@ button.star-row.plain{height:56px;padding:0 20px}
 .star-name{font:400 17px/1.35 "Hahmlet","Noto Serif KR",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .star-sub{font-size:12.5px;line-height:1.4;color:var(--muted);white-space:nowrap}
 .stars-sevenbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--bg);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
-button.seven-open{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;max-width:648px;margin:0 auto;height:68px;padding:0 16px;border:0;border-radius:16px;background:#1f2a44;color:#faf6ec;box-shadow:none;text-align:left;font-weight:400}
-button.seven-open img{flex:none;width:100px;height:44px;max-width:none}
+button.seven-open{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;max-width:648px;margin:0 auto;height:68px;padding:0 16px;border:0;border-radius:16px;background:#1f2a44;color:#faf6ec;box-shadow:none;text-align:left;font-weight:400}
+button.seven-open img{flex:none;width:88px;height:39px;max-width:none}
 .seven-open-txt{display:flex;flex-direction:column;flex:1;min-width:0}
 .seven-open-txt b{font:700 17px/1.35 "Hahmlet","Noto Serif KR",serif}
-.seven-open-txt small{font-size:12px;color:#d9d2bd}
+.seven-open-txt small{font-size:12px;color:#d9d2bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root[data-skin="navy"] button.seven-open,:root[data-skin="ink"] button.seven-open,:root[data-skin="espresso"] button.seven-open{background:#263a68;border:1px solid #3a5290;color:#f4ecd4}
 :root[data-skin="navy"] .seven-open-txt small,:root[data-skin="ink"] .seven-open-txt small,:root[data-skin="espresso"] .seven-open-txt small{color:#d4cfba}
 .seven-shade{position:fixed;inset:0;z-index:30;background:rgba(20,32,58,.5);animation:seven-fade .2s ease}
@@ -83,7 +84,8 @@ function row(s,next){
     const right=next?.image&&next.imageSide==="left";   // 바로 다음 줄 그림이 왼쪽이면 오른쪽 맞춤
     return el("button",{className:"star-row plain",onclick:go},el("span",{className:"star-txt"+(right?" r":"")},name,sub));
   }
-  const size=s.imageSize||104,gap=el("span",{className:"star-gap",style:`width:${34+size/2+(s.imageGap||0)}px`});
+  // 그림은 시안 크기의 80%, 줄 가운데보다 12px 위에(윗줄 글자를 가리지 않게)
+  const size=Math.round((s.imageSize||104)*PIC_SCALE),gap=el("span",{className:"star-gap",style:`width:${40+size/2+Math.round((s.imageGap||0)*PIC_SCALE)}px`});
   const img=el("img",{src:pic(s.image),alt:"",width:size,height:size,loading:"lazy",decoding:"async"});
   const box=el("span",{className:"star-pic"},img);
   const right=s.imageSide==="right";
