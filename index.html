@@ -929,6 +929,7 @@ function openMemo(b,c,v){
     MKEY.forEach((k,i)=>{
       const field=el("div",{className:"memo-field"});
       const a=el("textarea",{rows:1,maxLength:2000,value:draft[k]||"",placeholder:`${MEMOS[i]} 메모`,id:"memo-"+k,className:"m"+i});
+      a.dataset.orig=d?.memo?.[k]||"";   // 뒤로가기 때 고친 게 있는지 비교용
       a.setAttribute("aria-label",`${MEMOS[i]} 메모`);
       const fit=()=>{
         a.style.height="auto";
@@ -1687,20 +1688,32 @@ document.addEventListener("pointerdown",()=>{
 
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
-function showBack(kind){
-  // 별 목록에서 왔을 때는 폰의 뒤로가기(◁)로도 별 목록에 돌아갈 수 있게 기록을 하나 남겨요
-  if(kind==="stars"&&!history.state?.[STARS_HISTORY_KEY]){const s=history.state&&typeof history.state==="object"?history.state:{};history.pushState({...s,[STARS_HISTORY_KEY]:1},"")}
-  backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":kind==="stars"?"‹ 별 목록으로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
-const STARS_HISTORY_KEY="jwStarsBack";
+function showBack(kind){backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":kind==="stars"?"‹ 별 목록으로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
 function hideBack(){backTo=null;$("#back").hidden=true}
 function viewFromNotes(b,c,v){notesY=window.scrollY;showBack("notes");return go(b,c,v)}
+
+/* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없을 때만 "앱을 종료할까요?"
+   새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
+function closeTopLayer(){
+  const fpk=$(".fpk-shade");if(fpk){fpk.click();return true}            // 글꼴 고르기 창
+  const seven=$(".seven-shade");if(seven){seven.click();return true}    // 별 탭의 '7' 목록
+  if(!$("#pop").hidden){                                                 // 설정·메모·형광펜 등 팝업
+    const typed=$$("#pop textarea").some(a=>a.dataset.orig!==undefined&&a.value!==a.dataset.orig);
+    if(typed&&!window.confirm("쓰던 메모를 저장하지 않고 닫을까요?"))return true;
+    closePop();return true}
+  if(!$("#search").hidden){const s=$("#search");s.hidden=true;s.textContent="";if(backTo==="search")hideBack();return true}   // 검색 창
+  if(!$("#sheet").hidden){$("#sheet").hidden=true;return true}           // 책·장 고르기, 별 목록
+  if(backTo&&!$("#back").hidden){$("#back").click();return true}          // 마이노트·검색·별에서 들어온 읽기 화면 → 돌아가기
+  if(tab==="notes"){$("[data-tab=read]").click();return true}             // 마이노트 → 성경 읽기
+  return false;
+}
 
 /* ───── 버튼 ───── */
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("#book-prev").onclick=()=>stepBook(-1);$("#book-next").onclick=()=>stepBook(1);$("#where").onclick=openBooks;$("#chapter").onclick=()=>openChapters();
 $("#find").onclick=openSearch;$("#cardbtn").onclick=openCards;$("#aa").onclick=openSettings;
 $("#back").onclick=async()=>{
   if(backTo==="notes"){hideBack();tab="notes";sel.clear();await render();window.scrollTo(0,notesY)}
-  else if(backTo==="stars"){if(history.state?.[STARS_HISTORY_KEY])history.back();else{hideBack();openBooks("stars-back")}}
+  else if(backTo==="stars"){hideBack();openBooks("stars-back")}
   else openSearch();
 };
 $$("[data-mode]").forEach(x=>x.onclick=()=>{st.mode=x.dataset.mode;render()});
@@ -1723,11 +1736,12 @@ window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
   if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
   if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){closeCards(true);return}
-  if(backTo==="stars"&&!event.state?.[STARS_HISTORY_KEY]){hideBack();openBooks("stars-back");return}   // 폰 뒤로가기 → 별 목록
   if(!exitHistoryMarker||event.state?.[EXIT_HISTORY_KEY]===exitHistoryMarker)return;
-  if(window.confirm("앱을 종료할까요?")){exitHistoryMarker=null;history.back();return}
   const state=event.state&&typeof event.state==="object"?event.state:{};
-  history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
+  const keep=()=>history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
+  if(closeTopLayer()){keep();return}   // 열린 창이 있으면 그것만 닫고 앱은 그대로
+  if(window.confirm("앱을 종료할까요?")){exitHistoryMarker=null;history.back();return}
+  keep();
 });
 document.addEventListener("keydown",e=>{
   if(e.target.closest("input,textarea")||!$("#pop").hidden||!$("#sheet").hidden||!$("#search").hidden)return;
@@ -1764,7 +1778,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121410;
+const APP_VERSION=2026121411;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
