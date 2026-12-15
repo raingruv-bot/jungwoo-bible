@@ -211,12 +211,11 @@ mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
 .ribs i{width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
 .ribs button.on{background:var(--panel);border:2px solid var(--ink);box-shadow:0 0 12px 1px var(--glow)}
 .row.nw{flex-wrap:nowrap}.row.nw button{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}
-.size-row{gap:6px}.size-row button.sz{flex:none;width:52px;padding-inline:0}
-.size-row .sz-label{flex:none;width:56px;text-align:center;font-weight:700}
-button.font-pick{flex:1;min-width:0;flex-direction:column;gap:0;line-height:1.15;padding:3px 6px;border:1.5px solid var(--accent);font-weight:700}
+.size-row{gap:6px}.size-row button.sz{flex:none;width:46px;padding-inline:0}
+.size-row .sz-label{flex:none;min-width:44px;text-align:center;font-weight:700;white-space:nowrap}
+button.font-pick{flex:1;min-width:0;flex-direction:column;gap:0;line-height:1.15;padding:3px 6px;border:1.5px solid var(--accent);font-weight:700;overflow:hidden}
+button.font-pick>span{display:block;max-width:100%;white-space:nowrap;overflow:hidden}
 button.font-pick .aa{font:700 17px/1 "Hahmlet",serif;color:var(--accent)}
-button.font-pick small{font-weight:400;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-button.font-pick.on small,button.font-pick:active small{color:inherit}
 .fpk-shade{position:fixed;inset:0;z-index:40;background:rgba(20,32,58,.5);animation:fadeIn .18s ease-out}
 .fpk{position:fixed;z-index:41;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:520px;margin:0 auto;max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
 .fpk-bar{display:flex;align-items:center;justify-content:space-between}
@@ -997,7 +996,7 @@ function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이
   if(!data.ko)return;
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   let testament=String(start).startsWith("stars")?2:st.b<39?0:1;   // 0 구약, 1 신약, 2 별
-  const closeRow=el("div",{className:"row",style:"padding-top:10px"},el("button",{textContent:"닫기",style:"flex:1",onclick:()=>s.hidden=true}));
+  const closeRow=el("div",{className:"row",style:"padding-top:10px;position:relative;z-index:3"},el("button",{textContent:"닫기",style:"flex:1",onclick:()=>s.hidden=true}));
   const tabs=el("div",{className:"book-tabs",role:"group"});
   tabs.setAttribute("aria-label","성경 책 분류");
   const grid=el("div",{className:"grid books"});
@@ -1638,8 +1637,7 @@ function openSettings(){
     el("p",{className:"en",textContent:"In the beginning God created"})));
   const sizeLabel=el("span",{className:"sz-label"});
   const bump=d=>{st.size=Math.max(15,Math.min(31,st.size+d));changed()};
-  const fontName=el("small");
-  const fontBtn=el("button",{className:"font-pick",onclick:()=>openFontPicker(changed)},el("span",{},el("b",{className:"aa",textContent:"Aa"})," 글꼴 고르기"),fontName);
+  const fontBtn=el("button",{className:"font-pick",onclick:()=>openFontPicker(changed)},el("span",{},el("b",{className:"aa",textContent:"Aa"})," 글꼴"));
   const sizes=el("div",{className:"row nw size-row"},el("button",{className:"sz",textContent:"가−",onclick:()=>bump(-2)}),sizeLabel,el("button",{className:"sz",textContent:"가+",onclick:()=>bump(2)}),fontBtn);
   const head=el("div",{className:"stk"},
     el("div",{className:"row settings-title"},
@@ -1669,7 +1667,6 @@ function openSettings(){
   const pop=$("#pop");pop.classList.add("lite");$("#pop-backdrop").classList.add("lite");pop.querySelector(".box").classList.add("fixed");
   const sync=()=>{
     sizeLabel.textContent=st.size+"px";
-    fontName.textContent=`${KFONTS.find(f=>f[0]===st.kf)[1]}${st.kb?" 굵게":""} · ${st.ef}`;
     const on=(a,k,v)=>pop.querySelectorAll(`[data-${a}]`).forEach(b=>b.classList.toggle("on",b.dataset[a]===String(v)));
     on("k","k",st.skin);on("i","i",st.en);on("h","h",st.hand);on("f","f",st.fx);
   };
@@ -1690,7 +1687,11 @@ document.addEventListener("pointerdown",()=>{
 
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
-function showBack(kind){backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":kind==="stars"?"‹ 별 목록으로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
+function showBack(kind){
+  // 별 목록에서 왔을 때는 폰의 뒤로가기(◁)로도 별 목록에 돌아갈 수 있게 기록을 하나 남겨요
+  if(kind==="stars"&&!history.state?.[STARS_HISTORY_KEY]){const s=history.state&&typeof history.state==="object"?history.state:{};history.pushState({...s,[STARS_HISTORY_KEY]:1},"")}
+  backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":kind==="stars"?"‹ 별 목록으로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
+const STARS_HISTORY_KEY="jwStarsBack";
 function hideBack(){backTo=null;$("#back").hidden=true}
 function viewFromNotes(b,c,v){notesY=window.scrollY;showBack("notes");return go(b,c,v)}
 
@@ -1699,7 +1700,7 @@ $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("#book-prev").o
 $("#find").onclick=openSearch;$("#cardbtn").onclick=openCards;$("#aa").onclick=openSettings;
 $("#back").onclick=async()=>{
   if(backTo==="notes"){hideBack();tab="notes";sel.clear();await render();window.scrollTo(0,notesY)}
-  else if(backTo==="stars"){hideBack();openBooks("stars-back")}
+  else if(backTo==="stars"){if(history.state?.[STARS_HISTORY_KEY])history.back();else{hideBack();openBooks("stars-back")}}
   else openSearch();
 };
 $$("[data-mode]").forEach(x=>x.onclick=()=>{st.mode=x.dataset.mode;render()});
@@ -1722,6 +1723,7 @@ window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
   if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
   if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){closeCards(true);return}
+  if(backTo==="stars"&&!event.state?.[STARS_HISTORY_KEY]){hideBack();openBooks("stars-back");return}   // 폰 뒤로가기 → 별 목록
   if(!exitHistoryMarker||event.state?.[EXIT_HISTORY_KEY]===exitHistoryMarker)return;
   if(window.confirm("앱을 종료할까요?")){exitHistoryMarker=null;history.back();return}
   const state=event.state&&typeof event.state==="object"?event.state:{};
@@ -1762,7 +1764,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121409;
+const APP_VERSION=2026121410;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
