@@ -212,6 +212,8 @@ mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
 .ribs button.on{background:var(--panel);border:2px solid var(--ink);box-shadow:0 0 12px 1px var(--glow)}
 .row.nw{flex-wrap:nowrap}.row.nw button{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}
 .size-row{gap:6px}.size-row button.sz{flex:none;width:46px;padding-inline:0}
+.size-row button.sz{gap:1px;align-items:baseline;font-weight:700;font-size:17px}
+.size-row .sz-ga.small{font-size:13px}.size-row .sz-ga.big{font-size:21px}
 .size-row .sz-label{flex:none;min-width:44px;text-align:center;font-weight:700;white-space:nowrap}
 button.font-pick{flex:1;min-width:0;flex-direction:column;gap:0;line-height:1.15;padding:3px 6px;border:1.5px solid var(--accent);font-weight:700;overflow:hidden}
 button.font-pick>span{display:block;max-width:100%;white-space:nowrap;overflow:hidden}
@@ -446,7 +448,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
 const HANDS=[["Gaegu","개구",1,700],["Nanum Pen Script","나눔 손글씨 펜",1.2,400],["Gamja Flower","감자꽃",1.1,400],["Hi Melody","하이멜로디",1.1,400],["Poor Story","푸어스토리",1,400],["Single Day","싱글데이",1.05,400]];
-const ENS=[["크게",2,1.65],["보통",4,1.5],["작게",6,1.4]];
+const ENS=[["big",2,1.65],["medium",4,1.5],["small",6,1.4]];
 // 읽기 글꼴(보기 설정 → 글꼴 고르기). [글꼴 이름, 화면에 보일 이름, 한 줄 설명]
 const KFONTS=[["Noto Serif KR","노토 세리프 KR","단정한 명조"],["Hahmlet","함렛","힘 있는 명조"],["Gowun Dodum","고운 돋움","부드럽고 둥근 고딕"],["Noto Sans KR","노토 산스 KR","깔끔한 고딕"]];
 const EFONTS=[["Source Serif 4","Source Serif 4","또렷하고 읽기 편한"],["IM Fell English","IM Fell English","옛 성경책 활자 느낌"],["Inter","Inter","깔끔한 현대 고딕"]];   // 영어 글자를 한글보다 몇 px 작게, 줄 간격
@@ -993,11 +995,36 @@ function fitBookNames(grid){
     while(s.scrollWidth>box-2&&f>min){f-=.5;s.style.fontSize=f+"px"}
   });
 }
+/* 책·별 창: 왼쪽으로 밀면 창이 따라가다가 닫혀요(폰 ◁와 같은 일). 세로 스크롤은 그대로 */
+function sheetSwipe(w,close){
+  let x0=null,y0=0,dx=0,on=null,swiped=false,bar=null;
+  w.style.touchAction="pan-y";
+  w.addEventListener("touchstart",e=>{
+    swiped=false;on=null;dx=0;x0=null;
+    if(e.touches.length!==1||e.target.closest(".seven-sheet,.seven-shade"))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;w.style.transition="";
+  },{passive:true});
+  w.addEventListener("touchmove",e=>{
+    if(x0===null)return;
+    const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;
+    if(on===null){if(Math.abs(mx)<12&&Math.abs(my)<12)return;on=mx<0&&Math.abs(mx)>Math.abs(my)*1.4;
+      if(on){swiped=true;bar=w.querySelector(".stars-sevenbar");if(bar)bar.style.opacity="0"}}   // 아래 고정 상자는 밀리는 동안 잠깐 숨겨요
+    if(!on)return;
+    dx=Math.min(0,mx);w.style.transform=`translateX(${dx}px)`;w.style.opacity=String(Math.max(.2,1+dx/innerWidth));
+  },{passive:true});
+  const end=()=>{
+    if(!on){x0=null;return}
+    on=null;x0=null;w.style.transition="transform .2s ease-out,opacity .2s ease-out";
+    if(dx<-Math.min(90,innerWidth*.25)){w.style.transform="translateX(-100%)";w.style.opacity="0";setTimeout(close,200)}
+    else{w.style.transform="";w.style.opacity="";setTimeout(()=>{if(bar)bar.style.opacity=""},200)}
+  };
+  w.addEventListener("touchend",end);w.addEventListener("touchcancel",end);
+  w.addEventListener("click",e=>{if(swiped){e.stopPropagation();e.preventDefault();swiped=false}},true);   // 밀다가 버튼이 눌리지 않게
+}
 function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이면 별 목록으로 돌아온 것
   if(!data.ko)return;
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   let testament=String(start).startsWith("stars")?2:st.b<39?0:1;   // 0 구약, 1 신약, 2 별
-  const closeRow=el("div",{className:"row",style:"padding-top:10px;position:relative;z-index:3"},el("button",{textContent:"닫기",style:"flex:1",onclick:()=>s.hidden=true}));
   const tabs=el("div",{className:"book-tabs",role:"group"});
   tabs.setAttribute("aria-label","성경 책 분류");
   const grid=el("div",{className:"grid books"});
@@ -1023,7 +1050,7 @@ function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이
     fitBookNames(grid);document.fonts?.ready.then(()=>fitBookNames(grid));   // 글꼴이 늦게 내려와도 다시 맞춰요
   };
   function selectTestament(value){testament=value;s.scrollTop=0;renderBooks()}
-  tabs.append(oldTab,newTab,starTab);w.append(closeRow,tabs,grid,starPane);renderBooks();
+  tabs.append(oldTab,newTab,starTab);w.append(tabs,grid,starPane);sheetSwipe(w,()=>{s.hidden=true});renderBooks();   // 닫기는 폰 ◁ 또는 왼쪽으로 밀기
 }
 function openChapters(b=st.b){
   if(!data.ko)return;
@@ -1639,7 +1666,10 @@ function openSettings(){
   const sizeLabel=el("span",{className:"sz-label"});
   const bump=d=>{st.size=Math.max(15,Math.min(31,st.size+d));changed()};
   const fontBtn=el("button",{className:"font-pick",onclick:()=>openFontPicker(changed)},el("span",{},el("b",{className:"aa",textContent:"Aa"})," 글꼴"));
-  const sizes=el("div",{className:"row nw size-row"},el("button",{className:"sz",textContent:"가−",onclick:()=>bump(-2)}),sizeLabel,el("button",{className:"sz",textContent:"가+",onclick:()=>bump(2)}),fontBtn);
+  const szBtn=(d,kids,label)=>{const b=el("button",{className:"sz",onclick:()=>bump(d)},...kids);b.setAttribute("aria-label",label);return b};
+  const sizes=el("div",{className:"row nw size-row"},
+    szBtn(-2,[el("span",{className:"sz-ga small",textContent:"가"}),"−"],"글자 작게"),sizeLabel,
+    szBtn(2,["+",el("span",{className:"sz-ga big",textContent:"가"})],"글자 크게"),fontBtn);
   const head=el("div",{className:"stk"},
     el("div",{className:"row settings-title"},
       el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"보기 설정"})),
@@ -1778,7 +1808,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121411;
+const APP_VERSION=2026121412;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
