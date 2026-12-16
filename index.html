@@ -687,6 +687,8 @@ function bindRow(row,v){
     timer=setTimeout(()=>{
       long=true;
       if(tab!=="read"||turning||touchCount>1)return;   // 두 손가락(확대·축소)일 때는 선택하지 않아요
+      // 그 손가락이 아직 닿아 있고 혼자일 때만(이미 뗀 손가락으로 시작하면 끝 신호가 안 와서 스크롤이 영영 막혔음, 2026-12-16)
+      if(e.pointerType!=="mouse"&&(!downPointers.has(e.pointerId)||downPointers.size>1))return;
       navigator.vibrate?.(20);
       selectionDrag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,lastSeenVerse:v};
       if(!sel.has(v)){sel.add(v);paintRow(row,v)}
@@ -749,6 +751,14 @@ document.addEventListener("pointermove",e=>{
 document.addEventListener("pointerup",e=>finishDragSelection(e));
 document.addEventListener("pointercancel",e=>finishDragSelection(e,false));
 document.addEventListener("touchmove",e=>{if(selectionDrag)e.preventDefault()},{passive:false});
+/* 끌기 선택 안전장치: 지금 닿아 있는 손가락을 기억하고, 두 번째 손가락이 닿거나 손가락이 다 떨어지면
+   남아 있는 끌기 선택 상태를 정리해요(남아 있으면 팝업이 숨고 스크롤이 계속 막혀요) */
+const downPointers=new Set();
+document.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")downPointers.add(e.pointerId)},true);
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,e=>downPointers.delete(e.pointerId),true));
+function stopDragSelection(){const d=selectionDrag;if(!d)return;clearInterval(d.timer);selectionDrag=null;swipedAt=Date.now();paintBar()}
+document.addEventListener("touchstart",e=>{if(e.touches.length>1)stopDragSelection()},{capture:true,passive:true});
+["touchend","touchcancel"].forEach(t=>document.addEventListener(t,e=>{if(!e.touches.length){downPointers.clear();setTimeout(()=>{if(!touchCount)stopDragSelection()},0)}},{capture:true,passive:true}));
 
 async function render(focusVerse){
   stash("pos",st);
@@ -1627,7 +1637,7 @@ function openCards(){
   history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
   cardV=sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
-  cardMenuOpen=false;cardMode="ko";
+  cardMenuOpen=false;cardMode="ko";stopDragSelection();
   $("#hint").classList.remove("show");
   const box=$("#cards");box.classList.add("menu-collapsed");box.hidden=false;document.documentElement.style.overflow="hidden";
   box.innerHTML=CORNERS;
@@ -2006,7 +2016,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121441;
+const APP_VERSION=2026121442;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
