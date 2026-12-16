@@ -41,7 +41,7 @@
    "description": "방주와 홍수, 무지개 언약",
    "confidence": "memory",
    "image": "img/star02.webp",
-   "imageSize": 104,
+   "imageSize": 124,
    "imageGap": 0,
    "imageSide": "right"
   },
@@ -269,7 +269,7 @@
    "description": "소년 다윗이 거인을 이김",
    "confidence": "memory",
    "image": "img/star14.webp",
-   "imageSize": 96,
+   "imageSize": 112,
    "imageGap": 0,
    "imageSide": "right"
   },
@@ -288,7 +288,7 @@
    "description": "성전을 세우고 드린 기도",
    "confidence": "memory",
    "image": "img/star15.webp",
-   "imageSize": 108,
+   "imageSize": 124,
    "imageGap": 0,
    "imageSide": "left"
   },
@@ -307,7 +307,7 @@
    "description": "“여호와는 나의 목자시니”",
    "confidence": "sourced",
    "image": "img/star16.webp",
-   "imageSize": 112,
+   "imageSize": 132,
    "imageGap": 0,
    "imageSide": "right"
   },
@@ -364,7 +364,7 @@
    "description": "사드락·메삭·아벳느고",
    "confidence": "sourced",
    "image": "img/star19.webp",
-   "imageSize": 104,
+   "imageSize": 120,
    "imageGap": 0,
    "imageSide": "left"
   },
@@ -402,7 +402,7 @@
    "description": "물고기 뱃속에서 드린 기도",
    "confidence": "partial",
    "image": "img/star21.webp",
-   "imageSize": 108,
+   "imageSize": 128,
    "imageGap": 0,
    "imageSide": "left"
   },
@@ -440,7 +440,7 @@
    "description": "예수의 첫 번째 큰 가르침 (마태의 다섯 강화 중 첫째)",
    "confidence": "sourced",
    "image": "img/star23.webp",
-   "imageSize": 104,
+   "imageSize": 120,
    "imageGap": 0,
    "imageSide": "right"
   },
@@ -1162,7 +1162,7 @@
    "description": "성경의 마지막 환상",
    "confidence": "memory",
    "image": "img/star61.webp",
-   "imageSize": 112,
+   "imageSize": 128,
    "imageGap": 0,
    "imageSide": "right"
   }

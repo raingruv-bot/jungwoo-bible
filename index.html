@@ -114,6 +114,7 @@ h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈
 .m-chip{color:var(--m-mark);font-weight:800}
 .hand-chip{font:var(--hw,700) calc(17px * var(--hs,1))/1 var(--hand);color:var(--m0);white-space:nowrap}   /* 마이노트 "손글씨 메모" 칩: 고른 손글씨(약 13pt, 글꼴별 보정 --hs) + 빨강. 넘치면 fitHandChip이 줄여요 */
 /* 마이노트 위 버튼 4개는 크기를 고정(폰 화면 한 줄 352px에 딱 맞게) */
+.chips.nw.note-filter{overflow:visible}   /* 스크롤 칸이면 고른 버튼 그림자가 네모나게 잘려 보여요(어두운 화면) — 버튼이 비율대로 줄어드니 스크롤 필요 없음 */
 .chips.nw.note-filter button{flex:54 1 54px;min-width:0;padding-inline:6px}
 .chips.nw.note-filter button:nth-child(2){flex:106 1 106px}.chips.nw.note-filter button:nth-child(3){flex:104 1 104px;overflow:hidden}   /* 정렬 버튼이 빠진 만큼 세 버튼이 비율대로 늘어나요 */
 .note-head{position:sticky;top:0;z-index:3;background:var(--bg);margin:-16px -16px 0;padding:12px 16px 0}   /* 마이노트 위 구간: 화면 위에 고정 */
@@ -174,6 +175,7 @@ nav.from-notes button.on{background:var(--panel);color:var(--ink);border-color:v
 nav button[data-tab="notes"] .ret{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 nav.from-notes button[data-tab="notes"]{border:1.5px solid var(--accent);font-weight:700}
 nav .star-chip{color:#f2b730;font-weight:800}   /* 별 목록으로 돌아가기의 금색 ★ */
+nav svg.search-chip{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}   /* 검색 결과로: 돋보기 */
 nav.from-notes button[data-tab="read"]{border-color:var(--glow);animation:breatheGlow 4.2s ease-in-out infinite}   /* '성경 계속 읽기': 천천히 숨쉬듯 빛남 */
 @keyframes breatheGlow{0%,100%{box-shadow:0 0 2px 0 var(--glow);border-color:var(--line)}50%{box-shadow:0 0 5px 1px var(--glow),0 0 14px 4px var(--glow);border-color:#d9b35c}}   /* 가장 밝을 때: 처음 시안의 약 75% */
 @media(prefers-reduced-motion:reduce){nav.from-notes button[data-tab="read"]{animation:none;box-shadow:0 0 10px 2px var(--glow)}}
@@ -241,8 +243,8 @@ mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
 /* 보기 설정 "글자 설정": 2칸 × 2줄 (글꼴 | 영어 크기 / 한글 크기 | 메모 크기). 버튼 글자는 늘 가로세로 가운데 */
 .size-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;row-gap:4px}
 .size-grid .sh{margin:4px 0 2px}
-.ctl{display:flex;align-items:center;gap:3px;height:44px;padding:0 5px}   /* 안쪽 여백 5px: [−]·[+]가 가운데로 5px씩 모여 옆 칸과 덜 붙어 보이게 */
-button.sz{flex:none;width:44px;height:44px;min-height:44px;padding:0;align-items:center;justify-content:center;gap:1px;font-weight:700;font-size:16px;line-height:1}
+.ctl{display:flex;align-items:center;gap:2px;height:44px;padding:0 2px}   /* [−][+] 버튼은 36×40(손가락으로 누르기엔 충분) — 폰 화면 확대(약 1.2배)에서도 가운데 "16pt"가 잘리지 않게(2026-12-16) */
+button.sz{flex:none;width:36px;height:40px;min-height:40px;padding:0;align-items:center;justify-content:center;gap:1px;font-weight:700;font-size:16px;line-height:1}
 button.sz span{line-height:1}
 .ctl .sz-label{flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap}
 .sz-label small{font-size:12px;font-weight:400;color:var(--muted);margin-left:1px}
@@ -1889,20 +1891,23 @@ document.addEventListener("pointerdown",()=>{
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
 // 마이노트·별 목록에서 들어오면 위 돌아가기 버튼 대신 맨 아래 두 버튼이
-// [성경 계속 읽기(숨쉬듯 빛남)] [↩ M 마이노트로 돌아가기] / [↩ ★ 별 목록으로 돌아가기]로 바뀌어요. kind 없으면 원래대로
-const NAV_BACK={notes:["m-chip","M"," 마이노트로 돌아가기"],stars:["star-chip","★"," 별 목록으로"]};
+// [성경 계속 읽기(숨쉬듯 빛남)] [↩ M 마이노트로 돌아가기] / [↩ ★ 별 목록으로] / [↩ 🔍 검색 결과로]로 바뀌어요. kind 없으면 원래대로
+const NAV_BACK={notes:["m-chip","M"," 마이노트로 돌아가기"],stars:["star-chip","★"," 별 목록으로"],search:["search-chip",""," 검색 결과로"]};
 function notesNav(kind){
   const [r,n]=[$("nav [data-tab=read]"),$("nav [data-tab=notes]")];
   $("nav").classList.toggle("from-notes",!!kind);
   r.textContent=kind?"성경 계속 읽기":"성경 읽기";
   n.textContent="";
-  if(kind){const [cls,mark,text]=NAV_BACK[kind];const t=document.createElement("template");t.innerHTML='<svg class="ret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';n.append(t.content.firstChild,el("b",{className:cls,textContent:mark}),text)}
+  if(kind){const [cls,mark,text]=NAV_BACK[kind];const t=document.createElement("template");t.innerHTML='<svg class="ret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';n.append(t.content.firstChild);
+    if(mark)n.append(el("b",{className:cls,textContent:mark}));else{t.innerHTML='<svg class="search-chip" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';n.append(t.content.firstChild)}
+    n.append(text)}
   else n.append(el("b",{className:"m-chip",textContent:"M"})," 마이노트");
 }
-const navBack=k=>k==="notes"||k==="stars";
-function showBack(kind){backTo=kind;if(navBack(kind)){$("#back").hidden=true;notesNav(kind);return}
+const navBack=k=>k==="notes"||k==="stars"||k==="search";
+// 돌아갈 곳이 바뀌거나 없어질 때마다 아래 탭을 늘 새로 그려요(예전엔 별→검색으로 바뀔 때 탭이 "별 목록으로"로 남는 일이 있었음)
+function showBack(kind){backTo=kind;notesNav(navBack(kind)?kind:null);if(navBack(kind)){$("#back").hidden=true;return}
   const b=$("#back");b.textContent="‹ 검색 결과로 돌아가기";b.hidden=false}
-function hideBack(){if(navBack(backTo))notesNav(null);backTo=null;$("#back").hidden=true}
+function hideBack(){notesNav(null);backTo=null;$("#back").hidden=true}
 function viewFromNotes(b,c,v){notesY=window.scrollY;showBack("notes");return go(b,c,v)}
 
 /* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없을 때만 "앱을 종료할까요?"
@@ -1995,7 +2000,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121434;
+const APP_VERSION=2026121439;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
