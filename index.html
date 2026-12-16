@@ -248,7 +248,7 @@ button.opt.auto-skin{position:relative;overflow:hidden;background:linear-gradien
 button.opt.auto-skin>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;
   background:linear-gradient(118deg,#2b2f36 50%,#f1e9d6 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 button.opt.auto-skin.on{background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50%);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
-.fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{font-size:22px;line-height:1.5}.fpk-pv .e{font-size:19px;line-height:1.45;opacity:.75;margin-top:2px}
+.fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{line-height:1.64}.fpk-pv .e{line-height:1.5;opacity:.75;margin-top:2px}
 .fpk-pv small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}#pop-backdrop{position:fixed;inset:0;z-index:25;background:#0005}
 #pop{position:fixed;inset:0;z-index:27;background:transparent;display:flex;align-items:flex-end}
 #pop>.wrap{position:relative;z-index:1;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -1780,9 +1780,10 @@ function openFontPicker(done){
     else (lang==="ko"?KFONTS:EFONTS).forEach(([f,name,,s])=>grid.append(el("button",{className:"fpk-opt"+(f===(lang==="ko"?pick.kf:pick.ef)?" sel":""),onclick:()=>{lang==="ko"?pick.kf=f:pick.ef=f;draw()}},
       el("span",{textContent:lang==="ko"?"가나다 은혜":"Grace",style:`font-family:"${f}";font-weight:${lang==="ko"&&pick.kb?700:400};font-size:${lang==="en"?(22*(s||1)).toFixed(1):22}px`}),el("small",{textContent:name}))));
     const ef=EFONTS.find(f=>f[0]===pick.ef)||EFONTS[0],h=HANDS.find(f=>f[0]===pick.hand)||HANDS[0];
-    pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=pick.kb?700:400;
-    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontSize=(19*ef[3]).toFixed(1)+"px";
-    pvM.style.font=`${h[3]} ${(19*h[2]).toFixed(1)}px/1.2 "${h[0]}",cursive`;
+    // 미리보기 크기는 보기 설정에서 정한 크기 그대로(한글 kpt / 메모 mpt / 영어 ept, 글꼴별 겉보기 보정 포함)
+    pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=pick.kb?700:400;pvK.style.fontSize=(st.kpt*PT).toFixed(2)+"px";
+    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontSize=(st.ept*PT*ef[3]).toFixed(2)+"px";
+    pvM.style.font=`${h[3]} ${(st.mpt*PT*h[2]).toFixed(2)}px/1.2 "${h[0]}",cursive`;
   }
   draw();
   document.body.append(shade,box);
@@ -1941,7 +1942,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121413;
+const APP_VERSION=2026121414;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
