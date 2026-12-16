@@ -45,12 +45,12 @@ button.seven-open img{flex:none;width:88px;height:39px;max-width:none}
 .seven-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px}
 .seven-top h2{margin:0;font:700 22px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
 .seven-top{position:relative;display:block;padding:4px 0 0}
-h2.seven-title{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding-bottom:5px}
-h2.seven-title>span:first-child{justify-self:end;white-space:nowrap}
-h2.seven-title img{display:block;width:150px;height:auto;max-width:none;margin-bottom:-5px}
-.seven-7{justify-self:start;font:800 34px/1 "Hahmlet","Noto Serif KR",serif;color:#b8862a;position:relative;top:1px}
+/* 제목(2026-12-16 시안 C): 촛대 전체 그림을 반투명 배경으로 깔고, 그 위에 "성서 속의"(위) + 큰 금색 7(아래, 가운데 기둥 위) */
+h2.seven-title{position:relative;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;text-shadow:0 0 4px var(--bg),0 0 10px var(--bg),0 1px 2px rgba(0,0,0,.25)}
+h2.seven-title img.seven-bg{position:absolute;left:50%;top:0;transform:translateX(-50%);height:166px;width:auto;max-width:none;opacity:.45;pointer-events:none}
+h2.seven-title>span{position:relative;white-space:nowrap}
+.seven-7{font:800 58px/1 "Hahmlet","Noto Serif KR",serif;color:#b8862a}
 :root[data-skin="navy"] .seven-7,:root[data-skin="ink"] .seven-7,:root[data-skin="espresso"] .seven-7{color:#ecc35a}
-.seven-top+.seven-group{position:relative;z-index:1;margin-top:-15px}
 .seven-top button.seven-close{position:absolute;right:0;top:4px;margin:0}
 button.seven-close{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:0;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .seven-group{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
@@ -65,6 +65,7 @@ button.seven-item{display:flex;align-items:center;justify-content:flex-start;gap
 .seven-num{flex:none;width:22px;height:22px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12px;display:flex;align-items:center;justify-content:center}
 .seven-t{flex:1;min-width:0;font-size:14.5px;line-height:1.35}
 .seven-n{flex:none;font-size:12px;color:var(--muted)}
+.seven-t{word-break:keep-all}.seven-t .seven-n{white-space:nowrap}
 .seven-two{flex:1;min-width:0;display:flex;flex-direction:column}
 .seven-two small{font-size:12px;line-height:1.4;color:var(--muted);word-break:keep-all}
 .testament-div{display:flex;flex-direction:column;align-items:center;gap:7px;margin:6px 0 18px;text-align:center}.testament-div.pic{margin-bottom:46px}   /* 위아래 여백 같게. 다음 줄에 그림이 있으면 위로 튀어나온 그림과 안 겹치게 46px */
@@ -133,31 +134,30 @@ function openSeven(){
   const shade=el("div",{className:"seven-shade",onclick:closeSeven});
   const close=el("button",{className:"seven-close",onclick:closeSeven},(()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","14");s.setAttribute("height","14");s.setAttribute("viewBox","0 0 24 24");s.innerHTML=`<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;return s})());
   close.setAttribute("aria-label","닫기");
-  // 맨 위: [성서 속의] [일곱 촛대(가운데, 아랫부분은 첫 묶음이 살짝 가림)] [7] — 7은 금색으로 크게. 닫기 X는 오른쪽 위 작은 상자
+  // 맨 위: 반투명 촛대 그림 위에 [성서 속의] / [7](금색으로 크게). 닫기 X는 오른쪽 위 작은 상자
   const m=sv.boxTitle.match(/^(.*?)\s*‘7’\s*$/);
-  const title=m?el("h2",{className:"seven-title"},el("span",{textContent:m[1]}),el("img",{src:pic(sv.boxImage),alt:""}),el("span",{className:"seven-7",textContent:"7"})):el("h2",{textContent:sv.boxTitle});
+  const title=m?el("h2",{className:"seven-title"},el("img",{className:"seven-bg",src:pic(sv.boxBackImage||sv.boxImage),alt:""}),el("span",{textContent:m[1]}),el("span",{className:"seven-7",textContent:"7"})):el("h2",{textContent:sv.boxTitle});
   title.setAttribute("aria-label",sv.boxTitle);
   const sheet=el("div",{className:"seven-sheet"},el("div",{className:"seven-handle"}),el("div",{className:"seven-top"},title,close));
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label",sv.boxTitle);
+  const draws=[];   // 한 번에 한 박스만 펼침(2026-12-16 제이쌤): 하나를 열면 나머지는 닫고 다시 그림
   for(const g of sv.groups){
     const box=el("div",{className:"seven-group"});
     const draw=()=>{
       const open=openGroups.has(g.id);
       box.className="seven-group"+(open?" open":"");box.textContent="";
-      const head=el("button",{className:"seven-ghead",onclick:()=>{open?openGroups.delete(g.id):openGroups.add(g.id);draw()}},el("img",{src:pic(g.image),alt:""}),el("b",{textContent:g.title}),arrow(false));
+      const head=el("button",{className:"seven-ghead",onclick:()=>{const was=open;openGroups.clear();if(!was)openGroups.add(g.id);draws.forEach(f=>f())}},el("img",{src:pic(g.image),alt:""}),el("b",{textContent:g.title}),arrow(false));
       head.setAttribute("aria-expanded",String(open));
       box.append(head);
       if(!open)return;
-      // 제목과 위치가 같으면(시편 6편) 한 줄: 번호 + 위치 + 오른쪽 짧은 설명 / 다르면 제목 + 아래 작은 글씨로 위치·설명
+      // 모든 묶음 한 줄(2026-12-16 제이쌤): 번호 + 제목 - 위치(위치는 작은 회색 글씨)
       box.append(el("div",{className:"seven-items"},...g.items.map(it=>{
         const num=el("span",{className:"seven-num",textContent:String(it.n)});
-        const kids=it.title===it.refText
-          ?[num,el("span",{className:"seven-t",textContent:it.title}),el("span",{className:"seven-n",textContent:it.note})]
-          :[num,el("span",{className:"seven-two"},el("span",{className:"seven-t",textContent:it.title}),el("small",{textContent:`${it.refText} · ${it.note}`}))];
+        const kids=[num,el("span",{className:"seven-t"},it.title,el("span",{className:"seven-n",textContent:` - ${it.refText}`}))];
         return el("button",{className:"seven-item",onclick:()=>jump(it.ref,true)},...kids);
       })));
     };
-    draw();sheet.append(box);
+    draws.push(draw);draw();sheet.append(box);
   }
   document.body.append(shade,sheet);
 }

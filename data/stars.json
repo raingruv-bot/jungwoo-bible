@@ -1171,6 +1171,7 @@
   "boxTitle": "성서 속의 ‘7’",
   "boxSubtitle": "‘일곱’으로 묶인 말씀들",
   "boxImage": "img/menorah_top.webp",
+  "boxBackImage": "img/menorah_full.webp",
   "boxImageDisplay": [
    100,
    44
@@ -1183,7 +1184,7 @@
     "items": [
      {
       "n": 1,
-      "title": "시편 6편",
+      "title": "눈물로 드리는 기도",
       "refText": "시편 6편",
       "ref": {
        "book": "시편",
@@ -1192,12 +1193,12 @@
        "chapterEnd": 6,
        "verseEnd": null
       },
-      "note": "눈물로 드리는 기도",
+      "note": "",
       "confidence": "sourced"
      },
      {
       "n": 2,
-      "title": "시편 32편",
+      "title": "용서받은 이의 복",
       "refText": "시편 32편",
       "ref": {
        "book": "시편",
@@ -1206,12 +1207,12 @@
        "chapterEnd": 32,
        "verseEnd": null
       },
-      "note": "용서받은 이의 복",
+      "note": "",
       "confidence": "sourced"
      },
      {
       "n": 3,
-      "title": "시편 38편",
+      "title": "죄로 무거워진 짐",
       "refText": "시편 38편",
       "ref": {
        "book": "시편",
@@ -1220,12 +1221,12 @@
        "chapterEnd": 38,
        "verseEnd": null
       },
-      "note": "죄로 무거워진 짐",
+      "note": "",
       "confidence": "sourced"
      },
      {
       "n": 4,
-      "title": "시편 51편",
+      "title": "다윗의 회개",
       "refText": "시편 51편",
       "ref": {
        "book": "시편",
@@ -1234,12 +1235,12 @@
        "chapterEnd": 51,
        "verseEnd": null
       },
-      "note": "다윗의 회개",
+      "note": "",
       "confidence": "sourced"
      },
      {
       "n": 5,
-      "title": "시편 102편",
+      "title": "고난당한 자의 기도",
       "refText": "시편 102편",
       "ref": {
        "book": "시편",
@@ -1248,12 +1249,12 @@
        "chapterEnd": 102,
        "verseEnd": null
       },
-      "note": "고난당한 자의 기도",
+      "note": "",
       "confidence": "sourced"
      },
      {
       "n": 6,
-      "title": "시편 130편",
+      "title": "깊은 곳에서",
       "refText": "시편 130편",
       "ref": {
        "book": "시편",
@@ -1262,12 +1263,12 @@
        "chapterEnd": 130,
        "verseEnd": null
       },
-      "note": "깊은 곳에서",
+      "note": "",
       "confidence": "sourced"
      },
      {
       "n": 7,
-      "title": "시편 143편",
+      "title": "주의 종을 심판 마소서",
       "refText": "시편 143편",
       "ref": {
        "book": "시편",
@@ -1276,7 +1277,7 @@
        "chapterEnd": 143,
        "verseEnd": null
       },
-      "note": "주의 종을 심판 마소서",
+      "note": "",
       "confidence": "sourced"
      }
     ]
@@ -1288,7 +1289,7 @@
     "items": [
      {
       "n": 1,
-      "title": "용서",
+      "title": "저들을 사하여 주옵소서",
       "refText": "누가복음 23:34",
       "ref": {
        "book": "누가복음",
@@ -1297,12 +1298,12 @@
        "chapterEnd": 23,
        "verseEnd": 34
       },
-      "note": "아버지여 저들을 사하여 주옵소서",
+      "note": "",
       "confidence": "partial"
      },
      {
       "n": 2,
-      "title": "낙원의 약속",
+      "title": "나와 함께 낙원에 있으리라",
       "refText": "누가복음 23:43",
       "ref": {
        "book": "누가복음",
@@ -1311,12 +1312,12 @@
        "chapterEnd": 23,
        "verseEnd": 43
       },
-      "note": "오늘 네가 나와 함께 낙원에 있으리라",
+      "note": "",
       "confidence": "partial"
      },
      {
       "n": 3,
-      "title": "어머니와 제자",
+      "title": "여자여 보소서 아들이라",
       "refText": "요한복음 19:26–27",
       "ref": {
        "book": "요한복음",
@@ -1325,12 +1326,12 @@
        "chapterEnd": 19,
        "verseEnd": 27
       },
-      "note": "여자여 보소서 아들이라 / 보라 네 어머니라",
+      "note": "",
       "confidence": "partial"
      },
      {
       "n": 4,
-      "title": "버림받은 부르짖음",
+      "title": "엘리 엘리 라마 사박다니",
       "refText": "마태복음 27:46",
       "ref": {
        "book": "마태복음",
@@ -1339,12 +1340,12 @@
        "chapterEnd": 27,
        "verseEnd": 46
       },
-      "note": "엘리 엘리 라마 사박다니 (마가복음 15:34 병행)",
+      "note": "",
       "confidence": "partial"
      },
      {
       "n": 5,
-      "title": "목마름",
+      "title": "내가 목마르다",
       "refText": "요한복음 19:28",
       "ref": {
        "book": "요한복음",
@@ -1353,7 +1354,7 @@
        "chapterEnd": 19,
        "verseEnd": 28
       },
-      "note": "내가 목마르다",
+      "note": "",
       "confidence": "partial"
      },
      {
@@ -1367,12 +1368,12 @@
        "chapterEnd": 19,
        "verseEnd": 30
       },
-      "note": "다 이루었다",
+      "note": "",
       "confidence": "partial"
      },
      {
       "n": 7,
-      "title": "영혼을 맡김",
+      "title": "내 영혼을 아버지 손에",
       "refText": "누가복음 23:46",
       "ref": {
        "book": "누가복음",
@@ -1381,7 +1382,7 @@
        "chapterEnd": 23,
        "verseEnd": 46
       },
-      "note": "아버지여 내 영혼을 아버지 손에 부탁하나이다",
+      "note": "",
       "confidence": "partial"
      }
     ]
@@ -1402,7 +1403,7 @@
        "chapterEnd": 6,
        "verseEnd": 35
       },
-      "note": "나는 생명의 떡이니",
+      "note": "",
       "confidence": "sourced"
      },
      {
@@ -1416,7 +1417,7 @@
        "chapterEnd": 8,
        "verseEnd": 12
       },
-      "note": "나는 세상의 빛이니",
+      "note": "",
       "confidence": "sourced"
      },
      {
@@ -1430,7 +1431,7 @@
        "chapterEnd": 10,
        "verseEnd": 9
       },
-      "note": "나는 양의 문이라",
+      "note": "",
       "confidence": "sourced"
      },
      {
@@ -1444,7 +1445,7 @@
        "chapterEnd": 10,
        "verseEnd": 11
       },
-      "note": "나는 선한 목자라 (10:11, 14)",
+      "note": "",
       "confidence": "sourced"
      },
      {
@@ -1458,7 +1459,7 @@
        "chapterEnd": 11,
        "verseEnd": 25
       },
-      "note": "나는 부활이요 생명이니",
+      "note": "",
       "confidence": "sourced"
      },
      {
@@ -1472,7 +1473,7 @@
        "chapterEnd": 14,
        "verseEnd": 6
       },
-      "note": "내가 곧 길이요 진리요 생명이니",
+      "note": "",
       "confidence": "sourced"
      },
      {
@@ -1486,7 +1487,7 @@
        "chapterEnd": 15,
        "verseEnd": 1
       },
-      "note": "나는 포도나무요 너희는 가지라 (15:1, 5)",
+      "note": "",
       "confidence": "sourced"
      }
     ]
@@ -1498,7 +1499,7 @@
     "items": [
      {
       "n": 1,
-      "title": "에베소",
+      "title": "에베소 교회",
       "refText": "요한계시록 2:1–7",
       "ref": {
        "book": "요한계시록",
@@ -1507,12 +1508,12 @@
        "chapterEnd": 2,
        "verseEnd": 7
       },
-      "note": "처음 사랑을 버린 교회",
+      "note": "",
       "confidence": "memory"
      },
      {
       "n": 2,
-      "title": "서머나",
+      "title": "서머나 교회",
       "refText": "요한계시록 2:8–11",
       "ref": {
        "book": "요한계시록",
@@ -1521,12 +1522,12 @@
        "chapterEnd": 2,
        "verseEnd": 11
       },
-      "note": "죽도록 충성하라, 생명의 관을 주리라",
+      "note": "",
       "confidence": "memory"
      },
      {
       "n": 3,
-      "title": "버가모",
+      "title": "버가모 교회",
       "refText": "요한계시록 2:12–17",
       "ref": {
        "book": "요한계시록",
@@ -1535,12 +1536,12 @@
        "chapterEnd": 2,
        "verseEnd": 17
       },
-      "note": "사탄의 권좌 곁에서 믿음을 지킨 교회",
+      "note": "",
       "confidence": "memory"
      },
      {
       "n": 4,
-      "title": "두아디라",
+      "title": "두아디라 교회",
       "refText": "요한계시록 2:18–29",
       "ref": {
        "book": "요한계시록",
@@ -1549,12 +1550,12 @@
        "chapterEnd": 2,
        "verseEnd": 29
       },
-      "note": "사랑과 섬김은 있으나 거짓 가르침을 용납한 교회",
+      "note": "",
       "confidence": "memory"
      },
      {
       "n": 5,
-      "title": "사데",
+      "title": "사데 교회",
       "refText": "요한계시록 3:1–6",
       "ref": {
        "book": "요한계시록",
@@ -1563,12 +1564,12 @@
        "chapterEnd": 3,
        "verseEnd": 6
       },
-      "note": "살았다 하나 죽은 교회",
+      "note": "",
       "confidence": "memory"
      },
      {
       "n": 6,
-      "title": "빌라델비아",
+      "title": "빌라델비아 교회",
       "refText": "요한계시록 3:7–13",
       "ref": {
        "book": "요한계시록",
@@ -1577,12 +1578,12 @@
        "chapterEnd": 3,
        "verseEnd": 13
       },
-      "note": "작은 능력으로 말씀을 지킨 교회, 열린 문",
+      "note": "",
       "confidence": "memory"
      },
      {
       "n": 7,
-      "title": "라오디게아",
+      "title": "라오디게아 교회",
       "refText": "요한계시록 3:14–22",
       "ref": {
        "book": "요한계시록",
@@ -1591,7 +1592,7 @@
        "chapterEnd": 3,
        "verseEnd": 22
       },
-      "note": "미지근한 교회 — 문 밖에 서서 두드리시는 주님",
+      "note": "",
       "confidence": "memory"
      }
     ]
