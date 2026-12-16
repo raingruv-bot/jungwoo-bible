@@ -6,7 +6,7 @@
 if(window.__framed)return;   // 컴퓨터 화면의 바깥 틀에서는 켜지 않아요(앱은 안쪽 틀에서만)
 
 const VER=typeof APP_VERSION!=="undefined"?APP_VERSION:Date.now();
-const pic=p=>"./img/stars/"+p.split("/").pop();
+const pic=p=>"./img/stars/"+p.split("/").pop()+"?v="+VER;   // ?v= : 그림을 바꾸면 폰이 옛 그림을 붙잡지 않게
 const PIC_SCALE=.8;   // 폰에서 그림이 윗줄 글자를 가려서 줄였어요(2026-12-15)
 let data=null,loading=null;
 let listY=0;          // 별 목록 스크롤 위치(다른 탭에 갔다 와도 그대로)
@@ -45,12 +45,12 @@ button.seven-open img{flex:none;width:88px;height:39px;max-width:none}
 .seven-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px}
 .seven-top h2{margin:0;font:700 22px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
 .seven-top{position:relative;display:block;padding:4px 0 0}
-h2.seven-title{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding-bottom:14px}
+h2.seven-title{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding-bottom:5px}
 h2.seven-title>span:first-child{justify-self:end;white-space:nowrap}
-h2.seven-title img{display:block;width:150px;height:auto;max-width:none;margin-bottom:-14px}
+h2.seven-title img{display:block;width:150px;height:auto;max-width:none;margin-bottom:-5px}
 .seven-7{justify-self:start;font:800 34px/1 "Hahmlet","Noto Serif KR",serif;color:#b8862a;position:relative;top:1px}
 :root[data-skin="navy"] .seven-7,:root[data-skin="ink"] .seven-7,:root[data-skin="espresso"] .seven-7{color:#ecc35a}
-.seven-top+.seven-group{position:relative;z-index:1;margin-top:-24px}
+.seven-top+.seven-group{position:relative;z-index:1;margin-top:-15px}
 .seven-top button.seven-close{position:absolute;right:0;top:4px;margin:0}
 button.seven-close{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:0;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .seven-group{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
