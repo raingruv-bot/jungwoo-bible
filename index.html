@@ -18,7 +18,7 @@
 <title>정우의 성경</title>
 <meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=IM+Fell+English&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Single+Day&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=EB+Garamond:wght@400&family=Almendra&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <style>
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
@@ -26,7 +26,7 @@
 --h0:rgba(233,164,157,.35);--h1:rgba(240,186,130,.35);--h2:rgba(239,217,115,.35);--h3:rgba(176,208,155,.35);--h4:rgba(148,200,221,.35);--h5:rgba(178,164,220,.35);
 --r0:#a9645f;--r1:#b98660;--r2:#b09a50;--r3:#74906a;--r4:#5f8a9e;--r5:#71678f;
 --m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;
---ui:"Noto Sans KR",system-ui,sans-serif;--ko:"Gowun Batang","Noto Serif KR",serif;--en:"Literata",Georgia,serif;--card:"Noto Serif KR","Gowun Batang",serif;--hand:"Gaegu","Gowun Batang",cursive}
+--ui:"Noto Sans KR",system-ui,sans-serif;--ko:"Gowun Batang","Noto Serif KR",serif;--en:"Literata",Georgia,serif;--card:"Noto Serif KR","Gowun Batang",serif;--hand:"Nanum Pen Script","Gowun Batang",cursive}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--panel:#1b202b;--ink:#e6e9f1;--muted:#99a2b8;--line:#2d3444;--accent:#8fabee;--on:#10131b;--sel:#8fabee24;--num:#f08ba0;--m-mark:#59c3b8;
 --button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
 --h0:rgba(229,115,115,.17);--h1:rgba(240,160,96,.17);--h2:rgba(232,201,74,.17);--h3:rgba(124,196,124,.17);--h4:rgba(90,174,208,.17);--h5:rgba(153,133,219,.17);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}}
@@ -127,19 +127,22 @@ h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈
 .undo-glow{border-color:var(--accent);box-shadow:0 0 8px var(--glow);animation:undoGlow 3s ease-in-out 1}
 @keyframes undoGlow{0%,33.33%,66.67%,100%{box-shadow:0 0 8px var(--glow)}16.67%,50%,83.33%{box-shadow:0 0 20px 5px var(--glow)}}
 @media(prefers-reduced-motion:reduce){.undo-glow{animation:none}}
-.v{display:grid;grid-template-columns:26px minmax(0,1fr);padding:7px 6px;border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:1.5px solid transparent}
+.v{display:grid;grid-template-columns:calc(var(--size) * .7 * 1.45 + 10px) minmax(0,1fr);padding:7px 6px;border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:1.5px solid transparent}
 #main .v{margin-left:-10px}   /* 절 번호 왼쪽 여백을 반 글자쯤 줄여요 */
 /* 절 번호: 10pt(13.3px), 오른쪽 맞춤 → 본문과의 거리는 늘 같고, 세 자리(100~)는 왼쪽으로 튀어나와요 */
-.v .n{color:var(--num);font-size:13.3px;font-weight:700;letter-spacing:-.06em;padding:5.5px 10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
+/* 절 번호: 한글 크기 × 0.7, 한글 첫 줄 세로 가운데(줄 높이를 한글과 같게). 세 자리(100~)는 0.82배 (2026-12-16 B안) */
+.v .n.n3{font-size:calc(var(--size) * .7 * .82)}
+.v .n{color:var(--num);font-size:calc(var(--size) * .7);line-height:calc(var(--size) * 1.64);font-weight:700;letter-spacing:-.04em;padding:0 10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
 .v p{margin:0;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;overflow-wrap:anywhere}
 .v p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:1.65;word-break:normal}
-.v.pair p.en{opacity:.72;font-size:calc(var(--size) - var(--ed,4px));line-height:var(--elh,1.5);margin-top:2px}
+.v p.en{font-size:calc(var(--size) * var(--efs,1))}   /* 영문 글꼴마다 겉보기 크기 보정(--efs) */
+.v.pair p.en{opacity:.72;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:1.5;margin-top:2px}   /* 한영 보기: 영어 크기 설정(pt) */
 .v p.memo-focus-language{visibility:hidden}
 .memo-focus-copy{opacity:1!important;outline:1.5px solid #c9a64b;outline-offset:3px;border-radius:4px;box-shadow:0 0 6px 1px #c9a64b66}
 .v.sel{border-color:var(--accent);border-style:dashed;background-color:var(--sel);box-shadow:0 0 14px var(--glow)}
 .v.kept .n::after{content:"M";display:block;width:max-content;margin:4px 0 0;font:700 9px/1 var(--ui);color:var(--m-mark)}
 #bar #memo:disabled{border-style:dashed;opacity:.35;cursor:not-allowed}
-.memo{display:block;width:100%;text-align:left;border:0;background:none;min-height:0;padding:2px 0 4px;font:var(--hw,700) calc((var(--size) - 4px) * var(--hs,1))/1 var(--hand);white-space:pre-wrap;overflow-wrap:anywhere}
+.memo{display:block;width:100%;text-align:left;border:0;background:none;min-height:0;padding:2px 0 4px;font:var(--hw,700) calc(var(--msize,17px) * var(--hs,1))/1 var(--hand);white-space:pre-wrap;overflow-wrap:anywhere}
 .m0{color:var(--m0)}.m1{color:var(--m1)}.m2{color:var(--m2)}
 textarea[class^="m"]{font:var(--hw,700) calc(19px * var(--hs,1))/1 var(--hand)}
 textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{color:var(--m1);opacity:.45}textarea.m2::placeholder{color:var(--m2);opacity:.45}
@@ -200,7 +203,8 @@ input[type=search]{min-height:46px;flex:1;min-width:0}
 /* 마이노트 구절 글자는 읽기 화면 설정(Aa 글자 크기, 영어 글자 크기)을 그대로 따라요 */
 .card>p{margin:6px 0 8px;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;border-radius:6px;padding:2px 4px}
 .card>p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:1.65;word-break:normal}
-.card>p.ko~p.en{font-size:calc(var(--size) - var(--ed,4px));line-height:var(--elh,1.5);opacity:.72}   /* 한/Eng: 영어는 설정만큼 작게 */
+.card>p.en{font-size:calc(var(--size) * var(--efs,1))}
+.card>p.ko~p.en{font-size:calc(var(--esize,17px) * var(--efs,1));line-height:1.5;opacity:.72}   /* 한/Eng: 영어 크기 설정 */
 .card b{color:var(--accent)}
 button.hit{display:block;width:100%;text-align:left;margin-top:10px;border-radius:12px;padding:12px}
 button.hit b{color:var(--accent)}button.hit span{display:block;margin-top:4px;font:400 17px/1.75 var(--ko);word-break:keep-all}
@@ -211,12 +215,15 @@ mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
 .ribs i{width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
 .ribs button.on{background:var(--panel);border:2px solid var(--ink);box-shadow:0 0 12px 1px var(--glow)}
 .row.nw{flex-wrap:nowrap}.row.nw button{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}
-.size-row{gap:6px}.size-row button.sz{flex:none;width:46px;padding-inline:0}
-.size-row button.sz{gap:1px;align-items:baseline;font-weight:700;font-size:17px}
-.size-row .sz-ga.small{font-size:13px}.size-row .sz-ga.big{font-size:21px}
-.size-row .sz-label{flex:none;min-width:44px;text-align:center;font-weight:700;white-space:nowrap}
-button.font-pick{flex:1;min-width:0;flex-direction:column;gap:0;line-height:1.15;padding:3px 6px;border:1.5px solid var(--accent);font-weight:700;overflow:hidden}
-button.font-pick>span{display:block;max-width:100%;white-space:nowrap;overflow:hidden}
+/* 보기 설정 "글자 설정": 2칸 × 2줄 (글꼴 | 영어 크기 / 한글 크기 | 메모 크기). 버튼 글자는 늘 가로세로 가운데 */
+.size-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;row-gap:4px}
+.size-grid .sh{margin:4px 0 2px}
+.ctl{display:flex;align-items:center;gap:3px;height:44px;padding:0 5px}   /* 안쪽 여백 5px: [−]·[+]가 가운데로 5px씩 모여 옆 칸과 덜 붙어 보이게 */
+button.sz{flex:none;width:44px;height:44px;min-height:44px;padding:0;align-items:center;justify-content:center;gap:1px;font-weight:700;font-size:16px;line-height:1}
+button.sz span{line-height:1}
+.ctl .sz-label{flex:1;min-width:0;text-align:center;font-weight:700;white-space:nowrap}
+.sz-label small{font-size:12px;font-weight:400;color:var(--muted);margin-left:1px}
+button.font-pick{width:100%;height:44px;min-height:44px;padding:0 6px;border:1.5px solid var(--accent);font-weight:700;gap:6px;line-height:1;white-space:nowrap;overflow:hidden}
 button.font-pick .aa{font:700 17px/1 "Hahmlet",serif;color:var(--accent)}
 .fpk-shade{position:fixed;inset:0;z-index:40;background:rgba(20,32,58,.5);animation:fadeIn .18s ease-out}
 .fpk{position:fixed;z-index:41;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:520px;margin:0 auto;max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
@@ -234,6 +241,13 @@ button.fpk-opt span{font-size:22px;line-height:1.2}
 button.fpk-opt small{font:400 11.5px/1.2 var(--ui);color:var(--muted);white-space:nowrap}
 button.fpk-opt.sel{border:2px solid var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 12px 1px var(--glow)}
 .fpk-pv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fpk-pv .m{color:var(--m0);margin:2px 0}
+.pinch-badge{position:fixed;left:50%;top:38%;z-index:12;transform:translate(-50%,-50%) scale(.9);padding:8px 16px;border-radius:999px;background:var(--panel);color:var(--ink);border:1.5px solid var(--accent);box-shadow:0 4px 18px #0004,0 0 12px var(--glow);font:700 18px/1 var(--ui);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.pinch-badge.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+button.opt.auto-skin{position:relative;overflow:hidden;background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50%);border:1.5px solid var(--line)}
+button.opt.auto-skin>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;
+  background:linear-gradient(118deg,#2b2f36 50%,#f1e9d6 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+button.opt.auto-skin.on{background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50%);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
 .fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{font-size:22px;line-height:1.5}.fpk-pv .e{font-size:19px;line-height:1.45;opacity:.75;margin-top:2px}
 .fpk-pv small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}#pop-backdrop{position:fixed;inset:0;z-index:25;background:#0005}
 #pop{position:fixed;inset:0;z-index:27;background:transparent;display:flex;align-items:flex-end}
@@ -265,7 +279,8 @@ button.opt.on{background:var(--sel);color:var(--ink);border:1.5px solid var(--ac
 button.opt.left{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 12px}
 button.sw{flex-direction:column;min-height:62px;gap:2px;background:var(--sw-bg);color:var(--sw-ink);border:1.5px solid var(--line)}
 .sw b{font:700 17px/1.2 var(--ko)}.sw small{font-size:12px}
-.sw i{display:block;width:22px;height:3px;border-radius:2px;background:var(--sw-acc)}
+.sw i{display:none}
+.sw b::after{content:"";display:block;height:.7px;border-radius:1px;background:#3fbfae;margin:2px 0 1px}   /* 가나다와 색 이름 사이 민트 선: 가나다 폭만큼, 얇게 */
 button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--sw-acc);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
 /* 새 버전 안내 */
 #update{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:12px;
@@ -328,8 +343,8 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .cbody{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;align-items:flex-start;padding:0 30px;text-align:center;font-family:var(--card);word-break:keep-all}
 .cin{position:relative;flex:none;margin:0 auto;max-width:560px;width:100%;padding-bottom:16px;animation:arise .65s ease-out}
 @keyframes arise{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,10px)) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-.cko{font-weight:700;line-height:1.95;margin-top:0;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
-.cen{font-family:var(--en);line-height:1.7;text-shadow:0 0 12px #fff}
+.cko{font-family:var(--rko,var(--card));font-weight:700;line-height:1.95;margin-top:0;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
+.cen{font-family:var(--ren,var(--en));line-height:1.7;text-shadow:0 0 12px #fff}
 .cko,.cen{position:relative;isolation:isolate;animation:verseFloat 3s ease-in-out infinite}
 .cko::before,.cen::before{content:"";position:absolute;z-index:-1;inset:-24px -28px;border-radius:40px;background:rgba(255,252,242,.56);filter:blur(16px);pointer-events:none}
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
@@ -447,17 +462,30 @@ const titleIcon=id=>{const svg=$(`#${id} svg`).cloneNode(true);svg.removeAttribu
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
-const HANDS=[["Gaegu","개구",1,700],["Nanum Pen Script","나눔 손글씨 펜",1.2,400],["Gamja Flower","감자꽃",1.1,400],["Hi Melody","하이멜로디",1.1,400],["Poor Story","푸어스토리",1,400],["Single Day","싱글데이",1.05,400]];
-const ENS=[["big",2,1.65],["medium",4,1.5],["small",6,1.4]];
+// 메모 손글씨: [글꼴, 이름, 겉보기 크기 보정, 굵기]
+const HANDS=[["Nanum Pen Script","나눔 손글씨 펜",1.2,400],["Gamja Flower","감자꽃",1.1,400],["Poor Story","푸어스토리",1,400],["Single Day","싱글데이",1.05,400]];
+// 글자 크기는 pt로(1pt = 4/3px). [최소, 최대, 기본] — 한글이 주인공이라 영어·메모는 폭을 좁게
+const PT=4/3,SIZES={kpt:[11,23,16],ept:[11,15,13],mpt:[11,15,13]};
 // 읽기 글꼴(보기 설정 → 글꼴 고르기). [글꼴 이름, 화면에 보일 이름, 한 줄 설명]
 const KFONTS=[["Noto Serif KR","노토 세리프 KR","단정한 명조"],["Hahmlet","함렛","힘 있는 명조"],["Gowun Dodum","고운 돋움","부드럽고 둥근 고딕"],["Noto Sans KR","노토 산스 KR","깔끔한 고딕"]];
-const EFONTS=[["Source Serif 4","Source Serif 4","또렷하고 읽기 편한"],["IM Fell English","IM Fell English","옛 성경책 활자 느낌"],["Inter","Inter","깔끔한 현대 고딕"]];   // 영어 글자를 한글보다 몇 px 작게, 줄 간격
-const SKINS=[["ivory","아이보리","#f7f1e1","#2b2f36","#1f3a5f"],["snow","순백","#f4f6fa","#2b2f36","#1f3a5f"],["sage","세이지","#f1f4ee","#263029","#4a6b52"],["navy","남색","#121a2b","#f1e9d6","#d9bd7c"],["ink","먹색","#14151a","#ece8df","#d9bd7c"],["espresso","에스프레소","#1b1612","#f0e6d2","#d6b06a"]];
-const st=Object.assign({b:0,c:0,mode:"ko",size:19,fx:"slide",hand:"Gaegu",en:1,skin:"auto"},load("pos",{}));
-const FX=["slide","page","fade"],FXN={slide:"밀기",page:"책장 넘김",fade:"은은하게"};
+// 영문: [글꼴, 이름, 설명, 겉보기 크기 보정] — 보정은 Source Serif 4와 비슷한 크기로 보이게(Inter는 원래 커서 줄이고, EB Garamond는 작아서 조금 키움)
+const EFONTS=[["Source Serif 4","Source Serif 4","또렷한 명조",1],["EB Garamond","EB Garamond","옛 성경책 활자",1.1],["Inter","Inter","깔끔한 고딕",.91],["Almendra","Almendra","중세 필사본 느낌",1]];
+const SKINS=[["ivory","ivory","#f7f1e1","#2b2f36","#1f3a5f"],["snow","pure white","#f4f6fa","#2b2f36","#1f3a5f"],["sage","sage","#f1f4ee","#263029","#4a6b52"],["navy","deep blue","#121a2b","#f1e9d6","#d9bd7c"],["ink","black","#14151a","#ece8df","#d9bd7c"],["espresso","espresso","#1b1612","#f0e6d2","#d6b06a"]];
+const st=Object.assign({b:0,c:0,mode:"ko",fx:"slide",hand:HANDS[0][0],skin:"auto"},load("pos",{}));
+const FX=["slide","cover"],FXN={slide:"밀기",cover:"겹쳐 덮기"};
 if(st.skin!=="auto"&&!SKINS.some(s=>s[0]===st.skin))st.skin="auto";
-if(!HANDS.some(h=>h[0]===st.hand))st.hand="Gaegu";
-if(!ENS[st.en])st.en=1;
+if(!HANDS.some(h=>h[0]===st.hand))st.hand=HANDS[0][0];
+// 예전 px 설정(size, en)이 있으면 pt로 옮겨요: 한글 = size, 영어·메모 = 예전에 한글보다 작게 보이던 크기
+if(typeof st.kpt!=="number"&&typeof st.size==="number"){
+  st.kpt=Math.round(st.size*.75);
+  st.ept=Math.round((st.size-([2,4,6][st.en]??4))*.75);
+  st.mpt=Math.round((st.size-4)*.75);
+}
+delete st.size;delete st.en;
+for(const k in SIZES){const [lo,hi,def]=SIZES[k];st[k]=typeof st[k]==="number"?Math.max(lo,Math.min(hi,Math.round(st[k]))):def}
+// 두 손가락 확대·축소 때 쓰는 "한글 대비 영어·메모 비율". 설정의 크기 버튼을 누를 때만 새로 기억해요(끝에 닿아 잘려도 비율은 그대로)
+const rememberRatio=()=>{st.pr={e:st.ept/st.kpt,m:st.mpt/st.kpt}};
+if(!st.pr||!(st.pr.e>0)||!(st.pr.m>0))rememberRatio();
 if(!KFONTS.some(f=>f[0]===st.kf))st.kf=KFONTS[0][0];   // 읽기 한글 글꼴
 if(!EFONTS.some(f=>f[0]===st.ef))st.ef=EFONTS[0][0];   // 읽기 영문 글꼴
 st.kb=st.kb===true;                                     // 한글 굵게
@@ -626,7 +654,7 @@ function bindRow(row,v){
     long=false;x=e.clientX;y=e.clientY;
     timer=setTimeout(()=>{
       long=true;
-      if(tab!=="read"||turning)return;
+      if(tab!=="read"||turning||touchCount>1)return;   // 두 손가락(확대·축소)일 때는 선택하지 않아요
       navigator.vibrate?.(20);
       selectionDrag={pointerId:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,lastSeenVerse:v};
       if(!sel.has(v)){sel.add(v);paintRow(row,v)}
@@ -708,7 +736,7 @@ async function render(focusVerse){
   for(let v=0;v<verseCount(b,c);v++){
     const box=el("div");
     for(const l of langs())box.append(el("p",{className:l,textContent:verse(l,b,c,v)}));
-    const row=el("div",{className:"v"+(st.mode==="both"?" pair":""),tabIndex:0},el("span",{className:"n",textContent:v+1}),box);
+    const row=el("div",{className:"v"+(st.mode==="both"?" pair":""),tabIndex:0},el("span",{className:"n"+(v+1>=100?" n3":""),textContent:v+1}),box);
     row.setAttribute("role","button");
     bindRow(row,v);paintRow(row,v);
     main.append(row);
@@ -740,13 +768,37 @@ function stepBook(d){
 let swipedAt=0,turning=false;
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
 const waitFor=a=>a.finished.catch(()=>{});
-const origin=(m,d)=>`${d>0?"0%":"100%"} ${Math.round(scrollY+innerHeight/2-m.offsetTop)}px`;   // 책장은 지금 보는 높이에서 접히게
-const clearFx=m=>{m.getAnimations().forEach(a=>a.cancel());m.style.transform=m.style.opacity=m.style.transformOrigin=""};
+const clearFx=m=>{m.getAnimations().forEach(a=>a.cancel());m.style.transform=m.style.opacity=m.style.transformOrigin=m.style.filter=""};
 function dragStyle(m,dx){
   const fade=String(Math.max(.4,1-Math.abs(dx)/450));
-  if(st.fx==="slide"){m.style.transform=`translateX(${dx*.55}px)`;m.style.opacity=fade}
-  else if(st.fx==="page"){m.style.transformOrigin=origin(m,dx<0?1:-1);m.style.transform=`perspective(1100px) rotateY(${Math.max(-70,Math.min(70,dx*.35))}deg)`;m.style.opacity=fade}
-  else m.style.opacity=fade;
+  if(st.fx==="cover"){m.style.transform=`translateX(${dx*.25}px)`;m.style.filter=`brightness(${Math.max(.75,1-Math.abs(dx)/900)})`}   // 겹쳐 덮기: 살짝 밀리며 어두워짐
+  else{m.style.transform=`translateX(${dx*.55}px)`;m.style.opacity=fade}
+}
+/* 겹쳐 덮기: 지금 장을 사진처럼 복사해 두고(ghost), 다음 장은 오른쪽에서 종이처럼 위로 덮어요.
+   이전 장으로 갈 때는 반대로 지금 장이 오른쪽으로 걷히며 아래 장이 드러나요 */
+async function coverTurn(m,d,goNext){
+  const r=m.getBoundingClientRect();
+  // 복사본은 #main 스타일을 그대로 받게 id도 같이 복사돼요(body 맨 뒤에 붙어서 $("#main")은 여전히 진짜를 가리켜요)
+  const wrap=m.cloneNode(true);wrap.setAttribute("aria-hidden","true");
+  wrap.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;pointer-events:none;background:var(--bg);min-height:${innerHeight}px;transform:${m.style.transform||"none"};filter:${m.style.filter||"none"}`;
+  wrap.style.zIndex=d>0?"1":"3";
+  document.body.append(wrap);
+  clearFx(m);
+  await goNext();
+  Object.assign(m.style,{position:"relative",zIndex:"2",background:"var(--bg)",minHeight:innerHeight+"px"});
+  document.documentElement.style.overflowX=document.body.style.overflowX="clip";   // 오른쪽에서 들어오는 동안 화면이 넓어져(축소돼) 아래 탭이 밀리지 않게
+  const shadow="-10px 0 24px rgba(0,0,0,.28)",ease="cubic-bezier(.2,.8,.2,1)",dur=340;
+  let a,b;
+  if(d>0){   // 다음 장: 새 장이 위로 덮음, 지금 장은 뒤로 살짝 밀리며 어두워짐
+    a=m.animate([{transform:"translateX(100%)",boxShadow:shadow},{transform:"none",boxShadow:shadow}],{duration:dur,easing:ease});
+    b=wrap.animate([{},{transform:"translateX(-25%)",filter:"brightness(.6)"}],{duration:dur,easing:ease,fill:"forwards"});
+  }else{     // 이전 장: 지금 장이 오른쪽으로 걷히고, 아래 장이 밝아지며 제자리로
+    b=wrap.animate([{boxShadow:shadow},{transform:"translateX(100%)",boxShadow:shadow}],{duration:dur,easing:ease,fill:"forwards"});
+    a=m.animate([{transform:"translateX(-25%)",filter:"brightness(.6)"},{transform:"none",filter:"none"}],{duration:dur,easing:ease});
+  }
+  await Promise.all([waitFor(a),waitFor(b)]);
+  wrap.remove();document.documentElement.style.overflowX=document.body.style.overflowX="";
+  ["position","zIndex","background","minHeight"].forEach(k=>m.style[k]="");
 }
 async function springBack(m){await waitFor(m.animate([{transform:"none",opacity:1}],{duration:200,easing:"ease-out",fill:"forwards"}));clearFx(m)}
 async function turn(d){
@@ -755,24 +807,93 @@ async function turn(d){
   turning=true;
   try{
     navigator.vibrate?.(8);
+    if(!calm.matches&&st.fx==="cover"){await coverTurn(m,d,()=>go(...p));return}
     if(!calm.matches){
-      if(st.fx==="page")m.style.transformOrigin=origin(m,d);
-      const out=st.fx==="slide"?{transform:`translateX(${d>0?-70:70}%)`,opacity:0}:st.fx==="page"?{transform:`perspective(1100px) rotateY(${d>0?-88:88}deg)`,opacity:.15}:{opacity:0};
-      await waitFor(m.animate([out],{duration:st.fx==="fade"?140:200,easing:"ease-in",fill:"forwards"}));
+      await waitFor(m.animate([{transform:`translateX(${d>0?-70:70}%)`,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"}));
     }
     await go(...p);
     if(!calm.matches){
-      if(st.fx==="page")m.style.transformOrigin=origin(m,d);
-      const from=st.fx==="slide"?{transform:`translateX(${d>0?55:-55}%)`,opacity:0}:st.fx==="page"?{transform:`perspective(1100px) rotateY(${d>0?28:-28}deg)`,opacity:0}:{opacity:0};
-      const a=m.animate([from,{transform:"none",opacity:1}],{duration:st.fx==="fade"?240:280,easing:"cubic-bezier(.2,.8,.2,1)"});
+      const a=m.animate([{transform:`translateX(${d>0?55:-55}%)`,opacity:0},{transform:"none",opacity:1}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
       m.getAnimations().forEach(x=>{if(x!==a)x.cancel()});m.style.transform=m.style.opacity="";
       await waitFor(a);
     }
   }finally{clearFx(m);turning=false}
 }
+/* 읽기 화면 두 손가락 확대·축소: 한글·메모·영어가 같은 비율로 천천히.
+   오동작을 줄이려고 두 손가락이 PINCH_DELAY 동안 닿아 있어야 시작해요(기다리는 동안은 스크롤·선택·넘기기 안 함).
+   손가락 벌린 비율^PINCH_SLOW 만큼 커지고(2배 벌리면 약 1.46배), 화면은 부드럽게 따라가요(PINCH_EASE).
+   두 손가락 사이에 있던 구절이 제자리에 머물게 스크롤을 맞추고, 손을 떼면 1pt 단위로 저장해요 */
+const PINCH_DELAY=300,PINCH_SLOW=.55,PINCH_EASE=.22,PINCH_DEAD=.04;
+let touchCount=0;   // 지금 화면에 닿은 손가락 수(길게 누르기 선택이 두 손가락일 때 안 걸리게)
+document.addEventListener("touchstart",e=>{touchCount=e.touches.length},{capture:true,passive:true});
+document.addEventListener("touchend",e=>{touchCount=e.touches.length},{capture:true,passive:true});
+document.addEventListener("touchcancel",e=>{touchCount=e.touches.length},{capture:true,passive:true});
+function readPinch(node){
+  let p=null,raf=0;
+  const badge=el("div",{className:"pinch-badge"});document.body.append(badge);
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const midY=t=>(t[0].clientY+t[1].clientY)/2;
+  const keys=["kpt","ept","mpt"],vars={kpt:"--size",ept:"--esize",mpt:"--msize"};
+  const clamp=(k,v)=>Math.max(SIZES[k][0],Math.min(SIZES[k][1],v));
+  const setVars=cur=>keys.forEach(k=>document.documentElement.style.setProperty(vars[k],(cur[k]*PT).toFixed(2)+"px"));
+  const anchor=()=>{   // 두 손가락 가운데에 있던 구절이 같은 높이에 머물게
+    if(!p.row?.isConnected)return;
+    const r=p.row.getBoundingClientRect(),want=p.y-p.ratio*r.height;
+    if(Math.abs(r.top-want)>.5)window.scrollBy(0,r.top-want);
+  };
+  const frame=()=>{
+    raf=0;if(!p?.on)return;
+    let moving=false;
+    keys.forEach(k=>{const d=p.target[k]-p.cur[k];if(Math.abs(d)>.01){p.cur[k]+=d*PINCH_EASE;moving=true}else p.cur[k]=p.target[k]});
+    setVars(p.cur);anchor();
+    badge.textContent=`${Math.round(p.cur.kpt)}pt`;
+    if(moving)raf=requestAnimationFrame(frame);
+  };
+  const start=e=>{
+    const t=e.touches,y=midY(t),row=document.elementFromPoint(innerWidth/2,y)?.closest("#main .v");
+    const r=row?.getBoundingClientRect();
+    p={on:false,t0:Date.now(),y,row,ratio:r&&r.height?(y-r.top)/r.height:0,base:{kpt:st.kpt,ept:st.ept,mpt:st.mpt}};
+    p.cur={...p.base};p.target={...p.base};
+  };
+  node.addEventListener("touchstart",e=>{
+    if(e.touches.length!==2||tab!=="read"||turning){if(e.touches.length>2)p=null;return}
+    start(e);swipedAt=Date.now();
+  },{passive:true});
+  node.addEventListener("touchmove",e=>{
+    if(!p||e.touches.length!==2)return;
+    if(e.cancelable)e.preventDefault();   // 두 손가락일 때는 화면이 스크롤되지 않게
+    swipedAt=Date.now();
+    if(!p.on){
+      if(Date.now()-p.t0<PINCH_DELAY)return;   // 아직 기다리는 중
+      p.on=true;p.d0=dist(e.touches);          // 지금 손가락 간격을 기준으로 시작(갑자기 튀지 않게)
+      badge.textContent=`${st.kpt}pt`;badge.classList.add("show");
+    }
+    const ratio=dist(e.touches)/p.d0;
+    if(Math.abs(ratio-1)<PINCH_DEAD&&!p.moved)return;   // 아주 조금 움직인 건 무시
+    p.moved=true;
+    const f=Math.pow(ratio,PINCH_SLOW);
+    const k=clamp("kpt",p.base.kpt*f);   // 한글을 기준으로, 영어·메모는 기억해 둔 비율대로(각자 범위 안에서)
+    p.target={kpt:k,ept:clamp("ept",k*st.pr.e),mpt:clamp("mpt",k*st.pr.m)};
+    if(!raf)raf=requestAnimationFrame(frame);
+  },{passive:false});
+  const end=e=>{
+    if(!p||e.touches.length===2)return;
+    const z=p;p=null;cancelAnimationFrame(raf);raf=0;swipedAt=Date.now();
+    setTimeout(()=>badge.classList.remove("show"),500);
+    if(!z.on||!z.moved)return;
+    keys.forEach(k=>st[k]=Math.round(clamp(k,z.target[k])));
+    stash("pos",st);applyLook();
+    p={...z,on:true};anchor();p=null;   // 1pt로 반올림한 뒤에도 같은 구절이 제자리에
+    badge.textContent=`${st.kpt}pt`;
+  };
+  node.addEventListener("touchend",end,{passive:true});
+  node.addEventListener("touchcancel",end,{passive:true});
+}
 function readDrag(node){
   let s=null,lock=false;
-  node.addEventListener("touchstart",e=>{lock=false;s=e.touches.length===1&&tab==="read"&&!turning?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
+  node.addEventListener("touchstart",e=>{
+    if(e.touches.length>1){if(lock)springBack(node);s=null;lock=false;return}   // 두 번째 손가락이 닿으면 넘기기는 그만(확대·축소로)
+    lock=false;s=tab==="read"&&!turning?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
   node.addEventListener("touchmove",e=>{
     if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
     if(!lock){if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.5)lock=true;else{if(Math.abs(dy)>14)s=null;return}}
@@ -1525,7 +1646,8 @@ async function drawCard(dir){
     top.append(el("div",{className:"card-menu"},korean,english,sizeControls));
   }
   const inner=el("div",{className:"cin"});
-  const baseSize=CARD_BASE_PX-(cardMode==="ko"?0:3);   // 처음 크기: 한글 30px(약 22pt, 폰 설정 Aa와 무관), 영어는 3px 작게
+  // 처음 크기: 한글 30px(약 22pt, 읽기 화면 크기와 무관), 영어는 3px 작게 × 영문 글꼴 겉보기 보정. 글꼴은 읽기 화면 설정을 따라요(굵기는 카드답게 늘 굵게)
+  const baseSize=cardMode==="ko"?CARD_BASE_PX:Math.round((CARD_BASE_PX-3)*((EFONTS.find(f=>f[0]===st.ef)||EFONTS[0])[3])*10)/10;
   const verseNode=el("div",{className:cardMode==="ko"?"cko":"cen",textContent:verse(cardMode,b,c,v),style:`font-size:${baseSize*cardFontScale}px`});
   verseNode.dataset.base=baseSize;
   inner.append(verseNode);
@@ -1613,45 +1735,54 @@ function skinId(){
   return t==="dark"||(t!=="light"&&sysDark.matches)?"navy":"ivory";
 }
 function applyLook(){
-  const r=document.documentElement,h=HANDS.find(x=>x[0]===st.hand)||HANDS[0],e=ENS[st.en]||ENS[1];
-  r.style.setProperty("--size",st.size+"px");
+  const r=document.documentElement,h=HANDS.find(x=>x[0]===st.hand)||HANDS[0],ef=EFONTS.find(f=>f[0]===st.ef)||EFONTS[0];
+  const px=pt=>(pt*PT).toFixed(2)+"px";
+  r.style.setProperty("--size",px(st.kpt));r.style.setProperty("--esize",px(st.ept));r.style.setProperty("--msize",px(st.mpt));
   r.style.setProperty("--hand",`"${h[0]}","Gowun Batang",cursive`);
   r.style.setProperty("--hs",h[2]);r.style.setProperty("--hw",h[3]);
-  r.style.setProperty("--ed",e[1]+"px");r.style.setProperty("--elh",e[2]);
   r.style.setProperty("--rko",`"${st.kf}","Noto Serif KR",serif`);r.style.setProperty("--ren",`"${st.ef}",Georgia,serif`);r.style.setProperty("--rkw",st.kb?700:400);
+  r.style.setProperty("--efs",ef[3]);
   r.dataset.skin=skinId();
 }
 sysDark.addEventListener?.("change",()=>{if(st.skin==="auto")applyLook()});
 new MutationObserver(()=>{if(st.skin==="auto")applyLook()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-/* 글꼴 고르기 창(보기 설정 위에 뜨는 가운데 팝업): 한글/English 탭, 한글만 '굵게', 아래 미리보기. 적용을 눌러야 바뀌어요 */
+/* 글꼴 고르기 창(보기 설정 위에 뜨는 가운데 팝업): [한글|English|메모] 탭, 한글만 '굵게', 아래 미리보기. 적용을 눌러야 바뀌어요 */
 function openFontPicker(done){
-  const pick={kf:st.kf,ef:st.ef,kb:st.kb};
+  const pick={kf:st.kf,ef:st.ef,kb:st.kb,hand:st.hand};
   let lang="ko";
   const close=()=>{shade.remove();box.remove()};
   const shade=el("div",{className:"fpk-shade",onclick:close});
   const tabs=el("div",{className:"fpk-tabs"}),grid=el("div",{className:"fpk-grid"});
   const chk=el("button",{className:"fpk-chk",onclick:()=>{pick.kb=!pick.kb;draw()}},el("i"),"굵게");
   chk.setAttribute("role","checkbox");
+  const subText=el("small");
   const pvK=el("p",{className:"k",textContent:"태초에 하나님이 천지를 창조하시니라"});
+  const pvM=el("div",{className:"m",textContent:"메모 · 은혜 가득한 하루"});
   const pvE=el("p",{className:"e",textContent:"In the beginning God created the heavens and the earth."});
   const x=el("button",{className:"fpk-x",textContent:"✕",onclick:close});x.setAttribute("aria-label","닫기");
   const box=el("div",{className:"fpk"},
     el("div",{className:"fpk-bar"},el("b",{textContent:"글꼴 고르기"}),x),
-    tabs,el("div",{className:"fpk-bar fpk-sub"},el("small",{textContent:"견본 글자는 22px로 보여요"}),chk),grid,
-    el("div",{className:"fpk-pv"},el("small",{textContent:"미리보기"}),pvK,pvE),
+    tabs,el("div",{className:"fpk-bar fpk-sub"},subText,chk),grid,
+    el("div",{className:"fpk-pv"},el("small",{textContent:"미리보기"}),pvK,pvM,pvE),
     el("div",{className:"fpk-bar",style:"gap:8px"},el("button",{textContent:"취소",style:"flex:1",onclick:close}),
       el("button",{className:"on",textContent:"적용",style:"flex:2",onclick:()=>{Object.assign(st,pick);close();done()}})));
   box.setAttribute("role","dialog");box.setAttribute("aria-label","글꼴 고르기");
-  [["ko","한글"],["en","English"]].forEach(([k,n])=>tabs.append(el("button",{textContent:n,onclick:()=>{lang=k;draw()}},)));
+  const TABS=[["ko","한글"],["en","English"],["memo","메모"]];
+  TABS.forEach(([k,n])=>tabs.append(el("button",{textContent:n,onclick:()=>{lang=k;draw()}})));
   function draw(){
-    [...tabs.children].forEach((b,i)=>b.classList.toggle("on",(i===0)===(lang==="ko")));
+    [...tabs.children].forEach((b,i)=>b.classList.toggle("on",TABS[i][0]===lang));
     chk.style.visibility=lang==="ko"?"visible":"hidden";   // 굵게는 한글만
     chk.classList.toggle("checked",pick.kb);chk.setAttribute("aria-checked",String(pick.kb));
-    const list=lang==="ko"?KFONTS:EFONTS,cur=lang==="ko"?pick.kf:pick.ef;
+    subText.textContent=lang==="memo"?"메모 손글씨 · 견본 크기는 비슷하게 맞췄어요":"견본 글자는 22px 기준으로 보여요";
     grid.textContent="";
-    list.forEach(([f,name])=>grid.append(el("button",{className:"fpk-opt"+(f===cur?" sel":""),onclick:()=>{lang==="ko"?pick.kf=f:pick.ef=f;draw()}},
-      el("span",{textContent:lang==="ko"?"가나다 은혜":"Grace",style:`font-family:"${f}";font-weight:${lang==="ko"&&pick.kb?700:400}`}),el("small",{textContent:name}))));
-    pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=pick.kb?700:400;pvE.style.fontFamily=`"${pick.ef}"`;
+    if(lang==="memo")HANDS.forEach(([f,name,s,w])=>grid.append(el("button",{className:"fpk-opt"+(f===pick.hand?" sel":""),onclick:()=>{pick.hand=f;draw()}},
+      el("span",{textContent:"은혜 가득한 하루",style:`font:${w} ${(18*s).toFixed(1)}px/1.2 "${f}",cursive`}),el("small",{textContent:name}))));
+    else (lang==="ko"?KFONTS:EFONTS).forEach(([f,name,,s])=>grid.append(el("button",{className:"fpk-opt"+(f===(lang==="ko"?pick.kf:pick.ef)?" sel":""),onclick:()=>{lang==="ko"?pick.kf=f:pick.ef=f;draw()}},
+      el("span",{textContent:lang==="ko"?"가나다 은혜":"Grace",style:`font-family:"${f}";font-weight:${lang==="ko"&&pick.kb?700:400};font-size:${lang==="en"?(22*(s||1)).toFixed(1):22}px`}),el("small",{textContent:name}))));
+    const ef=EFONTS.find(f=>f[0]===pick.ef)||EFONTS[0],h=HANDS.find(f=>f[0]===pick.hand)||HANDS[0];
+    pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=pick.kb?700:400;
+    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontSize=(19*ef[3]).toFixed(1)+"px";
+    pvM.style.font=`${h[3]} ${(19*h[2]).toFixed(1)}px/1.2 "${h[0]}",cursive`;
   }
   draw();
   document.body.append(shade,box);
@@ -1663,43 +1794,45 @@ function openSettings(){
     el("button",{className:"memo m0",textContent:"메모 · 은혜 가득한 하루"}),
     el("button",{className:"memo m1",textContent:"memo · grace and peace"}),
     el("p",{className:"en",textContent:"In the beginning God created"})));
-  const sizeLabel=el("span",{className:"sz-label"});
-  const bump=d=>{st.size=Math.max(15,Math.min(31,st.size+d));changed()};
-  const fontBtn=el("button",{className:"font-pick",onclick:()=>openFontPicker(changed)},el("span",{},el("b",{className:"aa",textContent:"Aa"})," 글꼴"));
-  const szBtn=(d,kids,label)=>{const b=el("button",{className:"sz",onclick:()=>bump(d)},...kids);b.setAttribute("aria-label",label);return b};
-  const sizes=el("div",{className:"row nw size-row"},
-    szBtn(-2,[el("span",{className:"sz-ga small",textContent:"가"}),"−"],"글자 작게"),sizeLabel,
-    szBtn(2,["+",el("span",{className:"sz-ga big",textContent:"가"})],"글자 크게"),fontBtn);
+  // 크기 조절 한 묶음: [작게] 16pt [크게]. key = kpt(한글) / ept(영어) / mpt(메모)
+  const labels={};
+  const ctl=(key,minus,plus,name)=>{
+    const bump=d=>{const [lo,hi]=SIZES[key];st[key]=Math.max(lo,Math.min(hi,st[key]+d));rememberRatio();changed()};
+    const b=(d,kids,t)=>{const x=el("button",{className:"sz",onclick:()=>bump(d)},...kids);x.setAttribute("aria-label",`${name} ${t}`);return x};
+    labels[key]=el("span",{className:"sz-label"});
+    return el("div",{className:"ctl"},b(-1,minus,"작게"),labels[key],b(1,plus,"크게"));
+  };
+  const g=(t,s,f="")=>el("span",{textContent:t,style:`font-size:${s}px;${f}`});
+  const SERIF="font-family:'Source Serif 4',Georgia,serif",HANDF=()=>`font-family:"${st.hand}",cursive;font-weight:400`;
+  const fontBtn=el("button",{className:"font-pick",onclick:()=>openFontPicker(changed)},el("b",{className:"aa",textContent:"Aa"}),"글꼴 선택");
+  const handM=g("손",17),handP=g("손",22);
+  // 배치(제이쌤 확정): [글꼴 | 한글 크기] / [메모 크기 | 영어 크기]
+  const sizes=el("div",{className:"size-grid"},
+    hd("글꼴"),hd("한글 크기"),
+    fontBtn,ctl("kpt",[g("가",13),"−"],["+",g("가",16)],"한글 글자"),
+    hd("메모 크기"),hd("영어 크기"),
+    ctl("mpt",[handM,"−"],["+",handP],"메모 글자"),
+    ctl("ept",[g("a",13,SERIF),"−"],["+",g("A",18,SERIF)],"영어 글자"));
   const head=el("div",{className:"stk"},
     el("div",{className:"row settings-title"},
       el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"보기 설정"})),
       el("button",{textContent:"닫기",onclick:closePop})));
   const tag=(b,k,v)=>{b.dataset[k]=v;return b};
   const sw=([k,n,bg,ink,acc])=>{const b=el("button",{className:"sw",onclick:()=>{st.skin=k;changed()}},el("b",{textContent:"가나다"}),el("i"),el("small",{textContent:n}));b.style.cssText=`--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}`;b.setAttribute("aria-label",n+" 화면 색");return tag(b,"k",k)};
-  const auto=tag(el("button",{className:"opt",textContent:"자동 (휴대폰 설정 따라가기)",onclick:()=>{st.skin="auto";changed()}}),"k","auto");
-  const ens=[2,1,0].map(i=>tag(el("button",{className:"opt",textContent:ENS[i][0],onclick:()=>{st.en=i;changed()}}),"i",i));
-  const enSizes=el("div",{className:"grid"},...ens);
-  const hands=HANDS.map(h=>tag(el("button",{className:"opt",onclick:()=>{st.hand=h[0];changed()}},
-    el("span",{className:"hand-sample",textContent:"은혜 가득한 하루",style:`font:${h[3]} ${Math.round(15*h[2])}px/1.05 "${h[0]}","Gowun Batang",cursive`}),el("small",{textContent:h[1],style:"color:var(--muted)"})),"h",h[0]));
+  // 자동: 가운데 사선을 기준으로 왼쪽 아이보리 / 오른쪽 남색, 글자도 같은 선에서 색이 바뀌어요
+  const auto=tag(el("button",{className:"opt auto-skin",onclick:()=>{st.skin="auto";changed()}},el("span",{textContent:"↻ 자동 (휴대폰 설정 따라가기)"})),"k","auto");
   const fxs=FX.map(f=>tag(el("button",{className:"opt",textContent:FXN[f],onclick:()=>{st.fx=f;changed()}}),"f",f));
   const body=el("div",{className:"sbody"},
-    hd("글자 크기"),sizes,hd("영어 글자 크기 (한영 보기)"),enSizes,prev,
+    el("h3",{className:"sh",textContent:"글자 설정",style:"color:var(--ink);font-size:15px"}),sizes,prev,
     hd("화면 색"),auto,el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
-    hd("메모 손글씨"),el("div",{className:"grid two"},...hands),
-    hd("페이지 넘김 효과"),el("div",{className:"grid"},...fxs));
+    hd("페이지 넘김 효과"),el("div",{className:"grid two"},...fxs));
   popup(head,body);
-  const fitHands=()=>$$("#pop .hand-sample").forEach(x=>{   // 폰트가 늦게 내려와도 한 줄에 들어오게 줄여요
-    const room=x.parentElement.clientWidth-14,base=parseFloat(x.style.fontSize)||15;
-    if(!room)return;
-    x.style.fontSize=base+"px";let size=base;
-    while(size>9&&x.scrollWidth>room){size-=.5;x.style.fontSize=size+"px"}
-  });
-  fitHands();document.fonts?.ready.then(fitHands);
   const pop=$("#pop");pop.classList.add("lite");$("#pop-backdrop").classList.add("lite");pop.querySelector(".box").classList.add("fixed");
   const sync=()=>{
-    sizeLabel.textContent=st.size+"px";
+    for(const k in labels){labels[k].textContent="";labels[k].append(String(st[k]),el("small",{textContent:"pt"}))}
+    handM.style.cssText=`font-size:17px;${HANDF()}`;handP.style.cssText=`font-size:22px;${HANDF()}`;   // '손'은 고른 손글씨로
     const on=(a,k,v)=>pop.querySelectorAll(`[data-${a}]`).forEach(b=>b.classList.toggle("on",b.dataset[a]===String(v)));
-    on("k","k",st.skin);on("i","i",st.en);on("h","h",st.hand);on("f","f",st.fx);
+    on("k","k",st.skin);on("f","f",st.fx);
   };
   function changed(){stash("pos",st);applyLook();sync()}
   sync();
@@ -1759,7 +1892,7 @@ $("#keep").onclick=()=>{
 $("#memo").onclick=()=>{if(sel.size!==1)return toast("메모는 한 절만 골라 주세요");openMemo(st.b,st.c,[...sel][0])};
 $("#highlight").onclick=()=>{if(sel.size)openColors([...sel].sort((a,b)=>a-b)[0])};
 $("#pop").onclick=e=>{if(!e.target.closest("#pop .box"))closePop()};
-readDrag($("#main"));
+readDrag($("#main"));readPinch($("#main"));
 cardGesture($("#cards"));
 cardPinchGesture($("#cards"));
 window.addEventListener("popstate",event=>{
@@ -1808,7 +1941,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121412;
+const APP_VERSION=2026121413;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
