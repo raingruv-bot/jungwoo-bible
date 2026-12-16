@@ -1,4 +1,29 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- ▼▼▼ [옛 브라우저 안내] 시작 (2026-12-16) ▼▼▼
+     iOS 13.4 미만 사파리처럼 오래된 브라우저는 앱 코드의 최신 문법(?. ?? 등)을 못 읽어서 "성경을 불러오는 중…"에서 멈춰요.
+     그런 기기에서는 멈춘 화면 대신 안내 문구를 띄워요. 이 덩어리는 옛 문법(ES5)으로만 써야 옛 사파리도 읽어요.
+     정식 앱(스토어 등록)으로 바꾸면 필요 없어질 수 있어요 → 이 시작 표시부터 아래 "끝" 표시까지 통째로 지우면 돼요.
+     (CLAUDE.md "옛 브라우저 안내" 항목도 같이 지우기) -->
+<script>
+(function(){
+  var ok=true;
+  try{ new Function("var a={};return (a?.b ?? 1) && (async()=>1)")(); }catch(e){ ok=false; }
+  if(ok&&window.fetch&&window.Promise)return;
+  window.__oldBrowser=true;
+  function show(){
+    document.body.innerHTML=
+      '<div style="min-height:100vh;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f7f1e3;text-align:center;font:17px/1.7 -apple-system,sans-serif;color:#3a3226">'+
+      '<div style="max-width:420px;padding:28px 24px;border:1.5px solid #d8c9a8;border-radius:18px;background:#fffaf0">'+
+      '<div style="font-size:22px;font-weight:700;margin-bottom:12px">정우의 성경</div>'+
+      '이 기기의 브라우저가 너무 오래되어<br>앱을 열 수 없어요.<br><br>'+
+      '<b>iOS 13.4 이상</b>의 아이폰·아이패드,<br>또는 <b>안드로이드 크롬</b>에서 열어 주세요.'+
+      '<div style="margin-top:16px;font-size:13px;color:#8a7d66">This browser is too old to open this app.<br>Please use iOS 13.4+ or Chrome on Android.</div>'+
+      '</div></div>';
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show();
+})();
+</script>
+<!-- ▲▲▲ [옛 브라우저 안내] 끝 ▲▲▲ -->
 <script>
 /* 컴퓨터처럼 넓은 화면(마우스 쓰는 화면)에서 열면, 갤럭시 S24 울트라에서 앱이 보이는 크기의 틀 안에 앱을 띄워요.
    DEVICE_W × DEVICE_H = 상단 상태바·하단 버튼바를 뺀 실제 앱 화면(제이쌤 폰에서 잰 값 384×740 CSS px).
@@ -2016,7 +2041,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121442;
+const APP_VERSION=2026121443;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
