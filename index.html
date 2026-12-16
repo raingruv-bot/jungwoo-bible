@@ -141,10 +141,10 @@ h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈
 @keyframes undoGlow{0%,33.33%,66.67%,100%{box-shadow:0 0 8px var(--glow)}16.67%,50%,83.33%{box-shadow:0 0 20px 5px var(--glow)}}
 @media(prefers-reduced-motion:reduce){.undo-glow{animation:none}}
 .v{display:grid;grid-template-columns:calc(var(--size) * .7 * 1.45 + 10px) minmax(0,1fr);padding:7px 6px;border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:1.5px solid transparent}
-#main .v{margin-left:-10px}   /* 절 번호 왼쪽 여백을 반 글자쯤 줄여요 */
+#main .v{margin-left:-10px;grid-template-columns:calc(var(--size) * .7 * 1.45 + 5px - (var(--size) - 21.333px) * .64) minmax(0,1fr)}   /* 선택 상자는 화면 끝에서 6px 그대로. 안쪽 번호 칸만 좁혀서 숫자를 화면 끝 약 21px에 고정(글자 크기·핀치와 상관없이, 2026-12-16 제이쌤) */
 /* 절 번호: 10pt(13.3px), 오른쪽 맞춤 → 본문과의 거리는 늘 같고, 세 자리(100~)는 왼쪽으로 튀어나와요 */
 /* 절 번호: 한글 크기 × 0.7, 한글 첫 줄 세로 가운데(줄 높이를 한글과 같게). 세 자리(100~)는 0.82배 (2026-12-16 B안) */
-.v .n.n3{font-size:calc(var(--size) * .7 * .82)}
+.v .n.n3{font-size:calc(var(--size) * .7 * .74);letter-spacing:-.08em}   /* 세 자리(시편 119편 100~176절)는 조금 작고 촘촘하게 — 큰 글씨에서도 선택 상자 안에 들어오게(2026-12-16) */
 .v .n{color:var(--num);font-size:calc(var(--size) * .7);line-height:calc(var(--size) * 1.64);font-weight:700;letter-spacing:-.04em;padding:0 10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
 .v p{margin:0;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;overflow-wrap:anywhere}
 /* 줄 간격은 글꼴 보정(--efs, --hs) 전 기본 크기를 기준으로: 글꼴을 바꿔도 줄 간격이 그대로 (2026-12-16) */
@@ -1890,7 +1890,7 @@ document.addEventListener("pointerdown",()=>{
 let backTo=null,notesY=0;
 // 마이노트·별 목록에서 들어오면 위 돌아가기 버튼 대신 맨 아래 두 버튼이
 // [성경 계속 읽기(숨쉬듯 빛남)] [↩ M 마이노트로 돌아가기] / [↩ ★ 별 목록으로 돌아가기]로 바뀌어요. kind 없으면 원래대로
-const NAV_BACK={notes:["m-chip","M"," 마이노트로 돌아가기"],stars:["star-chip","★"," 별 목록으로 돌아가기"]};
+const NAV_BACK={notes:["m-chip","M"," 마이노트로 돌아가기"],stars:["star-chip","★"," 별 목록으로"]};
 function notesNav(kind){
   const [r,n]=[$("nav [data-tab=read]"),$("nav [data-tab=notes]")];
   $("nav").classList.toggle("from-notes",!!kind);
@@ -1995,7 +1995,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121421;
+const APP_VERSION=2026121433;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요

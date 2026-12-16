@@ -22,7 +22,7 @@
    "description": "하나님이 엿새 동안 창조하고 일곱째 날 쉬심",
    "confidence": "memory",
    "image": "img/star01.webp",
-   "imageSize": 104,
+   "imageSize": 120,
    "imageGap": 0,
    "imageSide": "left"
   },
@@ -67,7 +67,7 @@
   {
    "id": "star04",
    "order": 4,
-   "name": "쪼갠 고기 언약",
+   "name": "하나님의 언약 - 쪼갠 고기 위의 횃불",
    "testament": "구약",
    "refText": "창세기 15:1–21",
    "book": "창세기",
@@ -105,7 +105,7 @@
   {
    "id": "star06",
    "order": 6,
-   "name": "야곱, 얍복 강가에서 씨름하다",
+   "name": "야곱, 얍복 강가에서",
    "testament": "구약",
    "refText": "창세기 32:22–32",
    "book": "창세기",
@@ -212,7 +212,7 @@
    "description": "시내산에서 받은 열 가지 계명",
    "confidence": "memory",
    "image": "img/star11.webp",
-   "imageSize": 104,
+   "imageSize": 120,
    "imageGap": 0,
    "imageSide": "left"
   },
@@ -269,7 +269,7 @@
    "description": "소년 다윗이 거인을 이김",
    "confidence": "memory",
    "image": "img/star14.webp",
-   "imageSize": 112,
+   "imageSize": 96,
    "imageGap": 0,
    "imageSide": "right"
   },
@@ -763,7 +763,7 @@
    "description": "집 나간 아들과 기다리는 아버지",
    "confidence": "sourced",
    "image": "img/star40.webp",
-   "imageSize": 100,
+   "imageSize": 132,
    "imageGap": 0,
    "imageSide": "right"
   },
@@ -922,7 +922,7 @@
   {
    "id": "star49",
    "order": 49,
-   "name": "고별 강화",
+   "name": "고별 강화 - 내가 곧 길이요 진리요 생명",
    "testament": "신약",
    "refText": "요한복음 14–16장",
    "book": "요한복음",

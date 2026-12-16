@@ -20,16 +20,17 @@ css.textContent=`
 .stars-head{padding:6px 2px 0}
 .stars-title{margin:6px 0 2px;font:700 23px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
 .stars-desc{font-size:12.5px;color:var(--muted)}
-.stars-list{padding:44px 0 calc(124px + env(safe-area-inset-bottom,0px))}
+.stars-list{padding:34px 0 calc(124px + env(safe-area-inset-bottom,0px))}
 button.star-row{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:0;width:100%;height:64px;min-height:0;margin:0 0 12px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:none;color:var(--ink);text-align:left;font-weight:400}
 button.star-row.plain{height:56px;padding:0 20px}
-.star-pic{position:absolute;top:-32px;left:-8px;width:104px;height:104px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.star-pic{position:absolute;bottom:-1px;left:-8px;width:104px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}   /* 그림 아래를 박스 밑선에 붙임(2026-12-16) */
 .star-row.right .star-pic{left:auto;right:-8px}
 .star-pic img{flex:none;max-width:none}
 .star-gap{flex:none}
 .star-txt{display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0}
 .star-txt.r{align-items:flex-end;text-align:right}
 .star-name{font:400 17px/1.35 "Hahmlet","Noto Serif KR",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.star-name-sub{font-size:.82em}
 .star-sub{font-size:12.5px;line-height:1.4;color:var(--muted);white-space:nowrap}
 .stars-sevenbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--bg);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
 button.seven-open{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;max-width:648px;margin:0 auto;height:68px;padding:0 16px;border:0;border-radius:16px;background:#1f2a44;color:#faf6ec;box-shadow:none;text-align:left;font-weight:400}
@@ -93,7 +94,10 @@ function jump(ref,seven){
 
 function row(s,next){
   const sub=el("span",{className:"star-sub",textContent:`${s.testament} · ${s.refText}`});
-  const name=el("span",{className:"star-name",textContent:s.name});
+  // " - " 뒤 부제(예: 모세의 기적 - 홍해가 갈라짐)는 "-"부터 조금 작게(2026-12-16 제이쌤)
+  const cut=s.name.indexOf(" - ");
+  const name=cut<0?el("span",{className:"star-name",textContent:s.name})
+    :el("span",{className:"star-name"},s.name.slice(0,cut)," ",el("span",{className:"star-name-sub",textContent:s.name.slice(cut+1)}));
   const go=()=>jump(s,false);
   if(!s.image){
     const right=next?.image&&next.imageSide==="left";   // 바로 다음 줄 그림이 왼쪽이면 오른쪽 맞춤
@@ -102,10 +106,24 @@ function row(s,next){
   // 그림은 시안 크기의 80%, 줄 가운데보다 12px 위에(윗줄 글자를 가리지 않게)
   const size=Math.round((s.imageSize||104)*PIC_SCALE),gap=el("span",{className:"star-gap",style:`width:${40+size/2+Math.round((s.imageGap||0)*PIC_SCALE)}px`});
   const img=el("img",{src:pic(s.image),alt:"",width:size,height:size,loading:"lazy",decoding:"async"});
+  img.addEventListener("load",()=>hugBottom(img,size),{once:true});
   const box=el("span",{className:"star-pic"},img);
   const right=s.imageSide==="right";
   const txt=el("span",{className:"star-txt"+(right?" r":"")},name,sub);
   return el("button",{className:"star-row"+(right?" right":""),onclick:go},box,...(right?[txt,gap]:[gap,txt]));
+}
+
+// 그림 파일 아래쪽 투명한 여백만큼 내려서, 그려진 부분 바닥이 박스 밑선에 딱 닿게 해요(그림을 바꿔도 자동)
+function hugBottom(img,size){
+  try{
+    const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)return;
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);
+    const d=x.getImageData(0,0,w,h).data;
+    let y=h-1;
+    rows:for(;y>0;y--){for(let i=y*w*4+3,e=i+w*4;i<e;i+=4)if(d[i]>24)break rows}
+    img.style.marginBottom=-Math.round((h-1-y)*size/h)+"px";
+  }catch{}
 }
 
 // 긴 이름(예: 야곱, 얍복 강가에서 씨름하다)이 줄 밖으로 넘치면 0.5px씩 줄여요(최소 13px)
@@ -167,7 +185,7 @@ window.Stars={
   render(pane,sheet,back){
     pane.textContent="";
     const fill=()=>{
-      const head=el("div",{className:"stars-head"},el("div",{className:"stars-title",textContent:"별명이 붙은 말씀들"}),el("div",{className:"stars-desc",textContent:"“산상수훈”, “사랑장”처럼 이름으로 불리는 말씀"}));
+      const head=el("div",{className:"stars-head"},el("div",{className:"stars-title",textContent:"별명이 붙은 말씀들"}),el("div",{className:"stars-desc",textContent:"“산상수훈”, “사랑장”처럼 이름으로 불리는 말씀들"}));
       // 구약 → 신약이 바뀌는 자리에 구분 표시(▲ 구약 / 약 400년간의 침묵기 / ▼ 신약)
       const list=el("div",{className:"stars-list"},...data.stars.flatMap((s,i)=>{
         const r=row(s,data.stars[i+1]),prev=data.stars[i-1];
