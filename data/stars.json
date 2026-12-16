@@ -10,7 +10,7 @@
   {
    "id": "star01",
    "order": 1,
-   "name": "창조 이야기",
+   "name": "천지창조",
    "testament": "구약",
    "refText": "창세기 1:1–2:3",
    "book": "창세기",
@@ -29,7 +29,7 @@
   {
    "id": "star02",
    "order": 2,
-   "name": "노아의 홍수",
+   "name": "노아의 방주",
    "testament": "구약",
    "refText": "창세기 6:9–9:17",
    "book": "창세기",
@@ -48,7 +48,7 @@
   {
    "id": "star03",
    "order": 3,
-   "name": "바벨탑",
+   "name": "바벨탑 사건",
    "testament": "구약",
    "refText": "창세기 11:1–9",
    "book": "창세기",
@@ -105,7 +105,7 @@
   {
    "id": "star06",
    "order": 6,
-   "name": "얍복 강가의 씨름",
+   "name": "야곱, 얍복 강가에서 씨름하다",
    "testament": "구약",
    "refText": "창세기 32:22–32",
    "book": "창세기",
@@ -162,7 +162,7 @@
   {
    "id": "star09",
    "order": 9,
-   "name": "홍해 도하",
+   "name": "모세의 기적 - 홍해가 갈라짐",
    "testament": "구약",
    "refText": "출애굽기 14장",
    "book": "출애굽기",
@@ -333,7 +333,7 @@
   {
    "id": "star18",
    "order": 18,
-   "name": "구약의 예수님 예언",
+   "name": "구약이 예언한 예수 고난",
    "testament": "구약",
    "refText": "이사야 53장",
    "book": "이사야",
@@ -352,7 +352,7 @@
   {
    "id": "star19",
    "order": 19,
-   "name": "풀무불",
+   "name": "풀무불에서 살리심",
    "testament": "구약",
    "refText": "다니엘 3장",
    "book": "다니엘",
@@ -371,7 +371,7 @@
   {
    "id": "star20",
    "order": 20,
-   "name": "사자 굴",
+   "name": "사자굴에서 살리심",
    "testament": "구약",
    "refText": "다니엘 6장",
    "book": "다니엘",
@@ -1017,7 +1017,7 @@
   {
    "id": "star54",
    "order": 54,
-   "name": "성령장",
+   "name": "‘성령장’",
    "testament": "신약",
    "refText": "로마서 8장",
    "book": "로마서",
@@ -1055,7 +1055,7 @@
   {
    "id": "star56",
    "order": 56,
-   "name": "사랑장",
+   "name": "‘사랑장’",
    "testament": "신약",
    "refText": "고린도전서 13장",
    "book": "고린도전서",
@@ -1074,7 +1074,7 @@
   {
    "id": "star57",
    "order": 57,
-   "name": "부활장",
+   "name": "‘부활장’",
    "testament": "신약",
    "refText": "고린도전서 15장",
    "book": "고린도전서",
@@ -1131,7 +1131,7 @@
   {
    "id": "star60",
    "order": 60,
-   "name": "믿음장",
+   "name": "‘믿음장’",
    "testament": "신약",
    "refText": "히브리서 11장",
    "book": "히브리서",

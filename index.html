@@ -114,9 +114,22 @@ h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈
 .m-chip{color:var(--m-mark);font-weight:800}
 .hand-chip{font:var(--hw,700) calc(17px * var(--hs,1))/1 var(--hand);color:var(--m0);white-space:nowrap}   /* 마이노트 "손글씨 메모" 칩: 고른 손글씨(약 13pt, 글꼴별 보정 --hs) + 빨강. 넘치면 fitHandChip이 줄여요 */
 /* 마이노트 위 버튼 4개는 크기를 고정(폰 화면 한 줄 352px에 딱 맞게) */
-.note-filter button{flex:none;padding-inline:6px}
-.note-filter button:nth-child(1){width:54px}.note-filter button:nth-child(2){width:106px}.note-filter button:nth-child(3){width:104px;overflow:hidden}.note-filter .push{width:70px}
-.on .hand-chip{color:#f09aa2}
+.chips.nw.note-filter button{flex:54 1 54px;min-width:0;padding-inline:6px}
+.chips.nw.note-filter button:nth-child(2){flex:106 1 106px}.chips.nw.note-filter button:nth-child(3){flex:104 1 104px;overflow:hidden}   /* 정렬 버튼이 빠진 만큼 세 버튼이 비율대로 늘어나요 */
+.note-head{position:sticky;top:0;z-index:3;background:var(--bg);margin:-16px -16px 0;padding:12px 16px 0}   /* 마이노트 위 구간: 화면 위에 고정 */
+#main>.note-head+*{margin-top:7px}   /* 선 아래 여백 = 선 위 여백(7px) */
+.flag-row{position:relative;display:flex;align-items:flex-end;gap:12px;margin-top:8px}
+.flag-row::after{content:"";position:absolute;left:0;right:76px;bottom:0;border-bottom:1.5px solid var(--accent);box-shadow:0 4px 7px 0 var(--tab-sh)}   /* 탭에서 왼쪽으로만 이어지는 가로선 + 아래 그림자(스크롤해도 그대로) */
+.flag-row .ribs{flex:1;min-width:0;margin:0 0 8.5px;gap:4px}   /* 7px + 선 두께 1.5px */
+.note-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}   /* 카드 아래 아이콘+작은 글자 버튼: 정사각형, 오른쪽으로 */
+.note-acts button{flex:none;width:46px;height:46px;min-height:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.note-acts svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.note-acts small{font-size:10px;line-height:1;font-weight:600}
+:root{--tab-sh:rgba(40,30,10,.3)}:root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--tab-sh:rgba(0,0,0,.75)}
+.flag-row button.sort-btn{position:relative;z-index:1;flex:none;width:76px;min-height:58px;padding:0 6px 4px;border:1.5px solid var(--accent);border-bottom:0;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--ink) 7%,var(--bg));box-shadow:5px 0 7px -2px var(--tab-sh);margin-bottom:0;display:flex;align-items:center;justify-content:center;gap:4px}   /* 탭 안: 밝은 화면은 살짝 진하게, 어두운 화면은 살짝 연하게(글자색을 7% 섞음) + 오른쪽 그림자. 아래는 트여서 목록과 이어져요 */
+.sort-btn .so-t{display:flex;flex-direction:column;align-items:center;line-height:1.15;font-size:11px;font-weight:500;color:var(--muted,#888)}
+.sort-btn .so-t .cur{font-size:12.5px;font-weight:800;color:var(--ink)}
+.sort-btn .so-a{font-style:normal;font-size:16px;font-weight:700;color:var(--accent);line-height:1}.on .hand-chip{color:#f09aa2}
 :root[data-skin="navy"] .on .hand-chip,:root[data-skin="ink"] .on .hand-chip,:root[data-skin="espresso"] .on .hand-chip{color:#a53f49}
 .chips.nw .push,button.rebook{border:1.5px solid var(--accent);font-weight:700}   /* 테두리 강조 + 굵게 ("최근 ⇅", "책 다시 고르기") */   /* "최근 ⇅" 정렬 버튼 테두리 강조 */
 .on .m-chip{color:#59c3b8}   /* 골랐을 때(진한 바탕)는 밝은 청록 */
@@ -134,17 +147,18 @@ h1.icon-heading>svg{width:28px;height:28px}   /* 마이노트 제목의 M 책갈
 .v .n.n3{font-size:calc(var(--size) * .7 * .82)}
 .v .n{color:var(--num);font-size:calc(var(--size) * .7);line-height:calc(var(--size) * 1.64);font-weight:700;letter-spacing:-.04em;padding:0 10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
 .v p{margin:0;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;overflow-wrap:anywhere}
-.v p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:1.65;word-break:normal}
+/* 줄 간격은 글꼴 보정(--efs, --hs) 전 기본 크기를 기준으로: 글꼴을 바꿔도 줄 간격이 그대로 (2026-12-16) */
+.v p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:calc(1.65 / var(--efs,1));word-break:normal}
 .v p.en{font-size:calc(var(--size) * var(--efs,1))}   /* 영문 글꼴마다 겉보기 크기 보정(--efs) */
-.v.pair p.en{opacity:.72;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:1.5;margin-top:2px}   /* 한영 보기: 영어 크기 설정(pt) */
+.v.pair p.en{opacity:.72;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));margin-top:2px}   /* 한영 보기: 영어 크기 설정(pt) */
 .v p.memo-focus-language{visibility:hidden}
 .memo-focus-copy{opacity:1!important;outline:1.5px solid #c9a64b;outline-offset:3px;border-radius:4px;box-shadow:0 0 6px 1px #c9a64b66}
 .v.sel{border-color:var(--accent);border-style:dashed;background-color:var(--sel);box-shadow:0 0 14px var(--glow)}
 .v.kept .n::after{content:"M";display:block;width:max-content;margin:4px 0 0;font:700 9px/1 var(--ui);color:var(--m-mark)}
 #bar #memo:disabled{border-style:dashed;opacity:.35;cursor:not-allowed}
-.memo{display:block;width:100%;text-align:left;border:0;background:none;min-height:0;padding:2px 0 4px;font:var(--hw,700) calc(var(--msize,17px) * var(--hs,1))/1 var(--hand);white-space:pre-wrap;overflow-wrap:anywhere}
+.memo{display:block;width:100%;text-align:left;border:0;background:none;min-height:0;padding:2px 0 4px;font:var(--hw,700) calc(var(--msize,17px) * var(--hs,1))/calc(1.2 / var(--hs,1)) var(--hand);white-space:pre-wrap;overflow-wrap:anywhere}
 .m0{color:var(--m0)}.m1{color:var(--m1)}.m2{color:var(--m2)}
-textarea[class^="m"]{font:var(--hw,700) calc(19px * var(--hs,1))/1 var(--hand)}
+textarea[class^="m"]{font:var(--hw,700) calc(19px * var(--hs,1))/calc(1.2 / var(--hs,1)) var(--hand)}
 textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{color:var(--m1);opacity:.45}textarea.m2::placeholder{color:var(--m2);opacity:.45}
 .memo-field{position:relative}
 .memo-field textarea{min-height:50px;max-height:35vh;padding-bottom:10px;resize:none;overflow:auto}
@@ -154,6 +168,15 @@ textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{co
 .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.foot>*{flex:1}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:6}
 nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1}
+nav.from-notes button[data-tab]{flex:1 1 0;min-width:0;padding-inline:6px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
+nav.from-notes button[data-tab="read"]{flex-grow:.8}nav.from-notes button[data-tab="notes"]{flex-grow:1.2}
+nav.from-notes button.on{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:none}   /* 마이노트에서 들어왔을 땐 '지금 탭' 칠하기 없음 */
+nav button[data-tab="notes"] .ret{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav.from-notes button[data-tab="notes"]{border:1.5px solid var(--accent);font-weight:700}
+nav .star-chip{color:#f2b730;font-weight:800}   /* 별 목록으로 돌아가기의 금색 ★ */
+nav.from-notes button[data-tab="read"]{border-color:var(--glow);animation:breatheGlow 4.2s ease-in-out infinite}   /* '성경 계속 읽기': 천천히 숨쉬듯 빛남 */
+@keyframes breatheGlow{0%,100%{box-shadow:0 0 2px 0 var(--glow);border-color:var(--line)}50%{box-shadow:0 0 5px 1px var(--glow),0 0 14px 4px var(--glow);border-color:#d9b35c}}   /* 가장 밝을 때: 처음 시안의 약 75% */
+@media(prefers-reduced-motion:reduce){nav.from-notes button[data-tab="read"]{animation:none;box-shadow:0 0 10px 2px var(--glow)}}
 #bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:7}
 #bar .wrap>div{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px #0003,0 0 14px var(--glow)}
 #bar span{flex:1;font-weight:700;white-space:nowrap;padding-left:7px}   /* 왼쪽에 반 글자쯤 여백 */
@@ -202,9 +225,9 @@ input[type=search]{min-height:46px;flex:1;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
 /* 마이노트 구절 글자는 읽기 화면 설정(Aa 글자 크기, 영어 글자 크기)을 그대로 따라요 */
 .card>p{margin:6px 0 8px;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;border-radius:6px;padding:2px 4px}
-.card>p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:1.65;word-break:normal}
+.card>p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:calc(1.65 / var(--efs,1));word-break:normal}
 .card>p.en{font-size:calc(var(--size) * var(--efs,1))}
-.card>p.ko~p.en{font-size:calc(var(--esize,17px) * var(--efs,1));line-height:1.5;opacity:.72}   /* 한/Eng: 영어 크기 설정 */
+.card>p.ko~p.en{font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));opacity:.72}   /* 한/Eng: 영어 크기 설정 */
 .card b{color:var(--accent)}
 button.hit{display:block;width:100%;text-align:left;margin-top:10px;border-radius:12px;padding:12px}
 button.hit b{color:var(--accent)}button.hit span{display:block;margin-top:4px;font:400 17px/1.75 var(--ko);word-break:keep-all}
@@ -344,7 +367,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .cin{position:relative;flex:none;margin:0 auto;max-width:560px;width:100%;padding-bottom:16px;animation:arise .65s ease-out}
 @keyframes arise{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,10px)) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 .cko{font-family:var(--rko,var(--card));font-weight:700;line-height:1.95;margin-top:0;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
-.cen{font-family:var(--ren,var(--en));line-height:1.7;text-shadow:0 0 12px #fff}
+.cen{font-family:var(--ren,var(--en));line-height:calc(1.7 / var(--efs,1));text-shadow:0 0 12px #fff}
 .cko,.cen{position:relative;isolation:isolate;animation:verseFloat 3s ease-in-out infinite}
 .cko::before,.cen::before{content:"";position:absolute;z-index:-1;inset:-24px -28px;border-radius:40px;background:rgba(255,252,242,.56);filter:blur(16px);pointer-events:none}
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
@@ -463,7 +486,8 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
 // 메모 손글씨: [글꼴, 이름, 겉보기 크기 보정, 굵기]
-const HANDS=[["Nanum Pen Script","나눔 손글씨 펜",1.2,400],["Gamja Flower","감자꽃",1.1,400],["Poor Story","푸어스토리",1,400],["Single Day","싱글데이",1.05,400]];
+// 보정값은 글자 잉크 높이×폭을 재서 푸어스토리(1.0)와 같은 크기로 보이게 맞춘 값(2026-12-16). 줄 간격은 보정과 상관없이 일정
+const HANDS=[["Nanum Pen Script","나눔 손글씨 펜",1.27,400],["Gamja Flower","감자꽃",1.07,400],["Poor Story","푸어스토리",1,400],["Single Day","싱글데이",1,400]];
 // 글자 크기는 pt로(1pt = 4/3px). [최소, 최대, 기본] — 한글이 주인공이라 영어·메모는 폭을 좁게
 const PT=4/3,SIZES={kpt:[11,23,16],ept:[11,15,13],mpt:[11,15,13]};
 // 읽기 글꼴(보기 설정 → 글꼴 고르기). [글꼴 이름, 화면에 보일 이름, 한 줄 설명]
@@ -1308,14 +1332,23 @@ async function renderNotes(){
   try{await Promise.all(["ko",...langs()].map(bible))}catch{return fail()}
   if(tab!=="notes")return;
   const m=$("#main");m.textContent="";
-  m.append(el("h1",{className:"icon-heading",style:"margin-top:env(safe-area-inset-top,0px)"},titleIcon("keep"),el("span",{textContent:"마이노트"})));
+  // 위 구간(제목·고르기 버튼·깃발+정렬 탭)은 화면 위에 붙어 있고, 아래 목록만 스크롤돼요
+  const head=el("div",{className:"note-head"});m.append(head);
+  head.append(el("h1",{className:"icon-heading",style:"margin-top:env(safe-area-inset-top,0px)"},titleIcon("keep"),el("span",{textContent:"마이노트"})));
   const pickF=f=>{filter=f;undo=null;renderNotes()};
   const chips=el("div",{className:"chips nw note-filter"});
   [["all","전체"],["kept","담은 구절"],["memo","메모"]].forEach(([k,t])=>chips.append(el("button",{className:filter===k?"on":"",onclick:()=>pickF(k)},...(k==="kept"?[el("b",{className:"m-chip",textContent:"M"})," ",t]:k==="memo"?[el("span",{className:"hand-chip",textContent:"손글씨 메모"})]:[t]))));
   const dots=el("div",{className:"chips ribs"});
   COLORS.forEach(([,name],i)=>{const x=el("button",{className:filter===i?"on":"",onclick:()=>pickF(i)},dot(i));x.setAttribute("aria-label",name+" 형광펜");dots.append(x)});
-  const sort=el("button",{className:"push",textContent:order==="recent"?"최근 ⇅":"성경 ⇅",onclick:()=>{order=order==="recent"?"bible":"recent";renderNotes()}});
-  chips.append(sort);m.append(chips,dots);
+  // 정렬 탭: 형광펜 깃발 오른쪽. 성경순/최근순 두 줄, 지금 고른 쪽이 진하게 + 아래 줄(목록 가까이) + ⇅
+  // 탭 아래가 트여 있고, 탭 테두리가 깃발 밑으로 가로선이 되어 이어져요(다이어리 위쪽 탭처럼)
+  const [other,cur]=order==="recent"?["성경순","최근순"]:["최근순","성경순"];
+  const sort=el("button",{className:"sort-btn",onclick:()=>{order=order==="recent"?"bible":"recent";renderNotes()}},
+    el("span",{className:"so-t"},el("span",{textContent:other}),el("span",{className:"cur",textContent:cur})),
+    el("i",{className:"so-a",textContent:"⇅"}));
+  sort.setAttribute("aria-label","정렬 바꾸기 (지금 "+cur+")");
+  const flagRow=el("div",{className:"flag-row"},dots,sort);
+  head.append(chips,flagRow);
   fitHandChip(chips);document.fonts?.ready.then(()=>fitHandChip(chips));   // 손글씨 글꼴이 늦게 내려와도 다시 맞춰요
   if(col&&!ready){m.append(el("p",{className:"note",textContent:"마이노트를 불러오는 중이에요…"}));if(!saved.size)return}
   if(undo){const [k,old]=undo;m.append(el("button",{className:"undo-glow",textContent:"방금 빼기 한거 다시 담기",onclick:()=>{undo=null;put(k,old);refresh()}}))}
@@ -1335,17 +1368,20 @@ async function renderNotes(){
     });
     const card=el("div",{className:"card",style:"cursor:pointer"},el("b",{textContent:refKo(b,c,v)}),...verses);
     card.onclick=e=>{if(!e.target.closest("button"))viewFromNotes(b,c,v)};   // 카드를 누르면 그 구절로
-    card.append(el("div",{className:"row nw",style:"margin-top:8px"},
-      el("button",{textContent:"보기",onclick:()=>viewFromNotes(b,c,v)}),
-      el("button",{textContent:"복사",onclick:async()=>copyText(await verseText(b,c,[v]))}),
-      el("button",{textContent:"메모",onclick:()=>openMemo(b,c,v)}),
-      el("button",{textContent:removeLabel,onclick:()=>{
+    // 아이콘 버튼(보기·복사·메모·빼기), 정사각형으로 오른쪽에 붙여요
+    const act=(name,svg,onclick)=>{const x=el("button",{title:name,onclick},svg,el("small",{textContent:name}));x.setAttribute("aria-label",name);return x};
+    const ico=html=>{const t=document.createElement("template");t.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${html}</svg>`;return t.content.firstChild};
+    card.append(el("div",{className:"note-acts"},
+      act("보기",ico('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),()=>viewFromNotes(b,c,v)),
+      act("복사",titleIcon("copy"),async()=>copyText(await verseText(b,c,[v]))),
+      act("메모",titleIcon("memo"),()=>openMemo(b,c,v)),
+      act(removeLabel,ico('<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/>'),()=>{
         if(!canEdit())return;
         const old={...d,n:isKept(d)};undo=[key,old];
         if(filter==="all")put(key,null);
         else change(b,c,v,filter==="kept"?{n:false}:filter==="memo"?{memo:null}:{color:null});
         refresh();
-      }})));
+      })));
     m.append(card);
   }
 }
@@ -1782,8 +1818,8 @@ function openFontPicker(done){
     const ef=EFONTS.find(f=>f[0]===pick.ef)||EFONTS[0],h=HANDS.find(f=>f[0]===pick.hand)||HANDS[0];
     // 미리보기 크기는 보기 설정에서 정한 크기 그대로(한글 kpt / 메모 mpt / 영어 ept, 글꼴별 겉보기 보정 포함)
     pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=pick.kb?700:400;pvK.style.fontSize=(st.kpt*PT).toFixed(2)+"px";
-    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontSize=(st.ept*PT*ef[3]).toFixed(2)+"px";
-    pvM.style.font=`${h[3]} ${(st.mpt*PT*h[2]).toFixed(2)}px/1.2 "${h[0]}",cursive`;
+    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontSize=(st.ept*PT*ef[3]).toFixed(2)+"px";pvE.style.lineHeight=(st.ept*PT*1.5).toFixed(2)+"px";
+    pvM.style.font=`${h[3]} ${(st.mpt*PT*h[2]).toFixed(2)}px/${(st.mpt*PT*1.2).toFixed(2)}px "${h[0]}",cursive`;   // 줄 간격은 글꼴과 상관없이 같게
   }
   draw();
   document.body.append(shade,box);
@@ -1852,8 +1888,21 @@ document.addEventListener("pointerdown",()=>{
 
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
-function showBack(kind){backTo=kind;const b=$("#back");b.textContent=kind==="notes"?"‹ 마이노트로 돌아가기":kind==="stars"?"‹ 별 목록으로 돌아가기":"‹ 검색 결과로 돌아가기";b.hidden=false}
-function hideBack(){backTo=null;$("#back").hidden=true}
+// 마이노트·별 목록에서 들어오면 위 돌아가기 버튼 대신 맨 아래 두 버튼이
+// [성경 계속 읽기(숨쉬듯 빛남)] [↩ M 마이노트로 돌아가기] / [↩ ★ 별 목록으로 돌아가기]로 바뀌어요. kind 없으면 원래대로
+const NAV_BACK={notes:["m-chip","M"," 마이노트로 돌아가기"],stars:["star-chip","★"," 별 목록으로 돌아가기"]};
+function notesNav(kind){
+  const [r,n]=[$("nav [data-tab=read]"),$("nav [data-tab=notes]")];
+  $("nav").classList.toggle("from-notes",!!kind);
+  r.textContent=kind?"성경 계속 읽기":"성경 읽기";
+  n.textContent="";
+  if(kind){const [cls,mark,text]=NAV_BACK[kind];const t=document.createElement("template");t.innerHTML='<svg class="ret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';n.append(t.content.firstChild,el("b",{className:cls,textContent:mark}),text)}
+  else n.append(el("b",{className:"m-chip",textContent:"M"})," 마이노트");
+}
+const navBack=k=>k==="notes"||k==="stars";
+function showBack(kind){backTo=kind;if(navBack(kind)){$("#back").hidden=true;notesNav(kind);return}
+  const b=$("#back");b.textContent="‹ 검색 결과로 돌아가기";b.hidden=false}
+function hideBack(){if(navBack(backTo))notesNav(null);backTo=null;$("#back").hidden=true}
 function viewFromNotes(b,c,v){notesY=window.scrollY;showBack("notes");return go(b,c,v)}
 
 /* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없을 때만 "앱을 종료할까요?"
@@ -1867,7 +1916,7 @@ function closeTopLayer(){
     closePop();return true}
   if(!$("#search").hidden){const s=$("#search");s.hidden=true;s.textContent="";if(backTo==="search")hideBack();return true}   // 검색 창
   if(!$("#sheet").hidden){$("#sheet").hidden=true;return true}           // 책·장 고르기, 별 목록
-  if(backTo&&!$("#back").hidden){$("#back").click();return true}          // 마이노트·검색·별에서 들어온 읽기 화면 → 돌아가기
+  if(backTo&&(navBack(backTo)||!$("#back").hidden)){$("#back").click();return true}          // 마이노트·검색·별에서 들어온 읽기 화면 → 돌아가기
   if(tab==="notes"){$("[data-tab=read]").click();return true}             // 마이노트 → 성경 읽기
   return false;
 }
@@ -1881,7 +1930,11 @@ $("#back").onclick=async()=>{
   else openSearch();
 };
 $$("[data-mode]").forEach(x=>x.onclick=()=>{st.mode=x.dataset.mode;render()});
-$$("[data-tab]").forEach(x=>x.onclick=()=>{tab=x.dataset.tab;undo=null;sel.clear();hideBack();window.scrollTo(0,0);render();if(tab==="read")showHint()});
+$$("[data-tab]").forEach(x=>x.onclick=()=>{
+  if(navBack(backTo)){   // 마이노트·별에서 들어온 상태: [성경 계속 읽기]는 지금 자리에서 그대로 읽기, [돌아가기]는 보던 자리로
+    if(x.dataset.tab==="read"){hideBack();return}
+    $("#back").click();return}
+  tab=x.dataset.tab;undo=null;sel.clear();hideBack();window.scrollTo(0,0);render();if(tab==="read")showHint()});
 $("#clear").onclick=()=>{sel.clear();refresh();paintBar()};
 $("#copy").onclick=async()=>{copyText(await verseText(st.b,st.c,[...sel].sort((a,b)=>a-b)))};
 $("#keep").onclick=()=>{
@@ -1942,7 +1995,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121414;
+const APP_VERSION=2026121416;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요

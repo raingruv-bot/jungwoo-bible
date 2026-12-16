@@ -44,7 +44,15 @@ button.seven-open img{flex:none;width:88px;height:39px;max-width:none}
 .seven-handle{flex:none;align-self:center;width:40px;height:4px;border-radius:2px;background:var(--line)}
 .seven-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px}
 .seven-top h2{margin:0;font:700 22px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
-button.seven-close{width:44px;height:44px;min-height:0;margin:-8px -8px -8px 0;padding:0;border:0;background:none;box-shadow:none}
+.seven-top{position:relative;display:block;padding:4px 0 0}
+h2.seven-title{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding-bottom:14px}
+h2.seven-title>span:first-child{justify-self:end;white-space:nowrap}
+h2.seven-title img{display:block;width:150px;height:auto;max-width:none;margin-bottom:-14px}
+.seven-7{justify-self:start;font:800 34px/1 "Hahmlet","Noto Serif KR",serif;color:#b8862a;position:relative;top:1px}
+:root[data-skin="navy"] .seven-7,:root[data-skin="ink"] .seven-7,:root[data-skin="espresso"] .seven-7{color:#ecc35a}
+.seven-top+.seven-group{position:relative;z-index:1;margin-top:-24px}
+.seven-top button.seven-close{position:absolute;right:0;top:4px;margin:0}
+button.seven-close{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:0;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .seven-group{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
 .seven-group.open{padding-bottom:8px}
 button.seven-ghead{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:46px;min-height:0;padding:0;border:0;background:none;box-shadow:none;text-align:left}
@@ -59,6 +67,12 @@ button.seven-item{display:flex;align-items:center;justify-content:flex-start;gap
 .seven-n{flex:none;font-size:12px;color:var(--muted)}
 .seven-two{flex:1;min-width:0;display:flex;flex-direction:column}
 .seven-two small{font-size:12px;line-height:1.4;color:var(--muted);word-break:keep-all}
+.testament-div{display:flex;flex-direction:column;align-items:center;gap:7px;margin:6px 0 18px;text-align:center}.testament-div.pic{margin-bottom:46px}   /* 위아래 여백 같게. 다음 줄에 그림이 있으면 위로 튀어나온 그림과 안 겹치게 46px */
+.td-t{display:flex;align-items:center;justify-content:center;gap:6px;font:700 16px/1.2 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
+.td-t svg{width:11px;height:9px;fill:#c9a24a}
+.td-mid{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:12.5px;line-height:1.3;color:var(--muted);letter-spacing:.02em}
+.td-mid i{flex:1;max-width:72px;height:1px;background:linear-gradient(90deg,transparent,#c9a24a)}
+.td-mid i:last-child{background:linear-gradient(90deg,#c9a24a,transparent)}
 @keyframes seven-up{from{transform:translateY(100%)}}
 @keyframes seven-fade{from{opacity:0}}
 `;
@@ -93,15 +107,37 @@ function row(s,next){
   return el("button",{className:"star-row"+(right?" right":""),onclick:go},box,...(right?[txt,gap]:[gap,txt]));
 }
 
+// 긴 이름(예: 야곱, 얍복 강가에서 씨름하다)이 줄 밖으로 넘치면 0.5px씩 줄여요(최소 13px)
+function fitNames(list){
+  list.querySelectorAll(".star-name").forEach(n=>{
+    n.style.fontSize="";if(!n.isConnected||!n.clientWidth)return;
+    let size=parseFloat(getComputedStyle(n).fontSize);
+    while(size>13&&n.scrollWidth>n.clientWidth+1){size-=.5;n.style.fontSize=size+"px"}
+  });
+}
+
+function testamentDivider(pic){
+  const tri=up=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 12 10");s.setAttribute("aria-hidden","true");s.innerHTML=`<path d="${up?"M6 1 11 9H1z":"M6 9 11 1H1z"}"/>`;return s};
+  const d=el("div",{className:"testament-div"+(pic?" pic":"")},
+    el("span",{className:"td-t"},tri(true),"구약"),
+    el("span",{className:"td-mid"},el("i"),el("span",{textContent:"약 400년간의 침묵기"}),el("i")),
+    el("span",{className:"td-t"},tri(false),"신약"));
+  d.setAttribute("role","separator");return d;
+}
+
 function closeSeven(){document.querySelectorAll(".seven-shade,.seven-sheet").forEach(x=>x.remove())}
 function openSeven(){
   closeSeven();
   const sv=data.sevens;
-  if(!openGroups)openGroups=new Set([sv.groups[0].id]);   // 처음엔 '일곱 참회시'만 펼쳐요
+  if(!openGroups)openGroups=new Set();   // 처음엔 모두 접힌 채로(2026-12-16 제이쌤)
   const shade=el("div",{className:"seven-shade",onclick:closeSeven});
-  const close=el("button",{className:"seven-close",onclick:closeSeven},(()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","20");s.setAttribute("height","20");s.setAttribute("viewBox","0 0 24 24");s.innerHTML=`<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`;return s})());
+  const close=el("button",{className:"seven-close",onclick:closeSeven},(()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","14");s.setAttribute("height","14");s.setAttribute("viewBox","0 0 24 24");s.innerHTML=`<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;return s})());
   close.setAttribute("aria-label","닫기");
-  const sheet=el("div",{className:"seven-sheet"},el("div",{className:"seven-handle"}),el("div",{className:"seven-top"},el("h2",{textContent:sv.boxTitle}),close));
+  // 맨 위: [성서 속의] [일곱 촛대(가운데, 아랫부분은 첫 묶음이 살짝 가림)] [7] — 7은 금색으로 크게. 닫기 X는 오른쪽 위 작은 상자
+  const m=sv.boxTitle.match(/^(.*?)\s*‘7’\s*$/);
+  const title=m?el("h2",{className:"seven-title"},el("span",{textContent:m[1]}),el("img",{src:pic(sv.boxImage),alt:""}),el("span",{className:"seven-7",textContent:"7"})):el("h2",{textContent:sv.boxTitle});
+  title.setAttribute("aria-label",sv.boxTitle);
+  const sheet=el("div",{className:"seven-sheet"},el("div",{className:"seven-handle"}),el("div",{className:"seven-top"},title,close));
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label",sv.boxTitle);
   for(const g of sv.groups){
     const box=el("div",{className:"seven-group"});
@@ -132,13 +168,18 @@ window.Stars={
     pane.textContent="";
     const fill=()=>{
       const head=el("div",{className:"stars-head"},el("div",{className:"stars-title",textContent:"별명이 붙은 말씀들"}),el("div",{className:"stars-desc",textContent:"“산상수훈”, “사랑장”처럼 이름으로 불리는 말씀"}));
-      const list=el("div",{className:"stars-list"},...data.stars.map((s,i)=>row(s,data.stars[i+1])));
+      // 구약 → 신약이 바뀌는 자리에 구분 표시(▲ 구약 / 약 400년간의 침묵기 / ▼ 신약)
+      const list=el("div",{className:"stars-list"},...data.stars.flatMap((s,i)=>{
+        const r=row(s,data.stars[i+1]),prev=data.stars[i-1];
+        return prev&&prev.testament==="구약"&&s.testament==="신약"?[testamentDivider(!!s.image),r]:[r];
+      }));
       const sv=data.sevens;
       const bar=el("div",{className:"stars-sevenbar"},el("button",{className:"seven-open",onclick:openSeven},
         el("img",{src:pic(sv.boxImage),alt:""}),
         el("span",{className:"seven-open-txt"},el("b",{textContent:sv.boxTitle}),el("small",{textContent:sv.boxSubtitle})),
         arrow(true)));
       pane.append(head,list,bar);
+      fitNames(list);document.fonts?.ready.then(()=>fitNames(list));   // 글꼴이 늦게 와도 다시 맞춰요
       sheet.scrollTop=listY;
       if(back&&fromSeven)openSeven();
     };
