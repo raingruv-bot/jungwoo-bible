@@ -6,7 +6,7 @@ const APP_SHELL = [
   "./apple-touch-icon.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./card-ribbon.webp"   // 카드 제목 리본(작아서 미리 저장)
+  "./card-ribbon.webp?v=2"   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(index.html 두 곳도 같이)
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 
