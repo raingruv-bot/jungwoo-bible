@@ -248,6 +248,16 @@ button.star-tab.on .tw{fill:#ffd24d}
 @keyframes tw-float{0%,100%{transform:translateY(0) scale(1);opacity:.85}50%{transform:translateY(-2.5px) scale(1.12);opacity:1}}
 @media (prefers-reduced-motion:reduce){.star-tab .tw{animation:none}}
 #search{animation:drop .22s ease-out}
+/* 검색 사용법(빈 화면, 2026-12-17) */
+.search-help{margin-top:14px;padding:14px 14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.search-help h3{margin:0 0 10px;font-size:16px}
+.sh-item{padding:10px 0;border-top:1px solid var(--line)}
+.sh-item b{display:block;font-size:15px;color:var(--accent)}
+.sh-item p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
+.sh-exs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button.sh-ex{min-height:32px;height:auto;padding:4px 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;font-size:14px;font-weight:600}
+.search-help>.note{margin:10px 0 8px}
+.search-cond{margin-top:-4px}
 @keyframes drop{from{transform:translateY(-24px);opacity:.3}to{transform:none;opacity:1}}
 input[type=search],textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;font-size:16px}
 input[type=search]{min-height:46px;flex:1;min-width:0}
@@ -1365,11 +1375,40 @@ function nearly(text,pat){   // 글자(자모) 하나가 틀려도 찾기
   }
   return false;
 }
+/* 검색 기호(2026-12-17): -빼기, +꼭(정확히), "따옴표"(붙은 그대로), / 또는(| · OR도 돼요).
+   "하나님의 영 - 영광" → 보통 단어 [하나님의, 영] + 빼기 [영광]. 기호 앞뒤 띄어쓰기는 있어도 없어도 돼요 */
+const SEARCH_OPS=/["“”|/+]|(^|\s)-|\sOR\s/;
+function parseQuery(q){
+  const r={plain:[],must:[],not:[],any:[]};
+  const rest=q.replace(/[“”]/g,'"').replace(/(^|\s)([+-]?)\s*"([^"]+)"/g,(m,sp,op,ph)=>{(op==="-"?r.not:r.must).push(ph);return " "});
+  const toks=rest.replace(/\//g,"|").split(/\s+/).filter(Boolean),items=[];   // / 도 '또는'(폰 자판에서 | 찾기 어려워서)
+  for(let i=0;i<toks.length;i++){
+    let t=toks[i];
+    if(t==="|"||t==="OR"){items.push({or:true});continue}
+    if((t==="-"||t==="+")&&i+1<toks.length)t+=toks[++i];
+    if(t[0]==="-"&&t.length>1){r.not.push(t.slice(1));continue}
+    if(t[0]==="+"&&t.length>1){r.must.push(t.slice(1));continue}
+    if(t.includes("|")){items.push({alts:t.split("|").filter(Boolean)});continue}
+    if(t!=="-"&&t!=="+")items.push({w:t});
+  }
+  const out=[];
+  for(let k=0;k<items.length;k++){
+    const it=items[k];
+    if(!it.or){out.push(it);continue}
+    const prev=out.pop(),next=items[k+1];
+    if(prev&&next&&!next.or){k++;out.push({alts:[...(prev.alts||[prev.w]),...(next.alts||[next.w])]})}else if(prev)out.push(prev);
+  }
+  out.forEach(it=>it.alts?r.any.push(it.alts):r.plain.push(it.w));
+  return r;
+}
 function find(lang,q){
   const idx=index[lang]||=data[lang].flatMap((book,b)=>book.flatMap((ch,c)=>ch.map((t,v)=>({b,c,v,t,n:norm(t)}))));
   const [a,z]={all:[0,66],old:[0,39],new:[39,66],book:[st.b,st.b+1]}[scope];
-  const pool=idx.filter(x=>x.b>=a&&x.b<z&&x.t);
-  const words=q.trim().split(/\s+/).map(norm).filter(Boolean);if(!words.length)return {hits:[],words};
+  const pq=parseQuery(q),must=pq.must.map(norm).filter(Boolean),not=pq.not.map(norm).filter(Boolean),any=pq.any.map(g=>g.map(norm).filter(Boolean)).filter(g=>g.length);
+  const pool=idx.filter(x=>x.b>=a&&x.b<z&&x.t&&must.every(w=>x.n.includes(w))&&!not.some(w=>x.n.includes(w))&&any.every(g=>g.some(w=>x.n.includes(w))));
+  const marks=[...must,...any.flat()];
+  const words=pq.plain.map(norm).filter(Boolean);
+  if(!words.length)return {hits:must.length||any.length?pool.map(x=>({...x,level:0})):[],words:marks};   // 기호로만 찾으면(+믿음, 목자|양) 조건에 맞는 절 전부
   const joined=words.join(""),stems=lang==="ko"?words.map(stem):words;
   const seen=new Set(),hits=[];
   const add=(x,level)=>{if(!seen.has(x)){seen.add(x);hits.push({...x,level})}};
@@ -1404,7 +1443,7 @@ function find(lang,q){
     }
     scored.sort((p,q)=>q[1]-p[1]||q[2]-p[2]).slice(0,200).forEach(([x])=>add(x,2));
   }
-  return {hits,words:[...new Set([...words,...stems])]};
+  return {hits,words:[...new Set([...words,...stems,...marks])]};
 }
 function highlighted(text,words){
   const out=document.createDocumentFragment();
@@ -1426,11 +1465,26 @@ function openSearch(){
   input.onkeydown=e=>{if(e.key==="Enter"){clearTimeout(timer);query=input.value;run();input.blur()}};
   input.focus();run();
 }
+/* 검색창이 비어 있을 때 보여 주는 사용 설명서(2026-12-17). 예시를 누르면 바로 그 검색어로 찾아요 */
+function searchHelp(){
+  const ex=t=>{const b=el("button",{className:"sh-ex",type:"button",textContent:t,onclick:()=>{const i=$("#q");if(i)i.value=t;query=t;shown=40;run()}});return b};
+  const item=(title,desc,...exs)=>el("div",{className:"sh-item"},el("b",{textContent:title}),el("p",{textContent:desc}),exs.length?el("div",{className:"sh-exs"},...exs.map(ex)):"");
+  return el("div",{className:"search-help"},
+    el("h3",{textContent:"검색 사용법"}),
+    item("기본","단어를 띄어 쓰면 모든 단어가 들어간 구절을 찾아요. 띄어쓰기가 틀리거나 글자 하나가 달라도 비슷한 구절을 찾아 줘요.","사랑 하나님","목자"),
+    item("- 빼기","단어 앞에 -를 붙이면 그 단어가 들어간 구절은 빼요. 예를 들어 '영'으로 찾으면 '영광'이 든 구절도 함께 나오는데, 그럴 때 쓰면 좋아요.","하나님의 영 -영광"),
+    item("+ 꼭","단어 앞에 +를 붙이면 그 단어가 꼭, 정확히 들어간 구절만 보여 줘요.","사랑 +믿음"),
+    item('" " 그대로','따옴표로 묶으면 그 말이 띄어쓰기만 빼고 그대로 붙어 있는 구절만 찾아요.','"하나님의 나라"'),
+    item("/ 또는","단어 사이에 /를 넣으면 둘 중 하나라도 들어간 구절을 찾아요.","형제 / 자매","기쁨 / 즐거움 -슬픔"),
+    item("장·절 바로 가기","책 이름(줄임말도 돼요)과 장·절을 쓰면 그곳으로 바로 가요.","요 3:16","시 23","요일 4:8","Jn 3:16"),
+    item("영어로 찾기","영어로 쓰면 영어 성경(BSB)에서 찾아요. 한글과 영어를 섞으면 따로따로 찾아요.","grace","사랑 love"),
+    el("p",{className:"note",textContent:"위의 [전체·구약·신약·지금 책] 버튼으로 찾을 범위를 고를 수 있어요."}));
+}
 let runId=0;
 async function run(){
   const out=$("#results");if(!out)return;
   const q=query.trim(),mine=++runId;out.textContent="";
-  if(!q){out.append(el("p",{className:"note",textContent:"띄어쓰기가 틀리거나 글자 하나가 달라도 찾아요. 영어로 쓰면 영어 성경에서 찾아요."}));return}
+  if(!q){out.append(searchHelp());return}
   out.append(el("p",{className:"note",textContent:"찾는 중…"}));
   try{await bible("ko")}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
   if(mine!==runId)return;
@@ -1445,7 +1499,8 @@ async function run(){
   }
   // 한글과 영어를 섞어 쓰면("사랑 love") 두 언어를 따로 찾아요
   const ws=q.split(/\s+/),koQ=ws.filter(w=>/[가-힣ㄱ-ㅎ]/.test(w)).join(" "),enQ=ws.filter(w=>/[a-z]/i.test(w)&&!/[가-힣]/.test(w)).join(" ");
-  const groups=koQ&&enQ?[["ko",koQ],["en",enQ]]:[[/[a-z]/i.test(q)?"en":"ko",q]];
+  const ops=SEARCH_OPS.test(q);   // 기호를 쓰면 언어를 나누지 않고, 한글이 있으면 한글 성경에서
+  const groups=!ops&&koQ&&enQ?[["ko",koQ],["en",enQ]]:[[/[가-힣ㄱ-ㅎ]/.test(q)?"ko":/[a-z]/i.test(q)?"en":"ko",q]];
   try{await Promise.all(groups.map(([l])=>bible(l)))}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
   await new Promise(r=>setTimeout(r,20));
   if(mine!==runId)return;
@@ -1454,6 +1509,9 @@ async function run(){
     const {hits,words}=find(lang,gq);
     const loose=hits.length&&hits[0].level>=2,head=groups.length>1?(lang==="ko"?`한글 성경 "${gq}" · `:`영어 성경 "${gq}" · `):"";
     out.append(el("p",{className:"note",textContent:head+(!hits.length?"찾은 구절이 없어요. 더 짧은 단어로 찾아보세요.":(loose?"꼭 맞는 구절이 없어 비슷한 구절을 보여드려요. ":"")+`${hits.length.toLocaleString()}개 · 누르면 본문으로 가요.`)}));
+    if(ops){const p=parseQuery(gq),parts=[];   // 어떤 조건으로 찾았는지 한 줄로
+      if(p.must.length)parts.push("꼭: "+p.must.join(", "));if(p.any.length)parts.push("또는: "+p.any.map(g=>g.join(" / ")).join(", "));if(p.not.length)parts.push("뺌: "+p.not.join(", "));
+      if(parts.length)out.append(el("p",{className:"note search-cond",textContent:parts.join(" · ")}))}
     const box=el("div");out.append(box);
     const more=el("button",{textContent:"더 보기",style:"width:100%;margin-top:12px"});
     let n=0;
@@ -2350,7 +2408,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121463;
+const APP_VERSION=2026121464;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
