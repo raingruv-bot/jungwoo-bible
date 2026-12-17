@@ -43,7 +43,7 @@
 <title>정우의 성경</title>
 <meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=EB+Garamond:wght@400&family=Almendra&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=EB+Garamond:wght@400;600&family=Almendra&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <style>
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
@@ -380,11 +380,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 #cards .card-actions>#card-capture{padding:6px;transform:translate(-10px,10px)}
 .card-action svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cards #card-capture svg{width:26.4px;height:26.4px}
-.card-menu{display:grid;grid-template-columns:repeat(2,auto);justify-content:end;align-items:center;gap:6px;width:100%;padding-right:10px;transform:translateY(12px)}   /* 오른쪽 버튼 아래, 오른쪽 끝 = 카메라 오른쪽 끝 */
-.card-menu>button{width:100%}
-.card-menu .csize-controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.card-menu>button{min-height:38px;padding:4px 12px;white-space:nowrap}
-.card-menu .card-size{min-height:38px}
+#cards .card-gear svg{width:24px;height:24px;fill:currentColor;stroke:none}   /* 설정 톱니(보기 설정 톱니와 같은 모양) */
 /* 카드 제목(2026-12-17): 비둘기 리본(card-ribbon.webp) 가운데 띠 위에 함렛 굵은 글씨, 영어는 리본 아래.
    --rw = 리본 폭. 글자 크기·리본 자리는 모두 리본 폭에 비례해요. 리본 그림: 높이 = 폭×.3029,
    띠 가운데 = 그림 가로 49.5%·세로 48.92% 지점, 띠 폭 = 그림 폭의 68% (저장 이미지도 같은 값을 써요)
@@ -392,12 +388,14 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .cref{--rw:min(400px,97vw);font-family:"Hahmlet","Noto Serif KR",serif;font-weight:700;color:#3b2a12;position:relative;z-index:3;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:17px 16px 4px;text-align:center;font-size:calc(var(--rw)*.0625);line-height:1.3;letter-spacing:.02em;border:0;border-radius:12px;background:transparent;box-shadow:none}
 .cref::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(17px + .65em + var(--rw)*.3029*.0108);width:var(--rw);height:calc(var(--rw)*.3029);transform:translate(calc(-50% + var(--rw)*.005),-50%);background:url(card-ribbon.webp?v=2) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(60,40,10,.25));pointer-events:none}
 .cref{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cref.en{font-family:"EB Garamond",Georgia,serif;font-weight:600;letter-spacing:.03em}   /* Eng 모드: 리본 안 영어 */
+.cref.en small{font-family:"Hahmlet",serif;letter-spacing:.04em}   /* 아래 작게 한글 */
 .cref small{display:block;margin-top:calc(var(--rw)*.04 - 5px);font:400 calc(var(--rw)*.04)/1.5 "EB Garamond",Georgia,serif;letter-spacing:.1em;color:#6e5020;text-shadow:0 0 5px #fff,0 0 12px #fff}
 .cbot{flex:0 0 auto;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px));font-variant-numeric:tabular-nums}
 .cbot-controls,.csize-controls,.cverse-controls{display:flex;align-items:center;justify-content:center}
 .cbot-controls{gap:12px}
 .csize-controls{gap:6px}
-.cverse-count{min-width:76px;padding:7px 14px;text-align:center;white-space:nowrap;border:1px solid #c9b27c;border-radius:12px;background:#fffaf099;color:#4a3a1c;font-size:16px;font-weight:700;box-shadow:0 2px 6px #4a3a1c1c}
+.cverse-count{padding:2px 8px;white-space:nowrap;color:#4a3a1c;font:700 16px/1.2 var(--ui);font-variant-numeric:tabular-nums;text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 18px #fff}   /* 절 번호: 숫자만, 배경 없이 흰 그림자 */
 .menu-collapsed .cbot{display:none}
 .cbody{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;align-items:flex-start;padding:0 30px;text-align:center;font-family:var(--card);word-break:keep-all}
 .cin{position:relative;flex:none;margin:0 auto;max-width:560px;width:100%;padding-bottom:16px;animation:arise .65s ease-out}
@@ -440,7 +438,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .card-gesture-hint div{gap:6px}
 .card-gesture-hint svg{width:30px;height:30px}
 .card-gesture-hint small{font-size:14px}
-#cards:not(.menu-collapsed) .card-gesture-hint{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+#cards:not(.menu-collapsed) .card-gesture-hint{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 /* (2026-12-17) 긴 절을 크게 볼 때 글자가 아래 표시에 걸려 보이지 않게, 본문 칸 아래 24px을 서서히 흐리게 */
 .cbody{-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
 .cin{padding-bottom:28px}
@@ -470,6 +468,17 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .wheel-band{position:absolute;left:0;right:0;top:88px;height:44px;border-top:1.5px solid #b89a5c;border-bottom:1.5px solid #b89a5c;background:#fff6d655;pointer-events:none;border-radius:6px}
 .wheel-unit{position:absolute;right:4px;top:88px;height:44px;display:flex;align-items:center;font:700 14px/1 var(--ui);color:#8d713a;pointer-events:none}
 .wheel-actions{display:flex;gap:8px;margin-top:12px}
+/* 설정 팝업 아래칸: 이름은 왼쪽, 버튼은 꼭 맞는 크기로 오른쪽에 */
+.wheel-opts{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin-top:10px;padding-top:12px;border-top:1px solid #e3d3a8}
+.wheel-opts .lab{font:700 13px/1 var(--ui);color:#8d713a;white-space:nowrap}
+.wseg{display:flex;border:1px solid #c9b27c;border-radius:10px;overflow:hidden;background:#fffaf0cc}
+#wheel .wseg button{min-height:34px;height:auto;padding:4px 14px;border:0;border-radius:0;background:transparent;color:#4a3a1c;font:600 14px/1 var(--ui);box-shadow:none}
+#wheel .wseg button+button{border-left:1px solid #c9b27c}
+#wheel .wseg button.on{background:#8d713a;color:#fffaf0}
+.wsize{display:flex;align-items:center;gap:6px}
+#wheel .wsize button{min-height:34px;height:auto;padding:4px 12px;border:1px solid #c9b27c;border-radius:10px;background:#fffaf0cc;color:#4a3a1c;font:600 14px/1 var(--ui)}
+#wheel .wsize button:disabled{opacity:.4}
+.wsize b{min-width:44px;text-align:center;font:700 14px/1 var(--ui);color:#33291a;font-variant-numeric:tabular-nums}
 .wheel-actions button{flex:1;background:#fffaf0cc;border-color:#c9b27c;color:#4a3a1c}
 .wheel-actions button.on{background:#8d713a;border-color:#8d713a;color:#fffaf0}
 
@@ -1788,7 +1797,7 @@ function openCards(){
   cardV=sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
   cardMenuOpen=false;cardMode="ko";stopDragSelection();
   $("#hint").classList.remove("show");
-  const box=$("#cards");box.classList.add("menu-collapsed");box.hidden=false;document.documentElement.style.overflow="hidden";
+  const box=$("#cards");box.hidden=false;document.documentElement.style.overflow="hidden";
   box.innerHTML=CORNERS;
   const refNode=el("div",{className:"cref",role:"button",tabIndex:0,title:"책·장 고르기",onclick:openWheel,onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openWheel()}}});
   refNode.setAttribute("aria-label","책과 장 고르기");
@@ -1814,6 +1823,12 @@ function closeCards(fromHistory=false){
   closeWheel();const v=cardV;cardV=null;cardDrawVersion++;clearTimeout(cardHintTimer);cardHintTimer=0;$("#cards").hidden=true;document.documentElement.style.overflow="";
   sel.clear();render(v);
 }
+// 카드 글자 크기 ±10%(70~150%). 긴 절을 내려 읽던 자리는 그대로
+function cardResize(delta){
+  const body=$("#cards .cbody"),scroll=body?.scrollTop||0;
+  cardFontScale=Math.max(.7,Math.min(1.5,Math.round((cardFontScale+delta)*10)/10));st.cs=cardFontScale;
+  return drawCard().then(()=>{if(body)body.scrollTop=scroll});
+}
 async function drawCard(dir){
   const drawVersion=++cardDrawVersion;
   stash("pos",st);
@@ -1822,32 +1837,22 @@ async function drawCard(dir){
   const {b,c}=st,v=cardV,box=$("#cards"),top=box.querySelector(".ctop"),reference=box.querySelector(".cref"),body=box.querySelector(".cbody"),bot=box.querySelector(".cbot");
   if(CARD_BACKGROUNDS[b])box.style.setProperty("--card-background",`url("${CARD_BACKGROUNDS[b]}")`);
   else box.style.removeProperty("--card-background");
-  box.classList.toggle("menu-collapsed",!cardMenuOpen);
+  box.classList.remove("menu-collapsed");   // 메뉴 줄은 설정 팝업으로 옮겼어요. 아래 절 번호는 늘 보여요(2026-12-17)
   top.textContent="";body.textContent="";bot.textContent="";
-  reference.replaceChildren(refKo(b,c,v),el("small",{textContent:`${EN[b]} ${c+1}:${v+1}`}));
+  // 리본 안: 한글 모드는 한글 제목(아래 작게 영어), Eng 모드는 영어 제목(아래 작게 한글)
+  const enTitle=`${EN[b]} ${c+1}:${v+1}`,koTitle=refKo(b,c,v);
+  reference.classList.toggle("en",cardMode==="en");
+  reference.replaceChildren(cardMode==="en"?enTitle:koTitle,el("small",{textContent:cardMode==="en"?koTitle:enTitle}));
   const backButton=el("button",{id:"card-back",className:"card-action",title:"읽기 화면으로 돌아가기",onclick:closeCards},cardIcon("back"));
   backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
-  const adjustSize=delta=>{
-    const scroll=body.scrollTop;
-    cardFontScale=Math.max(.7,Math.min(1.5,Math.round((cardFontScale+delta)*10)/10));st.cs=cardFontScale;
-    drawCard().then(()=>{body.scrollTop=scroll});
-  };
-  const smaller=el("button",{className:"card-size",title:"글자 작게",disabled:cardFontScale<=.7,onclick:()=>adjustSize(-.1)},el("span",{className:"g-small",textContent:"가"}),"−");
-  const larger=el("button",{className:"card-size",title:"글자 크게",disabled:cardFontScale>=1.5,onclick:()=>adjustSize(.1)},"+",el("span",{className:"g-large",textContent:"가"}));
-  smaller.setAttribute("aria-label","글자 작게");larger.setAttribute("aria-label","글자 크게");
-  const sizeControls=el("div",{className:"csize-controls"},smaller,larger);
-  const menuButton=el("button",{className:"card-action",title:cardMenuOpen?"메뉴 접기":"메뉴 펼치기",onclick:()=>{cardMenuOpen=!cardMenuOpen;drawCard()}},cardIcon(cardMenuOpen?"up":"down"));
-  menuButton.setAttribute("aria-label",cardMenuOpen?"메뉴 접기":"메뉴 펼치기");
-  menuButton.setAttribute("aria-expanded",String(cardMenuOpen));
+  // 설정(톱니): 리본 제목을 눌렀을 때와 같은 팝업(책·장 + 성경 한글/Eng + 글자 크기)
+  const gear=$("#aa .gear-icon").cloneNode(true);
+  const menuButton=el("button",{className:"card-action card-gear",title:cardMode==="en"?"Settings":"설정",onclick:openWheel},gear);
+  menuButton.setAttribute("aria-label",cardMode==="en"?"Settings":"설정");
   const captureButton=el("button",{id:"card-capture",className:"card-action",title:"말씀 카드 캡처",onclick:captureCard},cardIcon("camera"));
   captureButton.setAttribute("aria-label","말씀 카드 캡처");
   const actions=el("div",{className:"card-actions"},backButton,menuButton,captureButton);
   top.append(actions);
-  if(cardMenuOpen){
-    const korean=el("button",{className:cardMode==="ko"?"on":"",textContent:"한글",onclick:()=>{cardMode="ko";drawCard()}});
-    const english=el("button",{className:cardMode==="en"?"on":"",textContent:"Eng",onclick:()=>{const was=cardMode;cardMode="en";drawCard();if(was!=="en")showCardHint()}});
-    top.append(el("div",{className:"card-menu"},korean,english,sizeControls));
-  }
   const inner=el("div",{className:"cin"});
   // 처음 크기: 한글 30px(약 22pt, 읽기 화면 크기와 무관), 영어는 3px 작게 × 영문 글꼴 겉보기 보정. 글꼴은 읽기 화면 설정을 따라요(굵기는 카드답게 늘 굵게)
   const baseSize=cardMode==="ko"?CARD_BASE_PX:Math.round((CARD_BASE_PX-3)*((EFONTS.find(f=>f[0]===st.ef)||EFONTS[0])[3])*10)/10;
@@ -1856,8 +1861,7 @@ async function drawCard(dir){
   inner.append(verseNode);
   if(dir){const [fx,fy]={n:["0px","46px"],p:["0px","-46px"],cn:["70px","0px"],cp:["-70px","0px"]}[dir];inner.style.setProperty("--fx",fx);inner.style.setProperty("--fy",fy)}
   body.append(inner);body.scrollTop=0;requestAnimationFrame(layoutCard);document.fonts?.ready.then(layoutCard);
-  const count=`${v+1}/${cardVerseCount(b,c)}`;   // 시편은 '편', Eng 모드는 영어(Psalms 23 · 1/6)
-  const verseCountLabel=el("span",{className:"cverse-count",textContent:cardMode==="en"?`${EN[b]} ${c+1} · ${count}`:`${KO[b]} ${c+1}${unit(b)} ${count}`});
+  const verseCountLabel=el("span",{className:"cverse-count",textContent:`${v+1}/${cardVerseCount(b,c)}`});   // 숫자만(책·장은 위 리본에 있어요)
   bot.append(el("div",{className:"cbot-controls"},verseCountLabel));
 }
 async function stepCard(d){
@@ -1904,6 +1908,23 @@ function wheelColumn(label,onSettle){
   };
   return {list,index,fill};
 }
+/* 설정 팝업 아래칸(2026-12-17): 성경 한글/Eng, 글자 크기. 누르면 바로 뒤 카드에 반영(책·장은 [이동]을 눌러야) */
+function wheelOptions(en){
+  const seg=el("div",{className:"wseg"}),pct=el("b"),minus=el("button",{type:"button",textContent:"가−"}),plus=el("button",{type:"button",textContent:"+가"});
+  const modes=[["ko","한글"],["en","Eng"]].map(([m,t])=>el("button",{type:"button",textContent:t,onclick:()=>{
+    if(cardMode===m)return;cardMode=m;sync();drawCard();if(m==="en")showCardHint()}}));
+  seg.append(...modes);
+  minus.onclick=()=>cardResize(-.1).then(sync);plus.onclick=()=>cardResize(.1).then(sync);
+  minus.setAttribute("aria-label",en?"Smaller text":"글자 작게");plus.setAttribute("aria-label",en?"Larger text":"글자 크게");
+  function sync(){
+    modes.forEach((x,i)=>x.classList.toggle("on",cardMode===["ko","en"][i]));
+    pct.textContent=Math.round(cardFontScale*100)+"%";minus.disabled=cardFontScale<=.7;plus.disabled=cardFontScale>=1.5;
+  }
+  sync();
+  return el("div",{className:"wheel-opts"},
+    el("span",{className:"lab",textContent:en?"Bible":"성경"}),seg,
+    el("span",{className:"lab",textContent:en?"Text size":"글자 크기"}),el("div",{className:"wsize"},minus,pct,plus));
+}
 function openWheel(){
   if(cardV===null||wheelNode||!data.ko)return;
   let shownBook=st.b;
@@ -1937,10 +1958,11 @@ function openWheel(){
   };
   const bookCol=el("div",{className:"wheel-col books"},books.list),chapCol=el("div",{className:"wheel-col chaps"},chapters.list,unitNode);
   const panel=el("div",{className:"wheel-panel"+(en?" en":"")},
-    el("div",{className:"wheel-title",textContent:en?"Book · Chapter":"책 · 장 고르기"}),testaBtn,
+    el("div",{className:"wheel-title",textContent:en?"Settings":"설정"}),testaBtn,
     el("div",{className:"wheel-cols"},bookCol,chapCol,el("div",{className:"wheel-band"})),
-    el("div",{className:"wheel-actions"},el("button",{textContent:en?"Cancel":"취소",onclick:closeWheel}),el("button",{className:"on",textContent:en?"Go":"이동",onclick:choose})));
-  panel.setAttribute("role","dialog");panel.setAttribute("aria-label",en?"Choose book and chapter":"책과 장 고르기");   // 속성으로 넣어야 실제 이름표가 붙어요
+    wheelOptions(en),
+    el("div",{className:"wheel-actions"},el("button",{textContent:en?"Close":"닫기",onclick:closeWheel}),el("button",{className:"on",textContent:en?"Go":"이동",onclick:choose})));
+  panel.setAttribute("role","dialog");panel.setAttribute("aria-label",en?"Card settings":"카드 설정");   // 속성으로 넣어야 실제 이름표가 붙어요
   wheelNode=el("div",{id:"wheel",onclick:e=>{if(e.target===wheelNode)closeWheel()}},panel);
   document.body.append(wheelNode);
   setTesta(testa);
@@ -2207,7 +2229,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121457;
+const APP_VERSION=2026121458;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
