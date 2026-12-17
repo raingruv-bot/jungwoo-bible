@@ -373,24 +373,26 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .card-size .g-small{font-size:.8em}.card-size .g-large{font-size:1.25em}
 .ctop,.cbot{position:relative;z-index:1;display:flex;justify-content:center;align-items:center}
 .ctop{flex:0 0 auto;flex-direction:column;gap:8px;padding:8px 12px 0}
-.card-actions{width:100%;display:flex;align-items:center;justify-content:space-between}
+.card-actions{width:100%;display:flex;align-items:center;justify-content:flex-start}   /* [뒤로] ………… [메뉴][카메라]: 가운데 그림(무지개·왕관)을 가리지 않게(2026-12-17) */
 #cards .card-action{width:42px;height:42px;min-height:42px;padding:8px;border-radius:50%;background:#fffaf073}
 #cards .card-actions>button:first-child{transform:translate(10px,10px)}
-#cards .card-actions>button:nth-child(2){transform:translateY(10px)}
+#cards .card-actions>button:nth-child(2){margin-left:auto;transform:translate(-20px,10px)}
 #cards .card-actions>#card-capture{padding:6px;transform:translate(-10px,10px)}
 .card-action svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cards #card-capture svg{width:26.4px;height:26.4px}
-.card-menu{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;flex-wrap:wrap;transform:translateY(5px)}
+.card-menu{display:grid;grid-template-columns:repeat(2,auto);justify-content:end;align-items:center;gap:6px;width:100%;padding-right:10px;transform:translateY(12px)}   /* 오른쪽 버튼 아래, 오른쪽 끝 = 카메라 오른쪽 끝 */
+.card-menu>button{width:100%}
+.card-menu .csize-controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .card-menu>button{min-height:38px;padding:4px 12px;white-space:nowrap}
 .card-menu .card-size{min-height:38px}
 /* 카드 제목(2026-12-17): 비둘기 리본(card-ribbon.webp) 가운데 띠 위에 함렛 굵은 글씨, 영어는 리본 아래.
    --rw = 리본 폭. 글자 크기·리본 자리는 모두 리본 폭에 비례해요. 리본 그림: 높이 = 폭×.3029,
    띠 가운데 = 그림 가로 49.5%·세로 48.92% 지점, 띠 폭 = 그림 폭의 68% (저장 이미지도 같은 값을 써요)
    글자 기본 크기 = 리본 폭×6.25%(400px일 때 25px). 긴 제목은 fitCardTitle()이 띠 안에 들어가게 줄여요 */
-.cref{--rw:min(400px,97vw);font-family:"Hahmlet","Noto Serif KR",serif;font-weight:700;color:#3b2a12;position:relative;z-index:3;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:12px 16px 4px;text-align:center;font-size:calc(var(--rw)*.0625);line-height:1.3;letter-spacing:.02em;border:0;border-radius:12px;background:transparent;box-shadow:none}
-.cref::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(12px + .65em + var(--rw)*.3029*.0108);width:var(--rw);height:calc(var(--rw)*.3029);transform:translate(calc(-50% + var(--rw)*.005),-50%);background:url(card-ribbon.webp?v=2) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(60,40,10,.25));pointer-events:none}
+.cref{--rw:min(400px,97vw);font-family:"Hahmlet","Noto Serif KR",serif;font-weight:700;color:#3b2a12;position:relative;z-index:3;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:17px 16px 4px;text-align:center;font-size:calc(var(--rw)*.0625);line-height:1.3;letter-spacing:.02em;border:0;border-radius:12px;background:transparent;box-shadow:none}
+.cref::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(17px + .65em + var(--rw)*.3029*.0108);width:var(--rw);height:calc(var(--rw)*.3029);transform:translate(calc(-50% + var(--rw)*.005),-50%);background:url(card-ribbon.webp?v=2) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(60,40,10,.25));pointer-events:none}
 .cref{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cref small{display:block;margin-top:calc(var(--rw)*.04);font:400 calc(var(--rw)*.04)/1.5 "EB Garamond",Georgia,serif;letter-spacing:.1em;color:#6e5020;text-shadow:0 0 5px #fff,0 0 12px #fff}
+.cref small{display:block;margin-top:calc(var(--rw)*.04 - 5px);font:400 calc(var(--rw)*.04)/1.5 "EB Garamond",Georgia,serif;letter-spacing:.1em;color:#6e5020;text-shadow:0 0 5px #fff,0 0 12px #fff}
 .cbot{flex:0 0 auto;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px));font-variant-numeric:tabular-nums}
 .cbot-controls,.csize-controls,.cverse-controls{display:flex;align-items:center;justify-content:center}
 .cbot-controls{gap:12px}
@@ -2205,7 +2207,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121456;
+const APP_VERSION=2026121457;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
