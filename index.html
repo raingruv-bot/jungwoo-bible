@@ -248,6 +248,7 @@ button.star-tab.on .tw{fill:#ffd24d}
 @keyframes tw-float{0%,100%{transform:translateY(0) scale(1);opacity:.85}50%{transform:translateY(-2.5px) scale(1.12);opacity:1}}
 @media (prefers-reduced-motion:reduce){.star-tab .tw{animation:none}}
 #search{animation:drop .22s ease-out}
+#search{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px) + var(--kb,0px))}   /* 키보드가 덮은 높이만큼 아래 빈자리(2026-12-17): 마지막 결과까지 키보드 위로 스크롤돼요 */
 /* 검색 사용법(빈 화면, 2026-12-17) */
 .search-help{margin-top:14px;padding:14px 14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .search-help h3{margin:0 0 10px;font-size:16px}
@@ -313,7 +314,9 @@ button.opt.auto-skin.on{background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50
 .fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{line-height:1.64}.fpk-pv .e{line-height:1.5;opacity:.75;margin-top:2px}
 .fpk-pv small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}#pop-backdrop{position:fixed;inset:0;z-index:25;background:#0005}
 #pop{position:fixed;inset:0;z-index:27;background:transparent;display:flex;align-items:flex-end}
-#pop>.wrap{position:relative;z-index:1;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#pop>.wrap{position:relative;z-index:1;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--kb,0px))}   /* 키보드가 뜨면 메모 창이 그 위로(2026-12-17) */
+#pop .box:not(.fixed){max-height:min(80vh,calc(var(--vvh,100vh) - 32px))}
+#pop .box>.memo-save-row{position:sticky;bottom:-14px;z-index:1;margin:0 -14px -14px;padding:10px 14px 14px;background:var(--panel);border-radius:0 0 16px 16px}   /* 메모가 길어 창 안을 스크롤해도 [취소][저장]은 늘 아래에 보여요 */   /* 키보드 위 보이는 높이 안에 들어가게(넘치면 창 안에서 스크롤) */
 #pop .memo-focus-copy{position:fixed;z-index:0;pointer-events:none;margin:0}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto}
 .pal{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.pal button{padding:0;min-height:48px;font-weight:700}
@@ -1273,7 +1276,7 @@ function openMemo(b,c,v){
     change(b,c,v,{memo:clean(draft)}).then(ok=>{if(ok)toast("메모를 저장했어요")});refresh();paintBar();
   };
   draw();
-  popup(el("b",{className:"icon-heading"},titleIcon("memo"),el("span",{textContent:"메모 | "}),el("span",{textContent:refKo(b,c,v),style:"font-family:var(--ko)"})),holder,el("div",{className:"row"},
+  popup(el("b",{className:"icon-heading"},titleIcon("memo"),el("span",{textContent:"메모 | "}),el("span",{textContent:refKo(b,c,v),style:"font-family:var(--ko)"})),holder,el("div",{className:"row memo-save-row"},
     el("button",{textContent:"취소",style:"flex:1",onclick:closePop}),
     el("button",{textContent:"저장",className:"on",style:"flex:2",onclick:save})));
   fitters.forEach(fit=>fit());
@@ -1479,6 +1482,13 @@ function searchHelp(){
     item("장·절 바로 가기","책 이름(줄임말도 돼요)과 장·절을 쓰면 그곳으로 바로 가요.","요 3:16","시 23","요일 4:8","Jn 3:16"),
     item("영어로 찾기","영어로 쓰면 영어 성경(BSB)에서 찾아요. 한글과 영어를 섞으면 따로따로 찾아요.","grace","사랑 love"),
     el("p",{className:"note",textContent:"위의 [전체·구약·신약·지금 책] 버튼으로 찾을 범위를 고를 수 있어요."}));
+}
+// 폰 키보드 높이(화면 아래를 덮은 만큼)를 --kb로(2026-12-17). 키보드가 화면을 줄이지 않고 위에 덮는 폰에서 필요해요
+if(window.visualViewport){
+  // --kb = 키보드가 덮은 높이, --vvh = 키보드 위로 보이는 높이. 검색 결과 아래 여백, 메모 창 위치·높이에 써요
+  const kb=()=>{const v=visualViewport,r=document.documentElement.style,h=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop));
+    r.setProperty("--kb",h+"px");r.setProperty("--vvh",Math.round(v.height)+"px");requestAnimationFrame(positionMemoFocus)};
+  visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);
 }
 let runId=0;
 async function run(){
@@ -2408,7 +2418,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121464;
+const APP_VERSION=2026121465;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
