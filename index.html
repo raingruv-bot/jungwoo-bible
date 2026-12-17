@@ -396,15 +396,11 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .cbody{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;align-items:flex-start;padding:0 30px;text-align:center;font-family:var(--card);word-break:keep-all}
 .cin{position:relative;flex:none;margin:0 auto;max-width:560px;width:100%;padding-bottom:16px;animation:arise .65s ease-out}
 @keyframes arise{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,10px)) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
-.cko{font-family:var(--rko,var(--card));font-weight:700;line-height:1.95;margin-top:0;text-shadow:0 0 14px #fff,0 0 28px #fff6d6}
-.cen{font-family:var(--ren,var(--en));line-height:calc(1.7 / var(--efs,1));text-shadow:0 0 12px #fff}
+/* 글자 뒤 흰 그림자(2026-12-17): 따로 깔던 타원 빛을 없애고, 글자 그림자를 여러 겹으로 넓혀 이것만으로 읽히게 해요.
+   저장 이미지도 같은 겹(CARD_SHADOWS)으로 그려요 */
+.cko{font-family:var(--rko,var(--card));font-weight:700;line-height:1.95;margin-top:0;text-shadow:0 0 4px #fff,0 0 12px #fff,0 0 24px #fff,0 0 42px #fff6d6}
+.cen{font-family:var(--ren,var(--en));line-height:calc(1.7 / var(--efs,1));text-shadow:0 0 4px #fff,0 0 12px #fff,0 0 24px #fff,0 0 42px #fff6d6}
 .cko,.cen{position:relative;isolation:isolate;animation:verseFloat 3s ease-in-out infinite}
-/* 글자 뒤 흰 빛(2026-12-17): 예전 '둥근 네모 + 16px 번짐'은 위아래 가장자리가 가로 띠처럼 층져 보였어요.
-   이제 말씀 크기에 맞춘 큰 타원을 화면 전체 층(#cards::after)에 깔고, 가운데서 바깥으로 아주 천천히 옅어지게 해요.
-   색 단계를 잘게 나눠야 띠(층)가 생기지 않아요. 저장 이미지(CARD_GLOW_STOPS)도 같은 단계를 써요 */
-#cards::after{content:"";position:absolute;z-index:0;pointer-events:none;left:var(--gx,50%);top:var(--gy,46%);width:var(--gw,0px);height:var(--gh,0px);transform:translate(-50%,-50%);
- background:radial-gradient(closest-side,rgba(255,252,242,.6) 0%,rgba(255,252,242,.6) 40%,rgba(255,252,242,.57) 50%,rgba(255,252,242,.5) 60%,rgba(255,252,242,.4) 70%,rgba(255,252,242,.28) 78%,rgba(255,252,242,.17) 85%,rgba(255,252,242,.08) 91%,rgba(255,252,242,.025) 96%,rgba(255,252,242,0) 100%);
- transition:top .5s ease,width .5s ease,height .5s ease}
 @keyframes verseFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.01)}}
 .cko+.cen{border-top:1px solid #b89a5c66;margin-top:22px;padding-top:18px;color:#6a5a3d}
 .cen:first-of-type{margin-top:0}.cko+.cen:first-of-type{margin-top:22px}
@@ -1597,23 +1593,8 @@ function layoutCard(refit=true){
   const wanted=boxRect.height*CARD_CENTER-h/2-bodyRect.top+boxRect.top;           // 화면 세로 46% 지점에 말씀 가운데
   const pad=Math.max(top,Math.min(wanted,bodyRect.height-CARD_GAP_BOTTOM-h));
   inner.style.paddingTop=Math.max(0,pad)+"px";
-  placeCardGlow();
 }
-/* 글자 뒤 빛의 자리·크기: 말씀 상자 가운데에, 가로 2배·세로 1.8배+80px.
-   움직이는 효과(떠오르기·둥둥)와 상관없이 제자리 기준(offset)으로 재요 */
-const CARD_GLOW_STOPS=[[0,.6],[.4,.6],[.5,.57],[.6,.5],[.7,.4],[.78,.28],[.85,.17],[.91,.08],[.96,.025],[1,0]];
-function cardGlowGeom(){
-  const box=$("#cards"),body=box?.querySelector(".cbody"),inner=box?.querySelector(".cin"),node=inner?.firstElementChild;
-  if(!node)return null;
-  const w=node.offsetWidth,h=node.offsetHeight;
-  return {x:body.offsetLeft+inner.offsetLeft+node.offsetLeft+w/2-body.scrollLeft,
-          y:body.offsetTop+inner.offsetTop+node.offsetTop+h/2-body.scrollTop,w:w*2,h:h*1.8+80};
-}
-function placeCardGlow(){
-  const g=cardGlowGeom(),box=$("#cards");if(!g||!box)return;
-  box.style.setProperty("--gx",g.x+"px");box.style.setProperty("--gy",g.y+"px");
-  box.style.setProperty("--gw",g.w+"px");box.style.setProperty("--gh",g.h+"px");
-}
+const CARD_SHADOWS=[[4,"#fff"],[12,"#fff"],[24,"#fff"],[42,"#fff6d6"]];   // 카드 말씀 그림자 겹(화면 CSS .cko/.cen과 같게)
 function cardIcon(kind){
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
@@ -1712,16 +1693,6 @@ async function cardImageFile(){
   let fontSize=parseFloat(verseStyle.fontSize)||24,lineHeight=parseFloat(verseStyle.lineHeight)||fontSize*1.7;
   const titleBottom=refRect.bottom-boxRect.top;
 
-  // 글자 뒤 흰 빛(화면과 같은 타원·단계). 제목·말씀보다 먼저 그려야 글씨를 덮지 않아요
-  {
-    const g=cardGlowGeom();
-    if(g){
-      ctx.save();ctx.shadowBlur=0;ctx.translate(g.x,g.y);ctx.scale(g.w/2,g.h/2);
-      const fog=ctx.createRadialGradient(0,0,0,0,0,1);
-      CARD_GLOW_STOPS.forEach(([at,a])=>fog.addColorStop(at,`rgba(255,252,242,${a})`));
-      ctx.fillStyle=fog;ctx.fillRect(-1,-1,2,2);ctx.restore();
-    }
-  }
   // 제목 뒤 은은한 빛
   const glowW=refRect.width+40,glowH=refRect.height+24;
   ctx.save();ctx.translate(refRect.left-boxRect.left+refRect.width/2,refRect.top-boxRect.top+refRect.height/2);ctx.scale(glowW/2,glowH/2);
@@ -1738,13 +1709,20 @@ async function cardImageFile(){
   ctx.shadowBlur=0;
 
   // 말씀: 화면에서 보이는 줄 나눔 그대로. 너무 길어 화면 밖으로 나가면 이미지 안에 들어가게 줄여요
-  ctx.fillStyle=color;ctx.shadowColor="#ffffffd9";ctx.shadowBlur=14;ctx.letterSpacing="0px";
+  ctx.fillStyle=color;ctx.letterSpacing="0px";
+  // 그림자만 겹겹이 그린 뒤 글자를 한 번 그려요(글자를 여러 번 겹쳐 그리면 굵어 보여서, 그림자는 화면 밖에 그린 글자에서 옮겨 와요)
+  const far=width*4;
+  const fillVerse=(t,x,y)=>{
+    ctx.save();ctx.shadowOffsetX=far*scale;
+    for(const [blur,col] of CARD_SHADOWS){ctx.shadowBlur=blur*scale;ctx.shadowColor=col;ctx.fillText(t,x-far,y)}
+    ctx.restore();ctx.fillText(t,x,y);
+  };
   const visTop=Math.max(bodyRect.top-boxRect.top,titleBottom+8),visBottom=bodyRect.bottom-boxRect.top;
   const first=verseLines[0],last=verseLines[verseLines.length-1];
   const fits=first&&first.y-first.h/2>=visTop-2&&last.y+last.h/2<=visBottom+2;
   if(fits){
     ctx.font=fontOf(verseStyle);
-    verseLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
+    verseLines.forEach(l=>fillVerse(l.text,l.x,l.y));
   }else{
     const maxWidth=Math.min(560,width-60),top=visTop+4,bottom=Math.min(visBottom,height-24);
     ctx.font=fontOf(verseStyle,fontSize);
@@ -1754,7 +1732,7 @@ async function cardImageFile(){
       ctx.font=fontOf(verseStyle,fontSize);lines=wrapCardText(ctx,text,maxWidth);total=lines.length*lineHeight;
     }
     let y=(top+bottom)/2-total/2+lineHeight/2;
-    for(const line of lines){ctx.fillText(line,width/2,y);y+=lineHeight}
+    for(const line of lines){fillVerse(line,width/2,y);y+=lineHeight}
   }
   ctx.shadowBlur=0;
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
@@ -2144,7 +2122,6 @@ $("#highlight").onclick=()=>{if(sel.size)openColors([...sel].sort((a,b)=>a-b)[0]
 $("#pop").onclick=e=>{if(!e.target.isConnected)return;if(!e.target.closest("#pop .box"))closePop()};
 readDrag($("#main"));readPinch($("#main"));
 cardGesture($("#cards"));
-$("#cards").addEventListener("scroll",placeCardGlow,{capture:true,passive:true});   // 긴 말씀을 밀어 올리면 빛도 따라가요
 cardPinchGesture($("#cards"));
 window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
@@ -2192,7 +2169,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121450;
+const APP_VERSION=2026121451;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
