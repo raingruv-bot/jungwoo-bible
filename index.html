@@ -192,6 +192,7 @@ textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{co
 .memo-actions button{min-height:28px;padding:2px 8px;border-radius:6px;font-size:12px;line-height:1}
 .memo-actions .memo-clear{width:30px;padding:0;font-size:17px;background:var(--panel);opacity:.72}
 .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.foot>*{flex:1}
+.foot{justify-content:flex-end}.foot>.next-ch{flex:0 1 50%}   /* 다음 장으로 버튼은 오른쪽 반 */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:6}
 nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1}
 nav.from-notes button[data-tab]{flex:1 1 0;min-width:0;padding-inline:6px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
@@ -224,6 +225,7 @@ nav.from-notes button[data-tab="read"]{border-color:var(--glow);animation:breath
 #highlight.has-color #highlight-color{display:grid}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(128px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:30;width:max-content;max-width:90%;text-align:center;pointer-events:none}   /* 알림 위에서 시작한 밀기·터치도 아래로 그대로 */
 .over{position:fixed;inset:0;background:var(--bg);z-index:15;overflow:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+#sheet>.wrap{min-height:100%}   /* 장이 적은 책도 숫자 아래 빈 곳에서 밀어 닫을 수 있게 화면 높이를 다 채워요(2026-12-17) */
 #sheet h2{font-size:15px;margin:18px 0 8px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid.num{grid-template-columns:repeat(5,minmax(0,1fr))}
 .grid button{padding-inline:2px;line-height:1.25;flex-direction:column;gap:3px;min-height:48px}
@@ -388,6 +390,9 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .cref{--rw:min(400px,97vw);font-family:"Hahmlet","Noto Serif KR",serif;font-weight:700;color:#3b2a12;position:relative;z-index:3;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:17px 16px 4px;text-align:center;font-size:calc(var(--rw)*.0625);line-height:1.3;letter-spacing:.02em;border:0;border-radius:12px;background:transparent;box-shadow:none}
 .cref::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(17px + .65em + var(--rw)*.2123*.2253);width:var(--rw);height:calc(var(--rw)*.2123);transform:translate(calc(-50% - var(--rw)*.0033),-50%);background:url(card-ribbon.webp?v=3) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(60,40,10,.25));pointer-events:none}
 .cref{cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* 리본 제목 금테(2026-12-17 제이쌤 확정): 1.1px 금색, 글자 바깥에만. 한글은 띠 가운데에서 약 1px 아래로(받침 때문에 원래 2.3px 아래) */
+.cref .ct{position:relative;-webkit-text-stroke:1.1px #c49a3a;paint-order:stroke fill}
+.cref:not(.en) .ct{top:-.067em}
 .cref.en{font-family:"EB Garamond",Georgia,serif;font-weight:800;letter-spacing:.03em}   /* Eng 모드: 리본 안 영어. 800 = 한글 리본 글씨와 같은 무게감(2026-12-17 제이쌤 확정, 글꼴 링크에 800 받아 옴) */
 .cref.en small{font-family:"Hahmlet",serif;letter-spacing:.04em}   /* 아래 작게 한글 */
 .cref small{display:block;margin-top:calc(var(--rw)*.04 - 5px);font:400 calc(var(--rw)*.04)/1.5 "EB Garamond",Georgia,serif;letter-spacing:.1em;color:#6e5020;text-shadow:0 0 5px #fff,0 0 12px #fff}
@@ -440,7 +445,8 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .card-gesture-hint small{font-size:14px;line-height:1.15;text-align:left}
 #cards:not(.menu-collapsed) .card-gesture-hint{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 /* (2026-12-17) 긴 절을 크게 볼 때 글자가 아래 표시에 걸려 보이지 않게, 본문 칸 아래 24px을 서서히 흐리게 */
-.cbody{-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
+.cbody{-webkit-mask-image:linear-gradient(transparent calc(var(--ft,0px) - 22px),#000 var(--ft,0px),#000 calc(100% - 24px),transparent);mask-image:linear-gradient(transparent calc(var(--ft,0px) - 22px),#000 var(--ft,0px),#000 calc(100% - 24px),transparent)}
+/* 위쪽(2026-12-17): --ft = 말씀이 시작하는 자리(제목 밑 + 22px). 긴 절을 위로 밀면 제목 밑에서 흐려져 사라져요 */
 .cin{padding-bottom:28px}
 @keyframes cardHintFade{0%,79%{opacity:1}100%{opacity:0}}
 @media (max-width:420px){.ctop{padding-inline:8px}.cbot-controls{gap:8px}.cref{padding-inline:12px}}
@@ -883,9 +889,9 @@ async function render(focusVerse){
     bindRow(row,v);paintRow(row,v);
     main.append(row);
   }
-  const esv=el("a",{className:"btn",href:`https://www.esv.org/${EN[b].replaceAll(" ","+")}+${c+1}/`,target:"_blank",rel:"noopener",textContent:"이 장을 ESV로 보기 ↗"});
-  const nx=el("button",{textContent:"다음 장 ›",disabled:$("#next").disabled,onclick:()=>step(1)});
-  main.append(el("div",{className:"foot"},esv,nx),el("p",{className:"note",textContent:"한글: 개역한글 · 영어: Berean Standard Bible(BSB) · ESV는 공식 사이트에서 열려요."}));
+  // 장 맨 아래(2026-12-17): ESV 링크는 빼고 오른쪽에 [다음 장으로 ›]만. 출처는 한글·영어 한 줄씩
+  const nx=el("button",{className:"next-ch",textContent:"다음 장으로 ›",disabled:$("#next").disabled,onclick:()=>step(1)});
+  main.append(el("div",{className:"foot"},nx),el("p",{className:"note"},"한글: 개역한글",el("br"),"영어: Berean Standard Bible(BSB)"));
   if(focusVerse!==undefined)main.querySelectorAll(".v")[focusVerse]?.scrollIntoView({block:"center"});
 }
 function fail(){
@@ -1461,7 +1467,15 @@ async function run(){
 }
 /* 장절 읽기: 책 이름(한글·영어, 줄임말 포함) + 장 [+ 절]. 맞는 장·절이 실제로 있을 때만 */
 const BOOK_KEYS=new Map();
+// 많이 쓰는 다른 줄임말(2026-12-17): 책 번호 = 0 창세기 … 65 요한계시록
+const BOOK_ALIASES={0:"Gn,Ge",1:"Ex",2:"Lv,Le",3:"Nu,Nm",4:"Dt",5:"Jos,Jsh",6:"Jdg,Jg",7:"Rt,Ru",8:"1Sa",9:"2Sa",10:"1Ki",11:"2Ki",12:"1Ch",13:"2Ch",
+  14:"Ezr",15:"Ne",16:"Es,Est",17:"Jb",18:"Psa,Psalm,Pss",19:"Pr,Prv",20:"Ec,Ecc",21:"Sng,SoS,Song of Songs",22:"Is",23:"Je",24:"La",25:"Eze,Ezk",
+  26:"Dn",27:"Ho",28:"Jl",29:"Am",30:"Ob",31:"Jon,Jnh",32:"Mi",33:"Na",34:"Hab",35:"Zep",36:"Hg",37:"Zec",38:"Ml",
+  39:"Mt,Mat",40:"Mk,Mr,Mrk",41:"Lk,Lu",42:"Jn,Jhn",43:"Ac",44:"Ro,Rm",45:"1Co",46:"2Co",47:"Ga",48:"Ep",49:"Php,Phl",50:"Cl",
+  51:"1Th",52:"2Th",53:"1Ti",54:"2Ti",55:"Tit",56:"Phm",58:"Jm",59:"1Pe,1Pt",60:"2Pe,2Pt",
+  61:"요일,요한1서,1Jn,1Jo",62:"요이,요한2서,2Jn,2Jo",63:"요삼,요한3서,3Jn,3Jo",64:"Jud,Jd",65:"Re,Rv"};
 [KO,KO_ABBR,EN,EN_ABBR].forEach(list=>list.forEach((n,b)=>{const k=n.replace(/\s/g,"").toLowerCase();if(!BOOK_KEYS.has(k))BOOK_KEYS.set(k,b)}));
+Object.entries(BOOK_ALIASES).forEach(([b,names])=>names.split(",").forEach(n=>{const k=n.replace(/\s/g,"").toLowerCase();if(!BOOK_KEYS.has(k))BOOK_KEYS.set(k,+b)}));
 function parseRef(q){
   const m=q.trim().match(/^(.+?)\s*(\d+)\s*(?:장|편)?\s*(?:[:.]\s*|\s+)?(?:(\d+)\s*절?)?$/);
   if(!m)return null;
@@ -1594,7 +1608,7 @@ if(!initialHistoryState[EXIT_HISTORY_KEY])history.pushState({...initialHistorySt
 const cardVerseCount=(b,c)=>Math.max(data.ko[b][c].length,data[cardMode]?.[b]?.[c]?.length||0);
 /* 긴 책 제목만 작게(2026-12-17): 제목 글자 폭이 리본 띠의 글자 자리(리본 폭×60%)를 넘으면 딱 들어갈 만큼 줄여요 */
 function fitCardTitle(){
-  const ref=$("#cards .cref"),text=ref&&[...ref.childNodes].find(n=>n.nodeType===3);
+  const ref=$("#cards .cref"),text=ref?.querySelector(".ct")?.firstChild;
   if(!text)return;
   ref.style.removeProperty("font-size");
   const range=document.createRange();range.selectNodeContents(text);
@@ -1623,7 +1637,8 @@ function layoutCard(refit=true){
   if(!body||!node||!ref)return;
   const boxRect=box.getBoundingClientRect(),bodyRect=body.getBoundingClientRect();
   const top=ref.getBoundingClientRect().bottom-bodyRect.top+CARD_GAP_TITLE;       // 말씀이 시작할 수 있는 가장 위
-  const room=bodyRect.height-top-CARD_GAP_BOTTOM;                                  // 쓸 수 있는 세로 길이
+  const room=bodyRect.height-top-CARD_GAP_BOTTOM;
+  body.style.setProperty("--ft",Math.max(0,top)+"px");   // 위쪽 흐림 자리                                  // 쓸 수 있는 세로 길이
   inner.style.paddingTop="0px";
   const base=Number(node.dataset.base)||CARD_BASE_PX;
   let auto=Number(node.dataset.auto);
@@ -1709,7 +1724,7 @@ async function cardImageFile(){
   const ref=box.querySelector(".cref"),small=ref?.querySelector("small"),body=box.querySelector(".cbody");
   const source=box.querySelector(mode==="ko"?".cko":".cen");
   if(!ref||!small||!body||!source)throw new Error("Card verse is not ready");
-  const titleNode=[...ref.childNodes].find(n=>n.nodeType===3),smallNode=small.firstChild,verseNode=source.firstChild;
+  const titleNode=ref.querySelector(".ct").firstChild,smallNode=small.firstChild,verseNode=source.firstChild;
   const boxRect=box.getBoundingClientRect();
   const lineBoxes=node=>{
     if(!node||node.nodeType!==3)return [];
@@ -1756,7 +1771,8 @@ async function cardImageFile(){
   }
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowBlur=0;   // 리본 위 제목은 그림자 없이
   ctx.fillStyle=refStyle.color;ctx.font=fontOf(refStyle);ctx.letterSpacing=refStyle.letterSpacing==="normal"?"0px":refStyle.letterSpacing;
-  titleLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
+  ctx.strokeStyle="#c49a3a";ctx.lineWidth=1.1*scale;ctx.lineJoin="round";   // 금테(화면 .ct와 같게: 테두리 먼저, 글자를 위에)
+  titleLines.forEach(l=>{ctx.strokeText(l.text,l.x,l.y);ctx.fillText(l.text,l.x,l.y)});
   ctx.shadowColor="#fff";ctx.shadowBlur=8*scale;ctx.fillStyle=smallStyle.color;ctx.font=fontOf(smallStyle);ctx.letterSpacing=smallStyle.letterSpacing==="normal"?"0px":smallStyle.letterSpacing;
   smallLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
   ctx.shadowBlur=0;
@@ -1865,7 +1881,7 @@ async function drawCard(dir){
   // 리본 안: 한글 모드는 한글 제목(아래 작게 영어), Eng 모드는 영어 제목(아래 작게 한글)
   const enTitle=`${EN[b]} ${c+1}:${v+1}`,koTitle=refKo(b,c,v);
   reference.classList.toggle("en",cardMode==="en");
-  reference.replaceChildren(cardMode==="en"?enTitle:koTitle,el("small",{textContent:cardMode==="en"?koTitle:enTitle}));
+  reference.replaceChildren(el("span",{className:"ct",textContent:cardMode==="en"?enTitle:koTitle}),el("small",{textContent:cardMode==="en"?koTitle:enTitle}));
   const backButton=el("button",{id:"card-back",className:"card-action",title:"읽기 화면으로 돌아가기",onclick:closeCards},cardIcon("back"));
   backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
   // 설정(톱니): 아래쪽 판(언어·글자 크기). 책·장은 리본 제목을 누르면(2026-12-17 나눔)
@@ -1892,12 +1908,43 @@ async function stepCard(d){
   const v=cardV+d;
   if(v>=0&&v<cardVerseCount(st.b,st.c)){cardV=v;navigator.vibrate?.(6);return drawCard(d>0?"n":"p")}
   const p=nextPlace(d);if(!p)return;
-  [st.b,st.c]=p;cardV=d>0?0:cardVerseCount(...p)-1;navigator.vibrate?.(8);drawCard(d>0?"n":"p");
+  cardCoverTurn(d,()=>{[st.b,st.c]=p;cardV=d>0?0:cardVerseCount(...p)-1;navigator.vibrate?.(8)});   // 절을 넘기다 장이 바뀌어도 겹쳐 덮기
 }
 function chapterCard(d){
   if(cardV===null)return;
   const p=nextPlace(d);if(!p)return toast(d>0?"마지막 장이에요":"첫 장이에요");
-  [st.b,st.c]=p;cardV=0;navigator.vibrate?.(8);drawCard(d>0?"cn":"cp");
+  cardCoverTurn(d,()=>{[st.b,st.c]=p;cardV=0;navigator.vibrate?.(8)});
+}
+/* 카드에서 장이 바뀔 때 '겹쳐 덮기'(2026-12-17 시험): 읽기 화면 coverTurn과 같은 방식.
+   지금 카드를 복사해 두고, 다음 장은 오른쪽에서 위로 덮고(지금 장은 왼쪽으로 살짝 밀리며 어두워짐),
+   이전 장은 지금 카드가 오른쪽으로 걷히며 아래 장이 밝아져요. 절만 바뀔 때는 예전처럼 글자만 움직여요 */
+let cardTurning=false;
+async function cardCoverTurn(d,move){
+  const box=$("#cards");
+  if(cardTurning||matchMedia("(prefers-reduced-motion:reduce)").matches){move();return drawCard(d>0?"cn":"cp")}
+  cardTurning=true;
+  const ghost=box.cloneNode(true);ghost.setAttribute("aria-hidden","true");ghost.style.pointerEvents="none";   // id도 같이 복사돼 #cards 모양 그대로(body 맨 뒤라 $("#cards")는 진짜를 가리켜요)
+  ghost.querySelector(".card-gesture-hint")?.remove();
+  ghost.querySelectorAll(".cin,.cko,.cen").forEach(n=>n.style.animation="none");   // 복사본 글자는 그 자리에 가만히
+  const body=box.querySelector(".cbody"),gbody=ghost.querySelector(".cbody");
+  ghost.style.zIndex=d>0?"13":"15";
+  document.body.append(ghost);if(body&&gbody)gbody.scrollTop=body.scrollTop;
+  document.documentElement.style.overflowX=document.body.style.overflowX="clip";
+  try{
+    move();await drawCard();
+    const shadow="-10px 0 24px rgba(0,0,0,.28)",ease="cubic-bezier(.2,.8,.2,1)",dur=420;
+    let a,b;
+    if(d>0){
+      a=box.animate([{transform:"translateX(100%)",boxShadow:shadow},{transform:"none",boxShadow:shadow}],{duration:dur,easing:ease});
+      b=ghost.animate([{},{transform:"translateX(-25%)",filter:"brightness(.6)"}],{duration:dur,easing:ease,fill:"forwards"});
+    }else{
+      b=ghost.animate([{boxShadow:shadow},{transform:"translateX(100%)",boxShadow:shadow}],{duration:dur,easing:ease,fill:"forwards"});
+      a=box.animate([{transform:"translateX(-25%)",filter:"brightness(.6)"},{transform:"none",filter:"none"}],{duration:dur,easing:ease});
+    }
+    await Promise.all([waitFor(a),waitFor(b)]);
+  }finally{
+    ghost.remove();document.documentElement.style.overflowX=document.body.style.overflowX="";cardTurning=false;
+  }
 }
 
 /* ───── 카드성경: 책·장을 원통처럼 돌려 고르기 ───── */
@@ -2175,7 +2222,13 @@ const navBack=k=>k==="notes"||k==="stars"||k==="search";
 function showBack(kind){backTo=kind;notesNav(navBack(kind)?kind:null);if(navBack(kind)){$("#back").hidden=true;return}
   const b=$("#back");b.textContent="‹ 검색 결과로 돌아가기";b.hidden=false}
 function hideBack(){notesNav(null);backTo=null;$("#back").hidden=true}
-function viewFromNotes(b,c,v){notesY=window.scrollY;showBack("notes");return go(b,c,v)}
+function viewFromNotes(b,c,v){
+  notesY=window.scrollY;showBack("notes");
+  // 한쪽 언어에만 있는 절(고후 13:14 등)은 지금 보기 모드에 없으면 한/Eng로 바꿔서 보여 줘요(2026-12-17)
+  const has=lang=>!!data[lang]?.[b]?.[c]?.[v];
+  if((st.mode==="ko"&&!has("ko"))||(st.mode==="en"&&!has("en")))st.mode="both";
+  return go(b,c,v);
+}
 
 /* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없을 때만 "앱을 종료할까요?"
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
@@ -2213,6 +2266,7 @@ $$("[data-mode]").forEach(x=>x.onclick=async()=>{
   if(!row)return;
   const r1=row.getBoundingClientRect(),want=headBottom()+Math.max(off,24-r1.height);   // 위로 잘려 있었으면 같은 px만큼(한글이 위라 같은 줄), 그래도 24px은 보이게
   window.scrollBy(0,r1.top-want);
+  if(sel.size)positionSelectionBar();   // 다시 그린 줄에 선택 막대를 새로 붙여요(옛 줄을 가리키면 글자를 가리고 안 따라와요)
 });
 $$("[data-tab]").forEach(x=>x.onclick=()=>{
   if(navBack(backTo)){   // 마이노트·별에서 들어온 상태: [성경 계속 읽기]는 지금 자리에서 그대로 읽기, [돌아가기]는 보던 자리로
@@ -2235,6 +2289,17 @@ $("#pop").onclick=e=>{if(!e.target.isConnected)return;if(!e.target.closest("#pop
 readDrag($("#main"));readPinch($("#main"));
 cardGesture($("#cards"));
 cardPinchGesture($("#cards"));
+// [확인]을 누르면 닫기(2026-12-17): 홈 화면 앱은 '한 단계 뒤'가 없어서 history.back()만으로는 안 닫혀요.
+// 먼저 창 닫기를 해 보고, 그래도 남아 있으면(브라우저에서 연 경우 등) 뒤로 가기, 그래도 남으면 안내.
+function exitApp(){
+  exitHistoryMarker=null;
+  try{window.close()}catch{}
+  setTimeout(()=>{
+    if(document.visibilityState!=="visible")return;
+    history.back();
+    setTimeout(()=>{if(document.visibilityState==="visible")toast("◁를 한 번 더 누르면 앱이 닫혀요")},400);
+  },250);
+}
 window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
   if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
@@ -2243,7 +2308,7 @@ window.addEventListener("popstate",event=>{
   const state=event.state&&typeof event.state==="object"?event.state:{};
   const keep=()=>history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
   if(closeTopLayer()){keep();return}   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  if(window.confirm("앱을 종료할까요?")){exitHistoryMarker=null;history.back();return}
+  if(window.confirm("앱을 종료할까요?")){exitApp();return}
   keep();
 });
 document.addEventListener("keydown",e=>{
@@ -2281,7 +2346,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121461;
+const APP_VERSION=2026121462;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
