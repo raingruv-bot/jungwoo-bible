@@ -5,7 +5,8 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./apple-touch-icon.png",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./card-ribbon.webp"   // 카드 제목 리본(작아서 미리 저장)
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 

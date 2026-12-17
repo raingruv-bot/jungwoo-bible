@@ -383,10 +383,13 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .card-menu{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;flex-wrap:wrap;transform:translateY(5px)}
 .card-menu>button{min-height:38px;padding:4px 12px;white-space:nowrap}
 .card-menu .card-size{min-height:38px}
-.cref{position:relative;z-index:3;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:7px 16px;text-align:center;font-size:clamp(24.2px,6.6vw,25.3px);line-height:1.3;letter-spacing:.04em;border:0;border-radius:12px;background:transparent;box-shadow:none}
-.cref::before{content:"";position:absolute;z-index:-1;inset:-12px -20px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.24) 0%,rgba(255,255,255,.16) 58%,rgba(255,255,255,.06) 82%,transparent 100%);filter:blur(8px);pointer-events:none}
+/* 카드 제목(2026-12-17): 비둘기 리본(card-ribbon.webp) 가운데 띠 위에 함렛 굵은 글씨, 영어는 리본 아래.
+   --rw = 리본 폭. 글자 크기·리본 자리는 모두 리본 폭에 비례해요. 리본 그림: 높이 = 폭×.3029,
+   띠 가운데 = 그림 가로 49.5%·세로 48.92% 지점, 띠 폭 = 그림 폭의 68% (저장 이미지도 같은 값을 써요) */
+.cref{--rw:min(400px,97vw);font-family:"Hahmlet","Noto Serif KR",serif;font-weight:700;color:#3b2a12;position:relative;z-index:3;isolation:isolate;flex:0 0 auto;width:fit-content;max-width:calc(100% - 32px);margin:10px auto 0;padding:12px 16px 4px;text-align:center;font-size:calc(var(--rw)*.0525);line-height:1.3;letter-spacing:.02em;border:0;border-radius:12px;background:transparent;box-shadow:none}
+.cref::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(12px + var(--rw)*.0525*.65 + var(--rw)*.3029*.0108);width:var(--rw);height:calc(var(--rw)*.3029);transform:translate(calc(-50% + var(--rw)*.005),-50%);background:url(card-ribbon.webp) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(60,40,10,.25));pointer-events:none}
 .cref{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cref small{display:block;font:400 15.95px/1.5 var(--en);letter-spacing:.05em;color:#8d713a}
+.cref small{display:block;margin-top:calc(var(--rw)*.04);font:400 calc(var(--rw)*.04)/1.5 "EB Garamond",Georgia,serif;letter-spacing:.1em;color:#6e5020;text-shadow:0 0 5px #fff,0 0 12px #fff}
 .cbot{flex:0 0 auto;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px));font-variant-numeric:tabular-nums}
 .cbot-controls,.csize-controls,.cverse-controls{display:flex;align-items:center;justify-content:center}
 .cbot-controls{gap:12px}
@@ -1699,18 +1702,21 @@ async function cardImageFile(){
   let fontSize=parseFloat(verseStyle.fontSize)||24,lineHeight=parseFloat(verseStyle.lineHeight)||fontSize*1.7;
   const titleBottom=refRect.bottom-boxRect.top;
 
-  // 제목 뒤 은은한 빛
-  const glowW=refRect.width+40,glowH=refRect.height+24;
-  ctx.save();ctx.translate(refRect.left-boxRect.left+refRect.width/2,refRect.top-boxRect.top+refRect.height/2);ctx.scale(glowW/2,glowH/2);
-  const titleGlow=ctx.createRadialGradient(0,0,0,0,0,1);
-  titleGlow.addColorStop(0,"rgba(255,255,255,.24)");titleGlow.addColorStop(.58,"rgba(255,255,255,.16)");
-  titleGlow.addColorStop(.82,"rgba(255,255,255,.06)");titleGlow.addColorStop(1,"rgba(255,255,255,0)");
-  ctx.filter="blur(6px)";ctx.fillStyle=titleGlow;ctx.fillRect(-1,-1,2,2);ctx.restore();ctx.filter="none";
-
-  ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="rgba(255,255,255,.82)";ctx.shadowBlur=6;
-  ctx.fillStyle="#33291a";ctx.font=fontOf(refStyle);ctx.letterSpacing=refStyle.letterSpacing==="normal"?"0px":refStyle.letterSpacing;
+  // 제목 뒤 비둘기 리본(화면 .cref::before와 같은 자리·크기)
+  {
+    const rs=getComputedStyle(ref,"::before"),rw=parseFloat(rs.width),rh=parseFloat(rs.height),rtop=parseFloat(rs.top);
+    const ribbon=new Image();
+    await new Promise(resolve=>{ribbon.onload=resolve;ribbon.onerror=resolve;ribbon.src="card-ribbon.webp"});
+    if(ribbon.naturalWidth&&rw){
+      const cx=refRect.left-boxRect.left+refRect.width/2+rw*.005,cy=refRect.top-boxRect.top+rtop;
+      ctx.save();ctx.shadowColor="rgba(60,40,10,.25)";ctx.shadowBlur=6*scale;ctx.shadowOffsetY=3*scale;
+      ctx.drawImage(ribbon,cx-rw/2,cy-rh/2,rw,rh);ctx.restore();
+    }
+  }
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowBlur=0;   // 리본 위 제목은 그림자 없이
+  ctx.fillStyle=refStyle.color;ctx.font=fontOf(refStyle);ctx.letterSpacing=refStyle.letterSpacing==="normal"?"0px":refStyle.letterSpacing;
   titleLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
-  ctx.fillStyle="#8d713a";ctx.font=fontOf(smallStyle);ctx.letterSpacing=smallStyle.letterSpacing==="normal"?"0px":smallStyle.letterSpacing;
+  ctx.shadowColor="#fff";ctx.shadowBlur=8*scale;ctx.fillStyle=smallStyle.color;ctx.font=fontOf(smallStyle);ctx.letterSpacing=smallStyle.letterSpacing==="normal"?"0px":smallStyle.letterSpacing;
   smallLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
   ctx.shadowBlur=0;
 
@@ -2189,7 +2195,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121452;
+const APP_VERSION=2026121453;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
