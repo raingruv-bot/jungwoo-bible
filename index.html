@@ -450,7 +450,9 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 #wheel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#2b211b66;padding:16px;animation:fadeIn .18s ease-out}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .wheel-panel{width:min(100%,380px);padding:14px 14px 12px;border:1px solid #c9b27c;border-radius:18px;background:linear-gradient(#fffdf6,#f8efd9);color:#33291a;box-shadow:0 10px 40px #2b211b66,0 0 24px #e2c47d55}
-.wheel-title{text-align:center;font:700 16px/1.3 var(--ui);color:#6a5a3d;margin:0 0 6px}
+.wheel-title{display:flex;align-items:center;gap:7px;min-height:30px;font:700 16px/1.3 var(--ui);color:#6a5a3d;margin:0 0 6px;padding-left:2px}
+.wheel-title .gear-icon{width:18px;height:18px;color:#8d713a}
+#wheel.re{animation:none}
 .wheel-panel{position:relative}
 /* 구약/신약 바꾸기(오른쪽 위, 마이노트 정렬 탭처럼 두 줄 + ⇅) */
 #wheel .wheel-testa{position:absolute;top:8px;right:10px;min-height:0;height:auto;padding:3px 8px;display:flex;align-items:center;gap:4px;border:1px solid #c9b27c;border-radius:10px;background:#fffaf0cc;color:#6a5a3d}
@@ -470,9 +472,9 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .wheel-actions{display:flex;gap:8px;margin-top:12px}
 /* 설정 팝업 아래칸: 이름은 왼쪽, 버튼은 꼭 맞는 크기로 오른쪽에 */
 .wheel-opts{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin-top:10px;padding-top:12px;border-top:1px solid #e3d3a8}
-.wheel-opts .lab{font:700 13px/1 var(--ui);color:#8d713a;white-space:nowrap}
-.wseg{display:flex;border:1px solid #c9b27c;border-radius:10px;overflow:hidden;background:#fffaf0cc}
-#wheel .wseg button{min-height:34px;height:auto;padding:4px 14px;border:0;border-radius:0;background:transparent;color:#4a3a1c;font:600 14px/1 var(--ui);box-shadow:none}
+.wheel-opts .lab{justify-self:end;text-align:right;font:700 13px/1 var(--ui);color:#8d713a;white-space:nowrap}
+.wseg{display:flex;justify-self:stretch;border:1px solid #c9b27c;border-radius:10px;overflow:hidden;background:#fffaf0cc}
+#wheel .wseg button{flex:1;min-height:34px;height:auto;padding:4px 14px;border:0;border-radius:0;background:transparent;color:#4a3a1c;font:600 14px/1 var(--ui);box-shadow:none}
 #wheel .wseg button+button{border-left:1px solid #c9b27c}
 #wheel .wseg button.on{background:#8d713a;color:#fffaf0}
 .wsize{display:flex;align-items:center;gap:6px}
@@ -1909,10 +1911,10 @@ function wheelColumn(label,onSettle){
   return {list,index,fill};
 }
 /* 설정 팝업 아래칸(2026-12-17): 성경 한글/Eng, 글자 크기. 누르면 바로 뒤 카드에 반영(책·장은 [이동]을 눌러야) */
-function wheelOptions(en){
+function wheelOptions(en,onMode){
   const seg=el("div",{className:"wseg"}),pct=el("b"),minus=el("button",{type:"button",textContent:"가−"}),plus=el("button",{type:"button",textContent:"+가"});
   const modes=[["ko","한글"],["en","Eng"]].map(([m,t])=>el("button",{type:"button",textContent:t,onclick:()=>{
-    if(cardMode===m)return;cardMode=m;sync();drawCard();if(m==="en")showCardHint()}}));
+    if(cardMode===m)return;cardMode=m;sync();drawCard();if(m==="en")showCardHint();onMode?.()}}));
   seg.append(...modes);
   minus.onclick=()=>cardResize(-.1).then(sync);plus.onclick=()=>cardResize(.1).then(sync);
   minus.setAttribute("aria-label",en?"Smaller text":"글자 작게");plus.setAttribute("aria-label",en?"Larger text":"글자 크게");
@@ -1922,17 +1924,19 @@ function wheelOptions(en){
   }
   sync();
   return el("div",{className:"wheel-opts"},
-    el("span",{className:"lab",textContent:en?"Bible":"성경"}),seg,
+    el("span",{className:"lab",textContent:en?"Language":"언어"}),seg,
     el("span",{className:"lab",textContent:en?"Text size":"글자 크기"}),el("div",{className:"wsize"},minus,pct,plus));
 }
-function openWheel(){
+// keep: 설정창 안에서 한글/Eng를 바꿔 창을 그 언어로 다시 열 때, 휠에 고르던 책·장·구약신약을 그대로
+function openWheel(keep){
+  if(!keep||keep.b==null)keep=null;
   if(cardV===null||wheelNode||!data.ko)return;
-  let shownBook=st.b;
+  let shownBook=keep?keep.b:st.b;
   const en=cardMode==="en";   // Eng 모드면 책 이름·버튼을 영어로
   const unitOf=b=>en?"":unit(b);
   const unitNode=el("span",{className:"wheel-unit",textContent:unitOf(st.b)});
   // 구약/신약(2026-12-17): 휠에는 고른 쪽 책만. 처음엔 지금 읽는 책이 있는 쪽, off = 그쪽 첫 책 번호
-  const NT=39;let testa=st.b<NT?"old":"new",off=testa==="old"?0:NT;
+  const NT=39;let testa=keep?keep.testa:st.b<NT?"old":"new",off=testa==="old"?0:NT;
   const chapters=wheelColumn(i=>String(i+1),()=>{});
   const books=wheelColumn(i=>en?EN[off+i]:KO[off+i],i=>{
     const b=off+i;if(b===shownBook)return;
@@ -1941,11 +1945,11 @@ function openWheel(){
   const T={old:en?"Old":"구약",new:en?"New":"신약"};
   const testaBtn=el("button",{type:"button",className:"wheel-testa",onclick:()=>setTesta(testa==="old"?"new":"old")});
   // 쪽을 바꾸면: 지금 읽는 책이 있는 쪽이면 언제나 그 책·그 장, 다른 쪽이면 첫 책 1장
-  function setTesta(t){
+  function setTesta(t,kb,kc){
     testa=t;off=t==="old"?0:NT;
     const here=st.b>=off&&st.b<(t==="old"?NT:KO.length);
-    shownBook=here?st.b:off;unitNode.textContent=unitOf(shownBook);
-    books.fill(t==="old"?NT:KO.length-NT,shownBook-off);chapters.fill(data.ko[shownBook].length,here?st.c:0);
+    shownBook=kb??(here?st.b:off);unitNode.textContent=unitOf(shownBook);
+    books.fill(t==="old"?NT:KO.length-NT,shownBook-off);chapters.fill(data.ko[shownBook].length,kc??(here?st.c:0));
     const other=t==="old"?"new":"old";
     testaBtn.replaceChildren(el("span",{className:"so-t"},el("span",{textContent:T[other]}),el("span",{className:"cur",textContent:T[t]})),el("i",{className:"so-a",textContent:"⇅"}));
     testaBtn.setAttribute("aria-label",(en?"Switch testament (now ":"구약·신약 바꾸기 (지금 ")+T[t]+")");
@@ -1958,14 +1962,14 @@ function openWheel(){
   };
   const bookCol=el("div",{className:"wheel-col books"},books.list),chapCol=el("div",{className:"wheel-col chaps"},chapters.list,unitNode);
   const panel=el("div",{className:"wheel-panel"+(en?" en":"")},
-    el("div",{className:"wheel-title",textContent:en?"Settings":"설정"}),testaBtn,
+    el("div",{className:"wheel-title"},$("#aa .gear-icon").cloneNode(true),el("span",{textContent:en?"Settings":"설정"})),testaBtn,
     el("div",{className:"wheel-cols"},bookCol,chapCol,el("div",{className:"wheel-band"})),
-    wheelOptions(en),
+    wheelOptions(en,()=>{const k={b:shownBook,c:chapters.index(),testa};closeWheel();openWheel(k);wheelNode?.classList.add("re")}),
     el("div",{className:"wheel-actions"},el("button",{textContent:en?"Close":"닫기",onclick:closeWheel}),el("button",{className:"on",textContent:en?"Go":"이동",onclick:choose})));
   panel.setAttribute("role","dialog");panel.setAttribute("aria-label",en?"Card settings":"카드 설정");   // 속성으로 넣어야 실제 이름표가 붙어요
   wheelNode=el("div",{id:"wheel",onclick:e=>{if(e.target===wheelNode)closeWheel()}},panel);
   document.body.append(wheelNode);
-  setTesta(testa);
+  if(keep)setTesta(testa,keep.b,keep.c);else setTesta(testa);
 }
 
 /* ───── 보기 설정 (Aa) ───── */
@@ -2229,7 +2233,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121458;
+const APP_VERSION=2026121459;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
