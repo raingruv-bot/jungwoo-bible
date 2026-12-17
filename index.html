@@ -1086,7 +1086,7 @@ function cardGesture(node){
     if(e.touches.length!==1){if(s)back(s.node);s=null;return}
     const b=node.querySelector(".cbody");
     s={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),top:b.scrollTop<=1,bot:b.scrollTop+b.clientHeight>=b.scrollHeight-2,axis:null,node:inner(),max:reach(),
-       fresh:Date.now()-lastScroll<350,peak:0,sign:0};
+       fresh:Date.now()-lastScroll<350,peak:0,sign:0,off:false,low:0};
   },{passive:true});
   node.addEventListener("touchmove",e=>{
     if(!s||!s.node||e.touches.length!==1)return;
@@ -1097,23 +1097,27 @@ function cardGesture(node){
       else return;
       if(s.axis!=="scroll")s.node.getAnimations().forEach(a=>a.finish());   // 나타나는 효과가 남아 있으면 끝내요
     }
-    if(s.axis!=="x"&&s.axis!=="y")return;   // 스크롤 중이거나 이미 취소함
+    if(s.axis!=="x"&&s.axis!=="y")return;   // 긴 절 스크롤 중
+    // 넘기기 동작 중에는 본문이 같이 스크롤되지 않게 막아요(되돌릴 때 몰래 스크롤돼서, 다음에 끌면 '끝에 안 닿음'으로 화살표가 안 뜨던 문제, 2026-12-17)
+    if(e.cancelable)e.preventDefault();
     const d=s.axis==="x"?dx:((dy<0&&s.bot)||(dy>0&&s.top)?dy:0);
-    // 끈 방향의 반대로 되밀면: 화살표를 없애고 글자를 제자리로, 이번 터치는 넘기지 않아요
+    // 끈 방향에서 24px 되돌리면 화살표를 끄고(off), 손을 안 뗀 채 다시 24px 끌면 다시 켜요. 꺼진 채 떼면 넘기지 않아요
     if(!s.sign&&Math.abs(d)>10)s.sign=Math.sign(d);
     if(s.sign){
-      s.peak=Math.max(s.peak,d*s.sign);
-      if(s.peak-d*s.sign>=CANCEL_BACK){s.axis="cancel";hidePull();back(s.node);return}
+      const o=d*s.sign;
+      if(!s.off){s.peak=Math.max(s.peak,o);if(s.peak-o>=CANCEL_BACK){s.off=true;s.low=o}}
+      else{s.low=Math.min(s.low,o);if(o-s.low>=CANCEL_BACK){s.off=false;s.peak=o}}
     }
-    s.node.style.transform=s.axis==="x"?`translateX(${follow(d)}px)`:`translateY(${follow(d)}px)`;watchPull(s.axis,d);
-  },{passive:true});
+    s.node.style.transform=s.axis==="x"?`translateX(${follow(d)}px)`:`translateY(${follow(d)}px)`;
+    if(s.off)hidePull();else watchPull(s.axis,d);
+  },{passive:false});
   node.addEventListener("touchend",e=>{
     if(!s||e.touches.length)return;
     hidePull();
     const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y,z=s,ax=Math.abs(dx),ay=Math.abs(dy);s=null;
     let go=null;
     if(z.axis==="scroll")flingUntil=Date.now()+1500;   // 손을 뗀 뒤에도 미끄러지는 스크롤을 지켜봐요
-    if(z.axis==="x"||z.axis==="y"){   // 당긴 채 오래 멈춰 있다가 떼도 넘어가요
+    if((z.axis==="x"||z.axis==="y")&&!z.off){   // 당긴 채 오래 멈춰 있다가 떼도 넘어가요(되돌려서 꺼 둔 채 떼면 안 넘어가요)
       if(ax>60&&ax>ay*1.5)go=chapterCard(dx<0?1:-1);
       else if(ay>50&&ay>ax*1.5&&((dy<0&&z.bot)||(dy>0&&z.top)))go=stepCard(dy<0?1:-1);
     }
@@ -2346,7 +2350,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121462;
+const APP_VERSION=2026121463;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
