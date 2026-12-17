@@ -344,7 +344,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
  transition:opacity .7s ease,transform .7s ease,visibility 0s linear .7s}
 #hint.slow{transition:opacity 1.8s ease,transform 1.8s ease,visibility 0s linear 1.8s}
 #hint.now{transition:none!important}
-.ver-row{display:flex;justify-content:center;align-items:center;gap:10px;margin:22px 0 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ver-row{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:22px 0 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ver-row button{min-height:0;height:auto;padding:4px 10px;font-size:12px;border-radius:999px;color:var(--muted)}   /* 터치하면 바로 꺼짐 */
 #hint.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
 .hint-row{display:flex;align-items:center;gap:12px}
@@ -2029,8 +2029,8 @@ function openSettings(){
     el("h3",{className:"sh",textContent:"글자 설정",style:"color:var(--ink);font-size:15px"}),sizes,prev,
     hd("화면 색"),auto,el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
     hd("페이지 넘김 효과"),el("div",{className:"grid two"},...fxs),
-    // 맨 아래 작게: 지금 버전 번호 + [최신 버전 받기](2026-12-17)
-    el("div",{className:"ver-row"},el("span",{textContent:"버전 "+APP_VERSION}),el("button",{type:"button",textContent:"최신 버전 받기",onclick:e=>getLatest(e.currentTarget)})));
+    // 맨 아래 작게: 지금 버전 · 서버(깃허브) 버전. 서버가 더 새것일 때만 [최신 버전 받기](2026-12-17)
+    verRow());
   popup(head,body);
   const pop=$("#pop");pop.classList.add("lite");$("#pop-backdrop").classList.add("lite");pop.querySelector(".box").classList.add("fixed");
   const sync=()=>{
@@ -2202,6 +2202,16 @@ function showUpdate(){
   bar.setAttribute("role","status");
   btn.onclick=()=>getLatest(btn);
   document.body.append(bar);
+}
+// 보기 설정 맨 아래 버전 줄: 열 때마다 서버 번호를 새로 확인해요
+function verRow(){
+  const server=el("span",{textContent:"서버 확인 중…"}),row=el("div",{className:"ver-row"},el("span",{textContent:"지금 "+APP_VERSION}),el("span",{textContent:"·"}),server);
+  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(({version})=>{
+    const n=Number(version);if(!n)throw 0;
+    if(n>APP_VERSION){server.textContent="서버 "+n;row.append(el("button",{type:"button",textContent:"최신 버전 받기",onclick:e=>getLatest(e.currentTarget)}))}
+    else{server.textContent="서버 "+n;row.append(el("span",{textContent:"·"}),el("span",{textContent:"최신이에요"}))}
+  }).catch(()=>{server.textContent="서버 확인 못 함"});
+  return row;
 }
 // 최신 버전 받기: 폰에 보관해 둔 옛 파일을 지우고(메모·형광펜·마이노트는 그대로예요) 깃허브의 새 파일을 받아요.
 // '새 버전' 안내의 [지금 받기]와 보기 설정 맨 아래 [최신 버전 받기]가 같이 써요
