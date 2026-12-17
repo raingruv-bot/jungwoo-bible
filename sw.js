@@ -9,10 +9,16 @@ const APP_SHELL = [
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 
+// 성경 본문(한글 4.5MB·영어 3.9MB)도 처음 설치할 때 미리 저장해요 → 인터넷 없이도 두 언어 다 보임(2026-12-17)
+// 카드 그림 66장(모두 88MB)은 너무 커서 미리 저장하지 않아요. 한 번 본 그림만 아래 cacheFirst가 보관해요
+const BIBLE_DATA = ["./ko.json", "./en.json"];
+
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(cache => cache.addAll(APP_SHELL).then(() =>
+        // 이미 저장된 건 건너뛰고, 실패해도 설치는 계속(다음에 열 때 다시 저장돼요)
+        Promise.allSettled(BIBLE_DATA.map(url => cache.match(url).then(hit => hit || cache.add(url))))))
       .then(() => self.skipWaiting())
   );
 });
