@@ -191,7 +191,7 @@ async function cardImageFile(){
   }
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowBlur=0;   // 리본 위 제목은 그림자 없이
   ctx.fillStyle=refStyle.color;ctx.font=fontOf(refStyle);ctx.letterSpacing=refStyle.letterSpacing==="normal"?"0px":refStyle.letterSpacing;
-  ctx.strokeStyle="#c49a3a";ctx.lineWidth=1.1*scale;ctx.lineJoin="round";   // 금테(화면 .ct와 같게: 테두리 먼저, 글자를 위에)
+  ctx.strokeStyle="#c49a3a";ctx.lineWidth=1.1;ctx.lineJoin="round";   // 금테(화면 .ct와 같게: 테두리 먼저, 글자를 위에). 캔버스가 이미 scale배로 키워 그리니 굵기는 화면 px 그대로(2026-12-18: ×scale이면 폰에서 3배 굵어졌어요)
   titleLines.forEach(l=>{ctx.strokeText(l.text,l.x,l.y);ctx.fillText(l.text,l.x,l.y)});
   ctx.shadowColor="#fff";ctx.shadowBlur=8*scale;ctx.fillStyle=smallStyle.color;ctx.font=fontOf(smallStyle);ctx.letterSpacing=smallStyle.letterSpacing==="normal"?"0px":smallStyle.letterSpacing;
   smallLines.forEach(l=>ctx.fillText(l.text,l.x,l.y));
