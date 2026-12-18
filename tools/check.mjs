@@ -1,0 +1,229 @@
+// 정우의 성경 — 주요 기능 자동 확인(코드 나누기 단계마다 돌려요)
+// 쓰는 법: 프로젝트 폴더에서 `python -m http.server 8000`을 켜 두고
+//          node tools/check.mjs            (기본: 320×617, 제이쌤 폰 크기)
+//          node tools/check.mjs 384 740    (다른 크기)
+// 앱 안의 변수·함수는 쓰지 않고 화면 조작(누르기·쓰기·밀기)만으로 확인해요 → 코드를 나눠도 그대로 쓸 수 있어요.
+// 결과: 항목마다 ✅/❌, 실패하면 tools/check-out/실패-항목.png 사진을 남겨요.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const [W = "320", H = "617"] = process.argv.slice(2);
+const APP_URL = process.env.CHECK_URL || "http://localhost:8000/?noframe";
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const PORT = 9335;
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "check-out");
+fs.mkdirSync(OUT, { recursive: true });
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "jwb-check-"));
+
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let tgt;
+for (let i = 0; i < 60; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(t => t.type === "page"); if (tgt) break; } catch {} await sleep(200); }
+if (!tgt) { console.log("크롬을 켜지 못했어요"); process.exit(2); }
+const ws = new WebSocket(tgt.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let id = 0; const pend = {}; const errors = [];
+ws.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (pend[m.id]) { pend[m.id](m.result); delete pend[m.id]; }
+  if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description?.split("\n")[0] || m.params.exceptionDetails.text);
+  if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push("console.error: " + m.params.args.map(a => a.value ?? a.description).join(" "));
+};
+const send = (method, params = {}) => new Promise(r => { pend[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
+const ev = async js => { const r = await send("Runtime.evaluate", { expression: `(async()=>{${js}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description?.split("\n")[0] || "evaluate 오류"); return r.result?.value; };
+const shot = async name => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(OUT, name + ".png"), Buffer.from(s.data, "base64")); };
+const until = async (js, ms = 4000, what = js) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await ev(js)) return true; } catch {} await sleep(100); } throw new Error("기다려도 안 됨: " + what); };
+
+// 화면 조작 도우미
+const touch = (type, x, y) => send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+const center = async sel => { const r = await ev(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:"center"});const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+Math.min(b.height/2,30)]`); if (!r) throw new Error("못 찾음: " + sel); await sleep(150); return r; };
+const tap = async sel => { const [x, y] = await center(sel); await touch("touchStart", x, y); await sleep(60); await touch("touchEnd", x, y); await sleep(350); };
+const click = sel => ev(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)throw new Error("못 찾음: ${sel.replace(/"/g, "'")}");e.click();return true`);
+const clickText = (sel, text) => ev(`const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.textContent.includes(${JSON.stringify(text)}));if(!e)throw new Error("못 찾음: ${text}");e.click();return true`);
+const swipe = async (x1, y1, x2, y2) => { await touch("touchStart", x1, y1); for (let i = 1; i <= 8; i++) { await touch("touchMove", x1 + (x2 - x1) * i / 8, y1 + (y2 - y1) * i / 8); await sleep(25); } await touch("touchEnd", x2, y2); await sleep(700); };
+const text = sel => ev(`return document.querySelector(${JSON.stringify(sel)})?.textContent||""`);
+const visible = sel => ev(`const e=document.querySelector(${JSON.stringify(sel)});return !!e&&!e.hidden&&getComputedStyle(e).display!=="none"&&e.getBoundingClientRect().height>0`);
+const search = async q => { await ev(`const i=document.querySelector("#q");i.value=${JSON.stringify(q)};i.dispatchEvent(new Event("input"));i.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));return 1`); await sleep(1500); };
+const dismissHint = async () => { if (await ev(`const h=document.querySelector("#hint");return !!h&&!h.hidden&&getComputedStyle(h).opacity>.05&&getComputedStyle(h).display!=="none"`)) { await tap("#main h1"); await sleep(300); } };
+const back = async () => { await ev(`history.back();return 1`); await sleep(600); };
+const goRef = async q => { if (!(await visible("#search"))) { await click("#find"); await sleep(400); } await search(q); await click("#results .hit.jump"); await sleep(1200); await click('nav [data-tab="read"]'); await sleep(300); await dismissHint(); };   // [성경 계속 읽기]로 '검색 결과로' 상태를 풀어요
+
+// 확인 목록 — CHECKLIST.md와 같은 번호
+const results = [];
+async function check(no, name, fn) {
+  const before = errors.length;
+  try { await fn(); if (errors.length > before) throw new Error("화면 오류: " + errors.slice(before).join(" / ")); results.push([no, name, true]); console.log(`✅ ${no} ${name}`); }
+  catch (e) { results.push([no, name, false, e.message]); console.log(`❌ ${no} ${name} — ${e.message}`); try { await shot(`실패-${no}`); } catch {} }
+}
+const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
+
+await send("Runtime.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: +W, height: +H, deviceScaleFactor: 2, mobile: true });
+await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+await send("Page.navigate", { url: APP_URL }); await sleep(1500);
+await ev(`localStorage.clear();return 1`);
+await send("Page.reload", { ignoreCache: true });
+await until(`return document.querySelectorAll("#main .v").length>20`, 15000, "본문이 뜨기");
+await sleep(800);
+
+// ── 1. 읽기 ──
+await check("1-1", "앱이 열리고 창세기 1장 31절이 보여요", async () => {
+  ok((await text("#main h1")).includes("창세기"), "제목에 창세기가 없음");
+  ok(await ev(`return document.querySelectorAll("#main .v").length`) === 31, "절 수가 31이 아님");
+});
+await check("1-2", "다음 장 › / 이전 장 ‹", async () => {
+  await click("#next"); await until(`return document.querySelector("#main h1").textContent.includes("2")`); await sleep(900);   // 넘김 효과가 끝날 때까지
+  await click("#prev"); await until(`return document.querySelector("#main h1").textContent.includes("1")&&document.querySelectorAll("#main .v").length===31`);
+});
+await check("1-3", "한글 / Eng / 한·Eng 보기", async () => {
+  await click('[data-mode="en"]'); await sleep(600);
+  ok(await ev(`return !!document.querySelector("#main .v p.en")&&!document.querySelector("#main .v p.ko")`), "Eng에 영어만 안 보임");
+  await click('[data-mode="both"]'); await sleep(600);
+  ok(await ev(`return !!document.querySelector("#main .v p.en")&&!!document.querySelector("#main .v p.ko")`), "한·Eng에 둘 다 안 보임");
+  await click('[data-mode="ko"]'); await sleep(600);
+  ok(await ev(`return !document.querySelector("#main .v p.en")&&!!document.querySelector("#main .v p.ko")`), "한글로 안 돌아옴");
+});
+await check("1-4", "책 고르기 → 출애굽기 3장", async () => {
+  await click("#where"); await until(`return !document.querySelector("#sheet").hidden`);
+  ok(await ev(`return document.querySelectorAll("#sheet .book-option").length===39`), "구약 책 39권이 아님");
+  await clickText("#sheet .book-option", "출애굽기"); await sleep(500);
+  await clickText("#sheet .grid.num button", "3"); await sleep(1000);
+  ok((await text("#main h1")).includes("출애굽기 3"), "출애굽기 3장으로 안 감: " + await text("#main h1"));
+});
+
+// ── 2. 검색 ──
+await check("2-1", "낱말 검색 '목자' → 99개, 책별 칩", async () => {
+  await click("#find"); await until(`return !document.querySelector("#search").hidden`);
+  await search("목자");
+  ok((await text("#results .note")).includes("99개"), "99개가 아님: " + await text("#results .note"));
+  ok(await ev(`return document.querySelectorAll("#results .bchip").length>3`), "책별 칩이 없음");
+});
+await check("2-2", "장절 바로 가기 '요 3:16-18' → 본문 3절, 누르면 요한복음 3장 + 테두리", async () => {
+  await search("요 3:16-18");
+  ok(await ev(`return document.querySelectorAll("#results .hit.jump .jv").length===3`), "본문 3절이 안 보임");
+  await click("#results .hit.jump"); await sleep(1200);
+  ok((await text("#main h1")).includes("요한복음 3"), "요한복음 3장으로 안 감");
+  ok(await ev(`return !!document.querySelector(".range-mark")`), "테두리가 없음");
+});
+await check("2-3", "검색 기호 '하나님의 영 -영광' → 영광 빠짐", async () => {
+  await click("#find"); await sleep(400); await search("하나님의 영 -영광");
+  ok(await ev(`const h=[...document.querySelectorAll("#results .hit:not(.jump) span")];return h.length>0&&h.every(s=>!s.textContent.includes("영광"))`), "영광이 든 절이 나옴");
+});
+await check("2-4", "결과 누르면 본문 + 찾은 낱말 연한 형광, [성경 계속 읽기]로 꺼짐", async () => {
+  await search("목자"); await click("#results .hit:not(.jump)"); await sleep(1200);
+  ok(await ev(`return document.querySelectorAll("#main mark.find-mark").length>0`), "형광 표시가 없음");
+  await click('nav [data-tab="read"]'); await sleep(400);
+  ok(await ev(`return document.querySelectorAll("#main mark.find-mark").length===0`), "형광 표시가 안 꺼짐");
+});
+await check("2-5", "최근 검색(검색창 비우면 위에 보임)", async () => {
+  await click("#find"); await sleep(400); await search("");
+  const r = await ev(`return [...document.querySelectorAll(".rq-go")].map(b=>b.textContent).join(",")`);
+  ok(r.includes("목자"), "최근 검색에 목자가 없음: " + r);
+  await clickText("#search button", "닫기"); await sleep(300);
+});
+
+// ── 3·4. 형광펜·메모 (창세기 1장) ──
+await check("3-1", "절 눌러 고르기 → 아래 막대", async () => {
+  await goRef("창 1:1");
+  await tap("#main .v:nth-of-type(1)");
+  ok(await visible("#bar"), "선택 막대가 안 뜸");
+});
+await check("3-2", "형광펜 칠하기·지우기", async () => {
+  await click("#highlight"); await until(`return document.querySelectorAll("#pop .pal button").length===6`);
+  await ev(`document.querySelectorAll("#pop .pal button")[2].click();return 1`); await sleep(500);
+  ok(await ev(`return document.querySelector("#main .v").style.backgroundColor.includes("--h2")`), "노란 형광펜이 안 칠해짐");
+  ok((await ev(`return localStorage.getItem("saved")||""`)).length > 2, "폰에 저장이 안 됨");
+  await tap("#main .v:nth-of-type(1)"); await click("#highlight"); await sleep(400);
+  await clickText("#pop button", "색 지우기"); await sleep(500);
+  ok(await ev(`return !document.querySelector("#main .v").style.backgroundColor`), "형광펜이 안 지워짐");
+});
+await check("4-1", "메모 쓰기·저장 → 절 밑에 보임", async () => {
+  await tap("#main .v:nth-of-type(2)"); await click("#memo"); await until(`return !!document.querySelector("#pop textarea")`);
+  await ev(`const a=document.querySelector("#pop textarea");a.value="확인용 메모";a.dispatchEvent(new Event("input"));return 1`);
+  await clickText("#pop button", "저장"); await sleep(500);
+  ok((await ev(`return [...document.querySelectorAll("#main .v")][1].querySelector("button.memo")?.textContent||""`)).includes("확인용 메모"), "메모가 절 밑에 안 보임");
+});
+await check("4-2", "메모 글씨 누르면 고치기 창 → 지우고 저장", async () => {
+  await ev(`[...document.querySelectorAll("#main .v")][1].querySelector("button.memo").click();return 1`); await until(`return !!document.querySelector("#pop textarea")`);
+  await ev(`const a=document.querySelector("#pop textarea");a.value="";a.dispatchEvent(new Event("input"));return 1`);
+  await clickText("#pop button", "저장"); await sleep(500);
+  ok(await ev(`return ![...document.querySelectorAll("#main .v")][1].querySelector("button.memo")`), "메모가 안 지워짐");
+});
+
+// ── 5. 마이노트 ──
+await check("5-1", "마이노트 담기 → 마이노트에 보임 → 빼기", async () => {
+  await tap("#main .v:nth-of-type(3)"); await click("#keep"); await sleep(600);
+  await click('nav [data-tab="notes"]'); await sleep(900);
+  ok((await text("#main")).includes("창세기"), "마이노트에 담은 구절이 없음");
+  await clickText("#main .note-acts button", "빼기"); await sleep(600);
+  await click('nav [data-tab="read"]'); await sleep(900);
+});
+
+// ── 6. 별 탭 ──
+await check("6-1", "별 탭 목록 → 항목 누르면 이동 → [별 목록으로] 돌아오기", async () => {
+  await click("#where"); await until(`return !document.querySelector("#sheet").hidden`);
+  await click("#sheet button.star-tab"); await until(`return document.querySelectorAll("#sheet .star-row").length>20`, 6000, "별 목록");
+  await click("#sheet .star-row"); await sleep(1200);
+  ok(await ev(`return document.querySelector("#sheet").hidden`), "별 목록이 안 닫힘");
+  ok((await text('nav [data-tab="notes"]')).includes("별"), "아래 탭에 [별 목록으로]가 없음");
+  await click('nav [data-tab="notes"]'); await sleep(800);
+  ok(await ev(`return !document.querySelector("#sheet").hidden&&document.querySelectorAll("#sheet .star-row").length>20`), "별 목록으로 안 돌아옴");
+  await back(); ok(await ev(`return document.querySelector("#sheet").hidden`), "◁로 별 목록이 안 닫힘");
+});
+
+// ── 7. 카드성경 ──
+await check("7-1", "카드 열기 → 리본 제목·말씀·n/전체", async () => {
+  await goRef("시 23:1");
+  await click("#cardbtn"); await until(`const c=document.querySelector("#cards");return !!c&&!c.hidden&&getComputedStyle(c).display!=="none"`);
+  await sleep(800);
+  ok((await text("#cards .cref")).includes("시편"), "리본 제목에 시편이 없음");
+  ok((await text("#cards .cverse-count")).includes("1/6"), "1/6이 아님: " + await text("#cards .cverse-count"));
+});
+await check("7-2", "위로 밀면 다음 절(2/6)", async () => {
+  await swipe(+W * .5, +H * .62, +W * .5, +H * .2); await sleep(400);
+  ok((await text("#cards .cverse-count")).includes("2/6"), "2/6이 아님: " + await text("#cards .cverse-count"));
+});
+await check("7-3", "왼쪽으로 밀면 다음 장(시편 24편, 겹쳐 덮기)", async () => {
+  await swipe(+W * .85, +H * .5, +W * .1, +H * .5); await sleep(900);
+  ok((await text("#cards .cref")).includes("24"), "시편 24편으로 안 감: " + await text("#cards .cref"));
+  ok(await ev(`return document.querySelectorAll("#cards").length===1`), "넘김용 복사본이 남아 있음");
+});
+await check("7-4", "톱니 → 설정판 열고 ×로 닫기", async () => {
+  await click("#cards .card-gear"); await until(`return !!document.querySelector("#wheel.card-settings")&&!document.querySelector("#wheel").hidden`);
+  await click("#wheel .set-x"); await sleep(500);
+  ok(await ev(`const w=document.querySelector("#wheel");return !w||w.hidden||!w.classList.contains("card-settings")||getComputedStyle(w).display==="none"`), "설정판이 안 닫힘");
+});
+await check("7-5", "◁로 카드 닫기", async () => {
+  await back(); await sleep(400);
+  ok(await ev(`const c=document.querySelector("#cards");return !c||c.hidden||getComputedStyle(c).display==="none"`), "카드가 안 닫힘");
+});
+
+// ── 8. 화면 설정 ──
+await check("8-1", "화면 설정: 수동 누를 때마다 다크↔브라이트, 자동으로 되돌리기", async () => {
+  await click("#aa"); await until(`return (document.querySelector("#pop")?.textContent||"").includes("화면 설정")`);
+  await click("#pop .man-skin"); await sleep(300);
+  const d = await ev(`return document.documentElement.dataset.skin`);
+  await click("#pop .man-skin"); await sleep(300);
+  const l = await ev(`return document.documentElement.dataset.skin`);
+  ok(d === "navy" && l === "ivory", `다크/브라이트가 안 바뀜(${d}, ${l})`);
+  await click("#pop .auto-skin"); await sleep(200);
+  await clickText("#pop button", "닫기"); await sleep(300);
+});
+
+// ── 9. 폰 ◁ ──
+await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'", async () => {
+  let asked = "";
+  await send("Page.enable");
+  const wait = new Promise(r => { const h = e => { const m = JSON.parse(e.data); if (m.method === "Page.javascriptDialogOpening") { asked = m.params.message; send("Page.handleJavaScriptDialog", { accept: false }); r(); } }; ws.addEventListener("message", h); setTimeout(r, 2500); });
+  await back(); await wait;
+  ok(asked.includes("종료"), "종료 물음이 안 뜸");
+});
+
+// 결과
+const bad = results.filter(r => !r[2]);
+console.log(`\n${results.length}개 중 ${results.length - bad.length}개 통과` + (bad.length ? ` · 실패 ${bad.length}개(사진: tools/check-out)` : " · 모두 통과 🎉"));
+ws.close(); chrome.kill();
+try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+process.exit(bad.length ? 1 : 0);
