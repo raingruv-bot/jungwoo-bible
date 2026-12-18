@@ -10,7 +10,7 @@
 .v p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:calc(1.65 / var(--efs,1));word-break:normal}
 .v p.en{font-size:calc(var(--size) * var(--efs,1))}   /* 영문 글꼴마다 겉보기 크기 보정(--efs) */
 .v.pair p.en{opacity:.72;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));margin-top:2px}   /* 한영 보기: 영어 크기 설정(pt) */
-.v.pair p.en{padding-left:calc(var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}   /* 한글 줄 첫 글자와 왼쪽 끝 맞추기(js/settings.js inkGap, 2026-12-18) */
+.v.pair p.en{padding-left:calc(1.5px + var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}   /* 한글 줄 첫 글자와 왼쪽 끝 맞춘 뒤 1.5px 더 들여서, 기준 역본(한글) 아래 대조 역본(영어) 느낌으로(js/settings.js inkGap, 2026-12-18) */
 .v p.memo-focus-language{visibility:hidden}
 .memo-focus-copy{opacity:1!important;outline:1.5px solid #c9a64b;outline-offset:3px;border-radius:4px;box-shadow:0 0 6px 1px #c9a64b66}
 .v.sel{border-color:var(--accent);border-style:dashed;background-color:var(--sel);box-shadow:0 0 14px var(--glow)}

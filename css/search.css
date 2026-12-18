@@ -20,7 +20,7 @@ input[type=search]{min-height:46px;flex:1;min-width:0}
 .card>p{margin:6px 0 8px;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;border-radius:6px;padding:2px 4px}
 .card>p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:calc(1.65 / var(--efs,1));word-break:normal}
 .card>p.en{font-size:calc(var(--size) * var(--efs,1))}
-.card>p.ko~p.en{font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));opacity:.72;padding-left:calc(4px + var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}   /* 한/Eng: 영어 크기 설정, 한글 줄과 왼쪽 끝 맞추기 */
+.card>p.ko~p.en{font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));opacity:.72;padding-left:calc(5.5px + var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}   /* 한/Eng: 영어 크기 설정, 한글 줄과 왼쪽 끝 맞추기 */
 .card b{color:var(--accent)}
 button.hit{display:block;width:100%;text-align:left;margin-top:10px;border-radius:12px;padding:12px}
 button.hit b{color:var(--accent)}
