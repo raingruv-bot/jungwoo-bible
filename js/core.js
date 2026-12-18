@@ -64,10 +64,22 @@ const DRAG_SCROLL_INTERVAL=50,DRAG_SCROLL_STEP=8;
 let query="",scope="all",shown=40,filter="all",order="recent",undo=null;
 
 const bookUrl=(l,b)=>`data/bible/${l}/${String(b+1).padStart(2,"0")}.json`;   // 01 창세기 … 66 요한계시록
-function book(l,b){   // 한 권 받기(이미 받았으면 바로)
+const getJson=(url,opt)=>fetch(url,opt).then(r=>{if(!r.ok)throw 0;return r.json()});
+/* 한 권 받기(이미 받았으면 바로).
+   멈춤 막기(2026-12-18): 지인 폰 삼성 인터넷에서 "성경을 불러오는 중"에 멈춘 일이 있었어요.
+   6초 안에 안 오거나 실패하면 한 번 더 받아요(미리 받기와 상관없이 새로). 30초가 지나도 안 오면 실패로 →
+   읽기 화면에 "다시 불러오기" 버튼이 떠요. 둘 중 먼저 온 것을 써요 */
+function book(l,b){
   if(data[l][b])return Promise.resolve(data[l][b]);
-  const k=l+b;
-  return pending[k]||=fetch(bookUrl(l,b)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>data[l][b]=d).finally(()=>{delete pending[k]});
+  const k=l+b,url=bookUrl(l,b);
+  return pending[k]||=new Promise((resolve,reject)=>{
+    let left=2,retried=false;
+    const ok=d=>{clearTimeout(slow);clearTimeout(stop);resolve(d)};
+    const bad=e=>{if(--left===0){clearTimeout(stop);reject(e)}};
+    const again=()=>{if(retried)return;retried=true;clearTimeout(slow);getJson(url,{cache:"no-store"}).then(ok,bad)};
+    const slow=setTimeout(again,6000),stop=setTimeout(()=>reject(new Error("시간 초과")),30000);
+    getJson(url).then(ok,e=>{bad(e);again()});
+  }).then(d=>data[l][b]=d).finally(()=>{delete pending[k]});
 }
 const books=(l,bs)=>Promise.all([...new Set(bs)].map(b=>book(l,b)));
 // 66권이 다 있어야 할 때(낱말 검색)
