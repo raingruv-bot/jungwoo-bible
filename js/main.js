@@ -134,7 +134,7 @@ function verRow(){
 async function getLatest(btn){
   btn.disabled=true;btn.textContent="받는 중…";
   try{
-    if("caches" in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("jeongwoo-bible-")).map(k=>caches.delete(k)))}
+    if("caches" in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)).map(k=>caches.delete(k)))}
     const reg="serviceWorker" in navigator&&await navigator.serviceWorker.getRegistration();
     if(reg)await reg.update().catch(()=>{});
     await Promise.all(["./","./index.html",bookUrl("ko",st.b)].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));

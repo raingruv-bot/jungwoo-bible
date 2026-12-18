@@ -25,6 +25,28 @@
 </script>
 <!-- ▲▲▲ [옛 브라우저 안내] 끝 ▲▲▲ -->
 <script>
+/* 테스트 앱 / 진짜 앱 나누기(2026-12-18)
+   같은 코드를 두 곳에 올려요. 주소로 어느 쪽인지 알아요.
+     진짜 앱(주변 배포): raingruv-bot.github.io/jungwoo-bible/
+     테스트 앱(제이쌤 폰): raingruv-bot.github.io/jungwoo-bible-test/
+   두 주소는 같은 사이트(raingruv-bot.github.io) 안이라 폰 저장 공간을 같이 써요. 그래서 테스트 앱은
+   - 폰 저장(localStorage) 이름 앞에 "test:"를 붙여요 → 메모·형광펜·마이노트·읽던 자리가 진짜 앱과 따로
+   - 오프라인 저장 이름을 "jwb-test-"로(sw.js·js/main.js도 CACHE_PREFIX) → 서로 지우지 않아요
+   - 이름·아이콘·화면 위 "테스트" 표시, 검색 엔진에 안 나오게(아래 manifest 스크립트와 css/base.css)
+   옛 브라우저도 읽게 옛 문법(var, function)으로 썼어요. */
+var IS_TEST=/^\/jungwoo-bible-test\//.test(location.pathname);
+var CACHE_PREFIX=IS_TEST?"jwb-test-":"jeongwoo-bible-";
+if(IS_TEST){
+  document.documentElement.setAttribute("data-env","test");
+  try{
+    var S=Storage.prototype,get=S.getItem,set=S.setItem,del=S.removeItem;
+    S.getItem=function(k){return get.call(this,"test:"+k)};
+    S.setItem=function(k,v){return set.call(this,"test:"+k,v)};
+    S.removeItem=function(k){return del.call(this,"test:"+k)};
+  }catch(e){}
+}
+</script>
+<script>
 /* 컴퓨터처럼 넓은 화면(마우스 쓰는 화면)에서 열면, 갤럭시 S24 울트라에서 앱이 보이는 크기의 틀 안에 앱을 띄워요.
    DEVICE_W × DEVICE_H = 상단 상태바·하단 버튼바를 뺀 실제 앱 화면(제이쌤 폰에서 잰 값 384×740 CSS px).
    폰에서는 아무 일도 안 일어나요. 틀 없이 보려면 주소 끝에 ?noframe 을 붙이세요. */
@@ -48,7 +70,7 @@
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121483;
+const APP_VERSION=2026121484;
 const APP_JS=["core","saved","read","marks","books","search","notes","cards","settings","nav","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
@@ -68,14 +90,14 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=EB+Garamond:wght@400;600;800&family=Almendra&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121483">
-<link rel="stylesheet" href="css/read.css?v=2026121483">
-<link rel="stylesheet" href="css/notes.css?v=2026121483">
-<link rel="stylesheet" href="css/marks.css?v=2026121483">
-<link rel="stylesheet" href="css/books.css?v=2026121483">
-<link rel="stylesheet" href="css/search.css?v=2026121483">
-<link rel="stylesheet" href="css/settings.css?v=2026121483">
-<link rel="stylesheet" href="css/cards.css?v=2026121483">
+<link rel="stylesheet" href="css/base.css?v=2026121484">
+<link rel="stylesheet" href="css/read.css?v=2026121484">
+<link rel="stylesheet" href="css/notes.css?v=2026121484">
+<link rel="stylesheet" href="css/marks.css?v=2026121484">
+<link rel="stylesheet" href="css/books.css?v=2026121484">
+<link rel="stylesheet" href="css/search.css?v=2026121484">
+<link rel="stylesheet" href="css/settings.css?v=2026121484">
+<link rel="stylesheet" href="css/cards.css?v=2026121484">
 
 <header><div class="wrap">
   <div class="row location-row">
@@ -120,7 +142,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121483"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121484"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));
@@ -140,14 +162,17 @@ if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script 
     meta.content=content;
     document.head.append(meta);
   };
-  addLink("manifest","./manifest.webmanifest");
-  addLink("apple-touch-icon","./apple-touch-icon.png");
-  addLink("icon","./apple-touch-icon.png");   // 탭 아이콘: 없는 favicon.ico를 찾다가 나는 오류를 막아요
+  // 테스트 앱은 이름·아이콘이 달라요(홈 화면에서 구분, 2026-12-18)
+  const T=IS_TEST?"-test":"";
+  addLink("manifest",`./manifest${T}.webmanifest`);
+  addLink("apple-touch-icon",`./apple-touch-icon${T}.png`);
+  addLink("icon",`./apple-touch-icon${T}.png`);
+  if(IS_TEST){document.title="정우의 성경 테스트";addMeta("robots","noindex,nofollow")}   // 검색 엔진에 안 나오게   // 탭 아이콘: 없는 favicon.ico를 찾다가 나는 오류를 막아요
   if(window.setThemeColor)setThemeColor(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());   // 띠 색(화면 색이 바뀌면 applyLook이 다시 맞춰요)
   addMeta("mobile-web-app-capable","yes");
   addMeta("apple-mobile-web-app-capable","yes");
   addMeta("apple-mobile-web-app-status-bar-style","default");
-  addMeta("apple-mobile-web-app-title","정우의 성경");
+  addMeta("apple-mobile-web-app-title",IS_TEST?"성경 테스트":"정우의 성경");
   if("serviceWorker" in navigator&&window.isSecureContext){
     // 앱이 다 열린 뒤(load)에 등록해요 → 처음 열 때 성경 66권 저장이 첫 화면 받기와 다투지 않게(2026-12-18)
     window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js")
