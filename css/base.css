@@ -1,6 +1,6 @@
 /* 기본: 색 변수·화면 색(스킨)·버튼·맨 위(헤더) — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
 /* 처음 화면 기본값(예전 index.html 1번 줄) */
-:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+:root{color-scheme:only light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
 --button-bg:#edf0f5;--button-border:#c7ced9;--button-highlight:#fff;--button-shadow:rgba(28,35,51,.18);--button-inset:rgba(28,35,51,.2);
@@ -15,7 +15,7 @@
 --button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
 --h0:rgba(229,115,115,.17);--h1:rgba(240,160,96,.17);--h2:rgba(232,201,74,.17);--h3:rgba(124,196,124,.17);--h4:rgba(90,174,208,.17);--h5:rgba(153,133,219,.17);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}
 /* 화면 색: 설정(Aa) → 화면 색. 밝은 3 + 어두운 3, 고른 버튼은 금색 글로우 */
-:root[data-skin="ivory"],:root[data-skin="snow"],:root[data-skin="sage"]{--on:#fff;--num:#a8324a;--h0:rgba(233,164,157,.35);--h1:rgba(240,186,130,.35);--h2:rgba(239,217,115,.35);--h3:rgba(176,208,155,.35);--h4:rgba(148,200,221,.35);--h5:rgba(178,164,220,.35);--m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;--glow:rgba(184,145,58,.6);color-scheme:light}
+:root[data-skin="ivory"],:root[data-skin="snow"],:root[data-skin="sage"]{--on:#fff;--num:#a8324a;--h0:rgba(233,164,157,.35);--h1:rgba(240,186,130,.35);--h2:rgba(239,217,115,.35);--h3:rgba(176,208,155,.35);--h4:rgba(148,200,221,.35);--h5:rgba(178,164,220,.35);--m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;--glow:rgba(184,145,58,.6);color-scheme:only light}   /* only light: 브라우저가 밝은 화면을 멋대로 어둡게 바꾸지 않게(2026-12-18) */
 :root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--num:#f08ba0;--m-mark:#59c3b8;--h0:rgba(229,115,115,.17);--h1:rgba(240,160,96,.17);--h2:rgba(232,201,74,.17);--h3:rgba(124,196,124,.17);--h4:rgba(90,174,208,.17);--h5:rgba(153,133,219,.17);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;--glow:rgba(226,196,125,.55);color-scheme:dark}
 :root[data-skin="ivory"]{--bg:#f7f1e1;--panel:#fffbf0;--ink:#2b2f36;--muted:#6b7280;--line:#e3d7b8;--accent:#1f3a5f;--sel:#b8913a24}
 :root[data-skin="snow"]{--bg:#f4f6fa;--panel:#fff;--ink:#2b2f36;--muted:#6b7280;--line:#dde1e8;--accent:#1f3a5f;--sel:#b8913a1f}
