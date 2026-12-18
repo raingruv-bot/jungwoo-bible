@@ -126,6 +126,7 @@ function openSettings(){
   const body=el("div",{className:"sbody"},
     el("h3",{className:"sh",textContent:"글자 설정",style:"color:var(--ink);font-size:15px"}),sizes,prev,
     hd("화면 색"),el("div",{className:"grid two skin-mode"},auto,manual),el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
+    ...(IS_SAMSUNG?[el("p",{className:"samsung-tip",textContent:"삼성 인터넷에서 화면이 너무 어둡거나 글씨가 안 보이면: 아래 메뉴(≡) → '밝게 보기'를 눌러 주세요. 폰이 다크 모드면 앱이 알아서 어두운 화면으로 보여 줘요."})]:[]),
     hd("페이지 넘김 효과"),el("div",{className:"grid two"},...fxs),
     // 맨 아래 작게: 지금 버전 · 서버(깃허브) 버전. 서버가 더 새것일 때만 [최신 버전 받기](2026-12-17)
     verRow());
@@ -159,3 +160,17 @@ document.addEventListener("pointerdown",()=>{
   const h=$("#hint");hintTap=h.classList.contains("show");if(!hintTap)return;
   h.classList.remove("slow","show");h.classList.add("now");void h.offsetWidth;h.classList.remove("now");
 },{capture:true,passive:true});
+
+/* 삼성 인터넷 '어둡게 보기' 안내(2026-12-18): 이 기능은 앱이 그린 어두운 화면 위에 한 번 더 어둡게 칠해요(color-scheme 알림도 안 들어요).
+   앱은 그 메뉴가 켜졌는지 알 수 없어서, 삼성 인터넷 + 어두운 화면일 때 한 번만 알려 줘요. 화면 설정 '화면 색' 아래에도 늘 한 줄 있어요 */
+const IS_SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent);
+function samsungDarkTip(){
+  if(!IS_SAMSUNG||!sysDark.matches||load("samsungTip",false)||!$("#pop").hidden||cardV!==null)return;
+  stash("samsungTip",true);
+  popup(el("b",{className:"icon-heading",textContent:"화면이 너무 어둡게 보이나요?"}),
+    el("p",{className:"samsung-tip-body",textContent:"삼성 인터넷의 '어둡게 보기'가 켜져 있으면, 이 앱의 어두운 화면 위에 한 번 더 어둡게 칠해져서 글씨가 잘 안 보일 수 있어요."}),
+    el("p",{className:"samsung-tip-body"},"아래 메뉴(≡)에서 ",el("b",{textContent:"'밝게 보기'"}),"를 눌러 주세요. 폰이 다크 모드면 앱이 알아서 어두운 화면으로 보여 줘요."),
+    el("p",{className:"samsung-tip-body small",textContent:"이 안내는 한 번만 떠요. 화면 설정(⚙ Aa) '화면 색' 아래에서 다시 볼 수 있어요."}),
+    el("button",{className:"on",textContent:"알겠어요",onclick:closePop}));
+}
+setTimeout(samsungDarkTip,1800);
