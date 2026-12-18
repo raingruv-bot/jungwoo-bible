@@ -1,0 +1,24 @@
+/* 책·장 고르기 창과 별 탭 버튼 — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
+.over{position:fixed;inset:0;background:var(--bg);z-index:15;overflow:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+#sheet>.wrap{min-height:100%}   /* 장이 적은 책도 숫자 아래 빈 곳에서 밀어 닫을 수 있게 화면 높이를 다 채워요(2026-12-17) */
+#sheet h2{font-size:15px;margin:18px 0 8px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid.num{grid-template-columns:repeat(5,minmax(0,1fr))}
+.grid button{padding-inline:2px;line-height:1.25;flex-direction:column;gap:3px;min-height:48px}
+.grid.books{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.grid.books button.book-option{min-height:48px;padding:4px 6px;gap:2px;line-height:1.1;white-space:nowrap}
+.book-option .book-label{gap:2px;white-space:nowrap}
+.book-option .book-label>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-option .book-ko{font-size:17px;font-weight:700}   /* 별 탭 제목과 같은 17px, 굵게. 넘치는 이름만 fitBookNames()가 줄여요 */
+.book-option .book-en{font-size:12px}
+.book-option .book-label>span{line-height:1.25}   /* 영어 글자 꼬리(p, y)가 잘리지 않게 */
+.book-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 64px;gap:6px;padding:8px 0 0;margin-bottom:10px;background:var(--bg);border-bottom:3px solid var(--accent)}
+button.book-tab{min-height:48px;padding:4px 8px;border-radius:12px 12px 0 0;border-bottom:0;font-weight:700}
+button.book-tab.on{margin-bottom:-3px;min-height:51px}
+button.star-tab{position:relative;overflow:visible}
+.star-tab .tw{position:absolute;fill:#f2b730;pointer-events:none;filter:drop-shadow(0 0 2.5px rgba(255,196,50,.95)) drop-shadow(0 0 6px rgba(255,196,50,.6));animation:tw-float 2.6s ease-in-out infinite}
+.star-tab .tw1{top:6px;right:7px;width:13px;height:13px}
+.star-tab .tw2{top:22px;right:5px;width:7px;height:7px;animation-delay:-1.3s}
+button.star-tab.on .tw{fill:#ffd24d}
+:root[data-skin="navy"] button.star-tab.on .tw,:root[data-skin="ink"] button.star-tab.on .tw,:root[data-skin="espresso"] button.star-tab.on .tw{fill:#fffdf3;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(255,255,255,.8))}
+@keyframes tw-float{0%,100%{transform:translateY(0) scale(1);opacity:.85}50%{transform:translateY(-2.5px) scale(1.12);opacity:1}}
+@media (prefers-reduced-motion:reduce){.star-tab .tw{animation:none}}

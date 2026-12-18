@@ -6,7 +6,16 @@ const APP_SHELL = [
   "./apple-touch-icon.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./card-ribbon.webp?v=2"   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(index.html 두 곳도 같이)
+  "./card-ribbon.webp?v=2",   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(index.html 두 곳도 같이)
+  // 화면 모양(CSS) 파일 — 인터넷 없이도 열리게 미리 저장(2026-12-18). v 숫자 = APP_VERSION(tools/bump_version.py가 같이 올려요)
+  "./css/base.css?v=2026121478",
+  "./css/read.css?v=2026121478",
+  "./css/notes.css?v=2026121478",
+  "./css/marks.css?v=2026121478",
+  "./css/books.css?v=2026121478",
+  "./css/search.css?v=2026121478",
+  "./css/settings.css?v=2026121478",
+  "./css/cards.css?v=2026121478"
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 

@@ -1,0 +1,28 @@
+/* 형광펜과 메모: 선택 막대·형광펜 버튼·알림·메모/색 창 — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
+#bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:7}
+#bar .wrap>div{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px #0003,0 0 14px var(--glow)}
+#bar span{flex:1;font-weight:700;white-space:nowrap;padding-left:7px}   /* 왼쪽에 반 글자쯤 여백 */
+/* 형광펜 버튼의 색 상자(--s0~5)는 화면 색과 상관없이 늘 또렷한 색(흰 버튼 위라서) */
+#highlight{--s0:rgba(233,164,157,.6);--s1:rgba(240,186,130,.6);--s2:rgba(239,217,115,.6);--s3:rgba(176,208,155,.6);--s4:rgba(148,200,221,.6);--s5:rgba(178,164,220,.6)}
+/* 어두운 화면에서는 "가" 아래 노란 줄을 차분하게(밝은 "가" 글자가 잘 보이게) */
+:root[data-skin="navy"] .hl-band,:root[data-skin="ink"] .hl-band,:root[data-skin="espresso"] .hl-band{fill:rgba(232,201,74,.38)}
+#bar button{width:48px;padding:0;flex:none}
+@media(max-width:420px){#bar .wrap>div{gap:3px;padding:5px}#bar button{width:40px}#bar span{font-size:14px}}
+@media(max-width:360px){#bar .wrap>div{gap:2px;padding:4px}#bar button{width:36px}#bar span{font-size:13px}}
+#bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#bar #highlight-icon{width:26px;height:26px}
+#highlight-icon .yellow-mark{stroke:#f5e61b;stroke-width:4.5;stroke-linecap:round}
+#highlight-icon .marker-body{fill:var(--panel);stroke-width:1.7}
+#highlight-color{display:none;width:24px;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--panel);place-items:center;font:800 15px/1 var(--ui);font-style:normal;color:#1c2333}
+#highlight.has-color{background:#fff}   /* 형광펜 색이 잘 보이게 순백색 바탕 (어두운 화면에서도 "가"는 진한 색) */
+#highlight.has-color #highlight-icon{display:none}
+#highlight.has-color #highlight-color{display:grid}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(128px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:30;width:max-content;max-width:90%;text-align:center;pointer-events:none}   /* 알림 위에서 시작한 밀기·터치도 아래로 그대로 */
+#pop{position:fixed;inset:0;z-index:27;background:transparent;display:flex;align-items:flex-end}
+#pop>.wrap{position:relative;z-index:1;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--kb,0px))}   /* 키보드가 뜨면 메모 창이 그 위로(2026-12-17) */
+#pop .box:not(.fixed){max-height:min(80vh,calc(var(--vvh,100vh) - 32px))}
+#pop .box>.memo-save-row{position:sticky;bottom:-14px;z-index:1;margin:0 -14px -14px;padding:10px 14px 14px;background:var(--panel);border-radius:0 0 16px 16px}   /* 메모가 길어 창 안을 스크롤해도 [취소][저장]은 늘 아래에 보여요 */   /* 키보드 위 보이는 높이 안에 들어가게(넘치면 창 안에서 스크롤) */
+#pop .memo-focus-copy{position:fixed;z-index:0;pointer-events:none;margin:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto}
+.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.pal button{padding:0;min-height:48px;font-weight:700}
+.pal button.on{border:2px solid var(--ink);color:var(--ink)}

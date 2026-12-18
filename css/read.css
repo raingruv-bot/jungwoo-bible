@@ -1,0 +1,40 @@
+/* 읽기 화면: 절·절 번호·메모 글씨·장 끝·아래 탭 — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
+.v{display:grid;grid-template-columns:calc(var(--size) * .7 * 1.45 + 10px) minmax(0,1fr);padding:7px 6px;border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:1.5px solid transparent}
+#main .v{margin-left:-10px;grid-template-columns:calc(var(--size) * .7 * 1.45 + 5px - (var(--size) - 21.333px) * .64) minmax(0,1fr)}   /* 선택 상자는 화면 끝에서 6px 그대로. 안쪽 번호 칸만 좁혀서 숫자를 화면 끝 약 21px에 고정(글자 크기·핀치와 상관없이, 2026-12-16 제이쌤) */
+/* 절 번호: 10pt(13.3px), 오른쪽 맞춤 → 본문과의 거리는 늘 같고, 세 자리(100~)는 왼쪽으로 튀어나와요 */
+/* 절 번호: 한글 크기 × 0.7, 한글 첫 줄 세로 가운데(줄 높이를 한글과 같게). 세 자리(100~)는 0.82배 (2026-12-16 B안) */
+.v .n.n3{font-size:calc(var(--size) * .7 * .74);letter-spacing:-.08em}   /* 세 자리(시편 119편 100~176절)는 조금 작고 촘촘하게 — 큰 글씨에서도 선택 상자 안에 들어오게(2026-12-16) */
+.v .n{color:var(--num);font-size:calc(var(--size) * .7);line-height:calc(var(--size) * 1.64);font-weight:700;letter-spacing:-.04em;padding:0 10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
+.v p{margin:0;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;overflow-wrap:anywhere}
+/* 줄 간격은 글꼴 보정(--efs, --hs) 전 기본 크기를 기준으로: 글꼴을 바꿔도 줄 간격이 그대로 (2026-12-16) */
+.v p.en{font-family:var(--ren,var(--en));font-weight:400;line-height:calc(1.65 / var(--efs,1));word-break:normal}
+.v p.en{font-size:calc(var(--size) * var(--efs,1))}   /* 영문 글꼴마다 겉보기 크기 보정(--efs) */
+.v.pair p.en{opacity:.72;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));margin-top:2px}   /* 한영 보기: 영어 크기 설정(pt) */
+.v p.memo-focus-language{visibility:hidden}
+.memo-focus-copy{opacity:1!important;outline:1.5px solid #c9a64b;outline-offset:3px;border-radius:4px;box-shadow:0 0 6px 1px #c9a64b66}
+.v.sel{border-color:var(--accent);border-style:dashed;background-color:var(--sel);box-shadow:0 0 14px var(--glow)}
+.v.kept .n::after{content:"M";display:block;width:max-content;margin:4px 0 0;font:700 9px/1 var(--ui);color:var(--m-mark)}
+#bar #memo:disabled{border-style:dashed;opacity:.35;cursor:not-allowed}
+.memo{display:block;width:100%;text-align:left;border:0;background:none;min-height:0;padding:2px 0 4px;font:var(--hw,700) calc(var(--msize,17px) * var(--hs,1))/calc(1.2 / var(--hs,1)) var(--hand);white-space:pre-wrap;overflow-wrap:anywhere}
+.m0{color:var(--m0)}.m1{color:var(--m1)}.m2{color:var(--m2)}
+textarea[class^="m"]{font:var(--hw,700) calc(19px * var(--hs,1))/calc(1.2 / var(--hs,1)) var(--hand)}
+textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{color:var(--m1);opacity:.45}textarea.m2::placeholder{color:var(--m2);opacity:.45}
+.memo-field{position:relative}
+.memo-field textarea{min-height:50px;max-height:35vh;padding-bottom:10px;resize:none;overflow:auto}
+.memo-actions{position:absolute;right:10px;bottom:10px;display:flex;gap:5px}
+.memo-actions button{min-height:28px;padding:2px 8px;border-radius:6px;font-size:12px;line-height:1}
+.memo-actions .memo-clear{width:30px;padding:0;font-size:17px;background:var(--panel);opacity:.72}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.foot>*{flex:1}
+.foot{justify-content:flex-end}.foot>.next-ch{flex:0 1 50%}   /* 다음 장으로 버튼은 오른쪽 반 */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:6}
+nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1}
+nav.from-notes button[data-tab]{flex:1 1 0;min-width:0;padding-inline:6px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
+nav.from-notes button[data-tab="read"]{flex-grow:.8}nav.from-notes button[data-tab="notes"]{flex-grow:1.2}
+nav.from-notes button.on{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:none}   /* 마이노트에서 들어왔을 땐 '지금 탭' 칠하기 없음 */
+nav button[data-tab="notes"] .ret{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav.from-notes button[data-tab="notes"]{border:1.5px solid var(--accent);font-weight:700}
+nav .star-chip{color:#f2b730;font-weight:800}   /* 별 목록으로 돌아가기의 금색 ★ */
+nav svg.search-chip{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}   /* 검색 결과로: 돋보기 */
+nav.from-notes button[data-tab="read"]{border-color:var(--glow);animation:breatheGlow 4.2s ease-in-out infinite}   /* '성경 계속 읽기': 천천히 숨쉬듯 빛남 */
+@keyframes breatheGlow{0%,100%{box-shadow:0 0 2px 0 var(--glow);border-color:var(--line)}50%{box-shadow:0 0 5px 1px var(--glow),0 0 14px 4px var(--glow);border-color:#d9b35c}}   /* 가장 밝을 때: 처음 시안의 약 75% */
+@media(prefers-reduced-motion:reduce){nav.from-notes button[data-tab="read"]{animation:none;box-shadow:0 0 10px 2px var(--glow)}}
