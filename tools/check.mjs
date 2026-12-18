@@ -97,7 +97,8 @@ await check("1-4", "책 고르기 → 출애굽기 3장", async () => {
 await check("2-1", "낱말 검색 '목자' → 99개, 책별 칩", async () => {
   await click("#find"); await until(`return !document.querySelector("#search").hidden`);
   await search("목자");
-  ok((await text("#results .note")).includes("99개"), "99개가 아님: " + await text("#results .note"));
+  const notes = await ev(`return [...document.querySelectorAll("#results .note")].map(n=>n.textContent).join(" | ")`);   // 맨 위에 '별명' 줄이 먼저 올 수 있어요(2026-12-18)
+  ok(/(^| )99개/.test(notes), "99개가 아님: " + notes);
   ok(await ev(`return document.querySelectorAll("#results .bchip").length>3`), "책별 칩이 없음");
 });
 await check("2-2", "장절 바로 가기 '요 3:16-18' → 본문 3절, 누르면 요한복음 3장 + 테두리", async () => {

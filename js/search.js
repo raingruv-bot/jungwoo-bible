@@ -197,6 +197,7 @@ function searchHelp(){
     item('" " 그대로','따옴표로 묶으면 그 말이 띄어쓰기만 빼고 그대로 붙어 있는 구절만 찾아요.','"하나님의 나라"'),
     item("/ 또는","단어 사이에 /(또는 OR·or)를 넣으면 둘 중 하나라도 들어간 구절을 찾아요.","형제 / 자매","기쁨 / 즐거움 -슬픔"),
     item("장·절 바로 가기","책 이름(줄임말도 돼요)과 장·절을 쓰면 그 구절 본문을 바로 보여 줘요. 범위는 - 또는 ~, 여러 구절은 쉼표(,)나 세미콜론(;)으로 이어 써요. 누르면 첫 절로 가고 끝 절까지 테두리를 쳐 줘요. 책 이름만 쓰면 그 책 1장으로 가는 버튼이 나오고, 한 장짜리 책(유다서 등)은 숫자 하나가 절이에요.","요 3:16","요 3:16-18","롬 8:28,31","요 3:16; 롬 8:28","시 23","Jn 3:16","창세기","유다서 3"),
+    item("★ 별명","'별' 탭에 있는 말씀 별명으로도 찾아요. 이름의 일부만 써도 돼요.","믿음장","사랑장","주기도문","산상수훈","참회시"),
     item("영어로 찾기","영어로 쓰면 영어 성경(BSB)에서 찾아요. 한글과 영어를 섞으면 따로따로 찾아요.","grace","사랑 love"),
     el("p",{className:"note",textContent:"위의 [전체·구약·신약·지금 책] 버튼으로 찾을 범위를 고를 수 있어요."}));
 }
@@ -206,6 +207,26 @@ if(window.visualViewport){
   const kb=()=>{const v=visualViewport,r=document.documentElement.style,h=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop));
     r.setProperty("--kb",h+"px");r.setProperty("--vvh",Math.round(v.height)+"px");requestAnimationFrame(positionMemoFocus)};
   visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);
+}
+/* 별명 검색(2026-12-18): '별' 탭 목록(data/stars.json)의 이름으로 찾기. "믿음장", "사랑장", "주기도문", "참회시" 등
+   별 61개 + '성서 속의 7' 묶음 이름·말씀 이름. 띄어쓰기·따옴표·줄표는 빼고, 이름 안에 들어 있으면 찾아요(2글자 이상) */
+let nickList=null,nickLoading=null;
+const loadNicks=()=>nickList?Promise.resolve(nickList):nickLoading||=fetch(`./data/stars.json?v=${APP_VERSION}`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const L=[];
+    (j.stars||[]).forEach(s=>L.push({name:s.name.replace(/[‘’]/g,""),sub:s.refText,ref:s}));
+    (j.sevens?.groups||[]).forEach(g=>(g.items||[]).forEach(it=>it.ref&&L.push({name:it.title,sub:it.refText,group:g.title,ref:it.ref})));
+    return nickList=L}).catch(()=>{nickLoading=null;return []});   // 못 받아도 낱말 검색은 그대로
+const nickKey=t=>t.replace(/[\s‘’'"“”\-–—·,.?!]/g,"").toLowerCase();
+function findNicks(q){
+  const k=nickKey(q);if(k.length<2||!nickList||SEARCH_OPS.test(q))return [];
+  return nickList.filter(n=>nickKey(n.name).includes(k)||(n.group&&nickKey(n.group).includes(k)));
+}
+function nickButton(n){
+  const r=n.ref,b=KO.indexOf(r.book);if(b<0)return "";
+  const c=r.chapterStart-1,v=r.verseStart?r.verseStart-1:undefined;
+  const marks=v===undefined?null:r.chapterEnd===r.chapterStart?[[v,(r.verseEnd||r.verseStart)-1]]:[[v,v]];
+  return el("button",{className:"hit jump nick",onclick:async()=>{if(st.mode==="en")st.mode="both";$("#search").hidden=true;showBack("search");addRecent(query);await go(b,c,v,marks)}},
+    el("b",{textContent:"★ "+n.name}),el("small",{className:"jref",textContent:n.sub+(n.group?" · "+n.group:"")}));
 }
 let runId=0,fuzzyWait=false;   // fuzzyWait: 빠른 검색에서 비슷한 구절 찾기를 미뤄 둔 상태
 async function run(fuzzy=true){
@@ -254,7 +275,7 @@ async function run(fuzzy=true){
   const ws=q.split(/\s+/),koQ=ws.filter(w=>/[가-힣ㄱ-ㅎ]/.test(w)).join(" "),enQ=ws.filter(w=>/[a-z]/i.test(w)&&!/[가-힣]/.test(w)).join(" ");
   const ops=SEARCH_OPS.test(q);   // 기호를 쓰면 언어를 나누지 않고, 한글이 있으면 한글 성경에서
   const groups=!ops&&koQ&&enQ?[["ko",koQ],["en",enQ]]:[[/[가-힣ㄱ-ㅎ]/.test(q)?"ko":/[a-z]/i.test(q)?"en":"ko",q]];
-  try{await Promise.all(groups.map(([l])=>bible(l)))}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
+  try{await Promise.all([...groups.map(([l])=>bible(l)),loadNicks()])}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
   await new Promise(r=>setTimeout(r,20));
   if(mine!==runId)return;
   out.textContent="";
@@ -263,9 +284,12 @@ async function run(fuzzy=true){
   if(ob!==null){const ko=/[가-힣]/.test(q);
     out.append(el("button",{className:"hit jump",onclick:async()=>{if(!ko&&st.mode==="ko")st.mode="both";if(ko&&st.mode==="en")st.mode="both";$("#search").hidden=true;showBack("search");await go(ob,0)}},
       el("b",{textContent:ko?`${KO[ob]} 1${unit(ob)}으로 가기 →`:`Go to ${EN[ob]} 1 →`}),el("small",{className:"jref",textContent:ko?`${EN[ob]} 1`:`${KO[ob]} 1${unit(ob)}`})))}
+  const nicks=ob===null?findNicks(q):[];   // 별명이 맞으면 맨 위에(아래 낱말 검색 결과도 그대로)
+  if(nicks.length){out.append(el("p",{className:"note",textContent:`별명 ${nicks.length}개 · 누르면 그 말씀으로 가요.`}));nicks.slice(0,20).forEach(n=>out.append(nickButton(n)))}
+  const top=ob!==null||nicks.length>0;   // 맨 위에 바로 가기가 있으면 비슷한 구절 찾기는 안 해요
   for(const [lang,gq] of groups){
-    const {hits,words,needFuzzy,suggest}=find(lang,gq,fuzzy&&ob===null);if(needFuzzy&&ob===null)fuzzyWait=true;   // 책 이름만 쓰면 비슷한 구절은 안 찾아요
-    if(ob!==null&&!hits.length&&groups.length===1)continue;
+    const {hits,words,needFuzzy,suggest}=find(lang,gq,fuzzy&&!top);if(needFuzzy&&!top)fuzzyWait=true;   // 책 이름만 쓰면 비슷한 구절은 안 찾아요
+    if(top&&!hits.length&&groups.length===1)continue;
     const sw=lang==="ko"?krvSwaps(gq):[];
     if(sw.length)out.append(el("p",{className:"note krv-note",textContent:`이 앱 본문은 개역한글이라 ${sw.map(w=>`'${w}'`).join(", ")}${(n=>n%28===0||n%28===8?"로":"으로")(sw[sw.length-1].slice(-1).charCodeAt(0)-44032)} 찾았어요.`}));   // 책 이름 버튼만 있으면 '찾은 구절이 없어요'는 안 써요
     const loose=hits.length&&hits[0].level>=2,some=hits.length&&hits[0].level>=3,head=groups.length>1?(lang==="ko"?`한글 성경 "${gq}" · `:`영어 성경 "${gq}" · `):"";
