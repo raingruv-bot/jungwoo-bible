@@ -8,20 +8,25 @@ const APP_SHELL = [
   "./icon-512.png",
   "./card-ribbon.webp?v=2",   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(index.html 두 곳도 같이)
   // 화면 모양(CSS) 파일 — 인터넷 없이도 열리게 미리 저장(2026-12-18). v 숫자 = APP_VERSION(tools/bump_version.py가 같이 올려요)
-  "./css/base.css?v=2026121478",
-  "./css/read.css?v=2026121478",
-  "./css/notes.css?v=2026121478",
-  "./css/marks.css?v=2026121478",
-  "./css/books.css?v=2026121478",
-  "./css/search.css?v=2026121478",
-  "./css/settings.css?v=2026121478",
-  "./css/cards.css?v=2026121478"
+  "./css/base.css?v=2026121479",
+  "./css/read.css?v=2026121479",
+  "./css/notes.css?v=2026121479",
+  "./css/marks.css?v=2026121479",
+  "./css/books.css?v=2026121479",
+  "./css/search.css?v=2026121479",
+  "./css/settings.css?v=2026121479",
+  "./css/cards.css?v=2026121479",
+  // 성경 장·절 수(작은 파일). 본문을 받기 전에도 장 넘기기·책 고르기를 해요(2026-12-18)
+  "./data/bible/counts.js?v=2026121479"
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 
-// 성경 본문(한글 4.5MB·영어 3.9MB)도 처음 설치할 때 미리 저장해요 → 인터넷 없이도 두 언어 다 보임(2026-12-17)
+// 성경 본문(한글 4.4MB·영어 4.0MB)도 처음 설치할 때 뒤에서 미리 저장해요 → 인터넷 없이도 두 언어 다 보임(2026-12-17)
+// 2026-12-18부터 책 한 권씩 파일이 나뉘어 있어요: data/bible/ko/01.json(창세기) … 66.json(요한계시록), en도 같아요.
+// 앱은 지금 읽는 책만 먼저 받아서 빨리 열리고, 나머지 책은 여기서 천천히 모아 둬요
 // 카드 그림 66장(모두 88MB)은 너무 커서 미리 저장하지 않아요. 한 번 본 그림만 아래 cacheFirst가 보관해요
-const BIBLE_DATA = ["./ko.json", "./en.json"];
+const BIBLE_DATA = ["ko", "en"].flatMap(lang =>
+  Array.from({ length: 66 }, (_, b) => `./data/bible/${lang}/${String(b + 1).padStart(2, "0")}.json`));
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -39,6 +44,10 @@ self.addEventListener("activate", event => {
       .then(keys => Promise.all(keys
         .filter(key => key.startsWith("jeongwoo-bible-") && key !== CACHE_NAME)
         .map(key => caches.delete(key))))
+      // 예전 통째 본문 파일(ko.json·en.json, 8MB)은 이제 안 써요 → 폰 저장 공간에서 지워요(2026-12-18)
+      .then(() => caches.open(CACHE_NAME))
+      .then(cache => Promise.all(["./ko.json", "./en.json"].map(url => cache.delete(url))))
+      .catch(() => {})
       .then(() => self.clients.claim())
   );
 });

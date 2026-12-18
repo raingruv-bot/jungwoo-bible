@@ -45,14 +45,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400&family=EB+Garamond:wght@400;600;800&family=Almendra&family=Inter:wght@400&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121478">
-<link rel="stylesheet" href="css/read.css?v=2026121478">
-<link rel="stylesheet" href="css/notes.css?v=2026121478">
-<link rel="stylesheet" href="css/marks.css?v=2026121478">
-<link rel="stylesheet" href="css/books.css?v=2026121478">
-<link rel="stylesheet" href="css/search.css?v=2026121478">
-<link rel="stylesheet" href="css/settings.css?v=2026121478">
-<link rel="stylesheet" href="css/cards.css?v=2026121478">
+<link rel="stylesheet" href="css/base.css?v=2026121479">
+<link rel="stylesheet" href="css/read.css?v=2026121479">
+<link rel="stylesheet" href="css/notes.css?v=2026121479">
+<link rel="stylesheet" href="css/marks.css?v=2026121479">
+<link rel="stylesheet" href="css/books.css?v=2026121479">
+<link rel="stylesheet" href="css/search.css?v=2026121479">
+<link rel="stylesheet" href="css/settings.css?v=2026121479">
+<link rel="stylesheet" href="css/cards.css?v=2026121479">
 
 <header><div class="wrap">
   <div class="row location-row">
@@ -97,6 +97,7 @@
 </div>
 <div id="toast" role="status" hidden></div>
 
+<script src="data/bible/counts.js?v=2026121479"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 if(window.__framed)throw new Error("틀 바깥 창: 앱은 틀 안쪽 창에서만 켜져요");
 const KO="창세기,출애굽기,레위기,민수기,신명기,여호수아,사사기,룻기,사무엘상,사무엘하,열왕기상,열왕기하,역대상,역대하,에스라,느헤미야,에스더,욥기,시편,잠언,전도서,아가,이사야,예레미야,예레미야애가,에스겔,다니엘,호세아,요엘,아모스,오바댜,요나,미가,나훔,하박국,스바냐,학개,스가랴,말라기,마태복음,마가복음,누가복음,요한복음,사도행전,로마서,고린도전서,고린도후서,갈라디아서,에베소서,빌립보서,골로새서,데살로니가전서,데살로니가후서,디모데전서,디모데후서,디도서,빌레몬서,히브리서,야고보서,베드로전서,베드로후서,요한일서,요한이서,요한삼서,유다서,요한계시록".split(",");
@@ -151,7 +152,9 @@ if(!KFONTS.some(f=>f[0]===st.kf))st.kf=KFONTS[0][0];   // 읽기 한글 글꼴
 if(!EFONTS.some(f=>f[0]===st.ef))st.ef=EFONTS[0][0];   // 읽기 영문 글꼴
 st.kb=st.kb===true;                                     // 한글 굵게
 if(!FX.includes(st.fx))st.fx="slide";
-const data={},pending={};
+// 성경 본문은 책 한 권씩 받아요(코드 나누기 3단계, 2026-12-18). data.ko[책] = [장][절] 글자. 아직 안 받은 책은 비어 있어요.
+// 장 수·절 수는 data/bible/counts.js(BIBLE_VN)에 미리 있어서 본문 없이도 알 수 있어요
+const data={ko:[],en:[]},pending={},allLoaded={};
 let tab="read",sel=new Set(),saved=new Map(),col=null,ready=false,cardV=null;
 let selectionDrag=null,memoFocus=null;
 // (2026-12-17) 카드 한글 기본을 30→27px로 줄이면서, 예전에 기억한 배율은 한 번 100%로 되돌려요
@@ -160,15 +163,23 @@ let cardFontScale=(()=>{const n=Number(st.cs);return n>=.7&&n<=1.5?n:1})();   //
 const DRAG_SCROLL_INTERVAL=50,DRAG_SCROLL_STEP=8;
 let query="",scope="all",shown=40,filter="all",order="recent",undo=null;
 
-function bible(lang){
-  return pending[lang]||=fetch(lang+".json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>data[lang]=d).catch(e=>{delete pending[lang];throw e});
+const bookUrl=(l,b)=>`data/bible/${l}/${String(b+1).padStart(2,"0")}.json`;   // 01 창세기 … 66 요한계시록
+function book(l,b){   // 한 권 받기(이미 받았으면 바로)
+  if(data[l][b])return Promise.resolve(data[l][b]);
+  const k=l+b;
+  return pending[k]||=fetch(bookUrl(l,b)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>data[l][b]=d).finally(()=>{delete pending[k]});
 }
+const books=(l,bs)=>Promise.all([...new Set(bs)].map(b=>book(l,b)));
+// 66권이 다 있어야 할 때(낱말 검색)
+function bible(l){return allLoaded[l]||=books(l,KO.map((_,b)=>b)).catch(e=>{delete allLoaded[l];throw e})}
+const chCount=b=>BIBLE_VN.ko[b].length;               // 그 책의 장 수
+const vCount=(l,b,c)=>BIBLE_VN[l][b]?.[c]||0;         // 그 장의 절 수(언어별)
 const langs=()=>st.mode==="both"?["ko","en"]:[st.mode];
 const id=(b,c,v)=>`b${b}c${c}v${v}`;
 const unit=b=>b===18?"편":"장";
 const refKo=(b,c,v)=>`${KO[b]} ${c+1}${unit(b)}`+(v===undefined?"":` ${v+1}절`);
-const verse=(l,b,c,v)=>data[l][b][c][v]||(l==="en"?"(BSB 본문에는 없는 절)":"(본문 없음)");
-const verseCount=(b,c)=>Math.max(...["ko",...langs()].map(l=>data[l][b][c].length));
+const verse=(l,b,c,v)=>data[l][b]?.[c]?.[v]||(l==="en"?"(BSB 본문에는 없는 절)":"(본문 없음)");
+const verseCount=(b,c)=>Math.max(...["ko",...langs()].map(l=>vCount(l,b,c)));
 let toastTimer;
 function toast(t){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,2200)}
 
@@ -292,7 +303,6 @@ function positionSelectionBar(){
   bar.style.top=`${Math.max(0,top)}px`;
 }
 function paintHead(){
-  if(!data.ko)return;
   const {b,c}=st;
   const title=$("#title");title.textContent="";
   title.append(bookLabel(b));
@@ -430,7 +440,7 @@ async function render(focusVerse){
   paintBar();
   if(tab==="notes")return renderNotes();
   const want=st.b+":"+st.c+":"+st.mode;
-  try{await Promise.all(["ko",...langs()].map(bible))}catch{return fail()}
+  try{await Promise.all(["ko",...langs()].map(l=>book(l,st.b)))}catch{return fail()}
   if(tab!=="read"||want!==st.b+":"+st.c+":"+st.mode)return;
   const {b,c}=st;
   paintHead();
@@ -469,15 +479,15 @@ function markRanges(marks){
   }
 }
 function nextPlace(d){
-  if(!data.ko)return null;let {b,c}=st;c+=d;
-  if(c<0){if(!b)return null;b--;c=data.ko[b].length-1}
-  else if(c>=data.ko[b].length){if(b===65)return null;b++;c=0}
+  let {b,c}=st;c+=d;
+  if(c<0){if(!b)return null;b--;c=chCount(b)-1}
+  else if(c>=chCount(b)){if(b===65)return null;b++;c=0}
   return [b,c];
 }
 function step(d){return turn(d)}
 function stepBook(d){
   const b=st.b+d;
-  if(!data.ko||b<0||b>=KO.length)return;
+  if(b<0||b>=KO.length)return;
   return go(b,0);
 }
 
@@ -876,7 +886,6 @@ function sheetSwipe(w,close){
   w.addEventListener("click",e=>{if(swiped){e.stopPropagation();e.preventDefault();swiped=false}},true);   // 밀다가 버튼이 눌리지 않게
 }
 function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이면 별 목록으로 돌아온 것
-  if(!data.ko)return;
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   let testament=String(start).startsWith("stars")?2:st.b<39?0:1;   // 0 구약, 1 신약, 2 별
   const tabs=el("div",{className:"book-tabs",role:"group"});
@@ -907,10 +916,9 @@ function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이
   tabs.append(oldTab,newTab,starTab);w.append(tabs,grid,starPane);sheetSwipe(w,()=>{s.hidden=true});renderBooks();   // 닫기는 폰 ◁ 또는 왼쪽으로 밀기
 }
 function openChapters(b=st.b){
-  if(!data.ko)return;
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   const g=el("div",{className:"grid num"});
-  data.ko[b].forEach((_,c)=>g.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c)))));
+  for(let c=0;c<chCount(b);c++)g.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c))));
   w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks})),el("h2",{className:"book-heading"},bookLabel(b)),g);
   sheetSwipe(w,()=>{s.hidden=true});   // 책 목록처럼 왼쪽으로 밀면 닫혀요
 }
@@ -1128,8 +1136,6 @@ async function run(fuzzy=true){
   const q=query.trim(),mine=++runId;out.textContent="";fuzzyWait=false;
   if(!q){out.append(recentBox(),searchHelp());return}   // 최근 검색이 사용법 위에
   out.append(el("p",{className:"note",textContent:"찾는 중…"}));
-  try{await bible("ko")}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
-  if(mine!==runId)return;
   // 장절 바로 가기(2026-12-17): "요 3:16", "요한복음 3장 16절", "시 23", "John 3:16" → 맨 위에 '바로 가기' 하나만
   // 범위(16-18, 16~18)·여러 구절(28,31 / ;)도 알아들어요. 같은 장끼리 한 칸에 본문을 모두 보여 주고, 장이 다르면 칸을 따로
   // "요1"·"요 1"(2·3도)은 요한복음 1장도, 요한일서 1장도 될 수 있어서 바로 가기를 둘 다(2026-12-18). 붙여 쓰면 요한일서, 띄어 쓰면 요한복음이 위
@@ -1137,7 +1143,8 @@ async function run(fuzzy=true){
   if(refs?.err){out.textContent="";out.append(el("p",{className:"note",textContent:refs.err+" 장·절을 다시 확인해 주세요."}));return}
   if(refs){
     const lang=/[가-힣]/.test(q)?"ko":"en";
-    if(lang==="en")try{await bible("en")}catch{}
+    // 바로 가기는 그 책만 받아요(66권을 다 받지 않아도 돼요, 2026-12-18)
+    try{await books(lang,refs.map(r=>r.b))}catch{if(lang==="ko"){out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}}
     if(mine!==runId)return;
     out.textContent="";
     const groups=[];
@@ -1232,7 +1239,7 @@ const BOOK_ONLY=new Map();
 [KO,EN].forEach(list=>list.forEach((n,b)=>BOOK_ONLY.set(n.replace(/\s/g,"").toLowerCase(),b)));
 Object.entries(BOOK_ALIASES).forEach(([b,names])=>names.split(",").forEach(n=>{const k=n.replace(/\s/g,"").toLowerCase();if(/[가-힣]/.test(k)?k.length>=2:k.length>=4)BOOK_ONLY.has(k)||BOOK_ONLY.set(k,+b)}));
 const bookOnly=q=>{const b=BOOK_ONLY.get(q.replace(/\s/g,"").toLowerCase());return b===undefined?null:b};
-const vmaxOf=(b,c)=>Math.max(data.ko[b][c].length,data.en?.[b]?.[c]?.length||0);
+const vmaxOf=(b,c)=>Math.max(vCount("ko",b,c),vCount("en",b,c));
 /* 장절 여러 개·범위(2026-12-17): "요 3:16-18", "요 3:16~18", "요한복음 3장 16-18절", "롬 8:28,31", "요 3:16; 롬 8:28", "마 5:1-7:29".
    돌려주는 것: [{b,c,v,v2,c2}] — v가 null이면 장 전체, c2가 있으면 장을 넘는 범위. 하나라도 못 알아들으면 null(그러면 단어 검색) */
 function parseRefs(q){
@@ -1252,13 +1259,13 @@ function parseRefs(q){
       if(k===undefined||k===null)continue;
       b=k;rest=r;break;
     }
-    if(b===null||!data.ko?.[b])return null;
+    if(b===null||!BIBLE_VN.ko[b])return null;
     book=b;
     if(!/[:.장편]/.test(rest))rest=rest.replace(/^\s*(\d+)\s+(\d+)/,"$1:$2");   // "창 1 1" → 1:1, "요 3 16-18" → 3:16-18
     const r=rest.replace(/\s*(장|편)\s*/g,":").replace(/절/g,"").replace(/\s+/g,"").replace(/\./g,":").replace(/:(?=[,\-]|$)/g,"");
     let ch=null;
     // 없는 장·절이면(2026-12-17) {err:"요한복음은 21장까지 있어요"}로 알려 줘요. 한 장짜리 책(오바댜·빌레몬서·요한이서·삼서·유다서)은 숫자 하나 = 절
-    const nch=data.ko[b].length,one=nch===1&&!/[장편]/.test(rest);
+    const nch=chCount(b),one=nch===1&&!/[장편]/.test(rest);
     const jo=w=>{const n=w.charCodeAt(w.length-1)-44032;return w+(n>=0&&n<11172&&n%28===0?"는":"은")};
     const chErr=()=>({err:`${jo(KO[b])} ${nch}${unit(b)}까지 있어요.`}),
       vErr=c=>({err:nch===1?`${jo(KO[b])} 1${unit(b)}뿐이고 ${vmaxOf(b,0)}절까지 있어요.`:`${KO[b]} ${jo(c+1+unit(b))} ${vmaxOf(b,c)}절까지 있어요.`});
@@ -1286,7 +1293,7 @@ function parseRefs(q){
 
 /* ───── 복사 ───── */
 async function verseText(b,c,vs){
-  await Promise.all(langs().map(bible));
+  await Promise.all(langs().map(l=>book(l,b)));
   const range=vs.length>1&&vs[vs.length-1]-vs[0]===vs.length-1?`${vs[0]+1}-${vs[vs.length-1]+1}`:vs.map(v=>v+1).join(",");
   return langs().map(l=>{
     const body=vs.map(v=>(vs.length>1?`${v+1} `:"")+(data[l][b][c][v]||"")).join("\n");
@@ -1316,9 +1323,11 @@ function fitHandChip(box){
   while(size>10&&s.getBoundingClientRect().width>room){size-=.5;s.style.fontSize=size+"px"}
 }
 async function renderNotes(){
-  try{await Promise.all(["ko",...langs()].map(bible))}catch{return fail()}
+  // 담아 둔 구절이 있는 책만 받아요(2026-12-18)
+  const need=[st.b,...[...saved.values()].map(d=>d.b).filter(b=>Number.isInteger(b)&&b>=0&&b<66)];
+  try{await Promise.all(["ko",...langs()].map(l=>books(l,need)))}catch{return fail()}
   // 한글 본문에 없는 절(영어에만 있는 절)을 담아 두었으면 영어 본문도 불러와요(화면을 비우기 전에)
-  if(!data.en&&[...saved.values()].some(d=>!data.ko[d.b]?.[d.c]?.[d.v])){try{await bible("en")}catch{}}
+  if(!langs().includes("en")&&[...saved.values()].some(d=>!data.ko[d.b]?.[d.c]?.[d.v])){try{await books("en",need)}catch{}}
   if(tab!=="notes")return;
   const m=$("#main");m.textContent="";
   // 위 구간(제목·고르기 버튼·깃발+정렬 탭)은 화면 위에 붙어 있고, 아래 목록만 스크롤돼요
@@ -1403,7 +1412,7 @@ let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardHintEn=false,cardDrawVe
 const initialHistoryState=history.state&&typeof history.state==="object"?history.state:{};
 let exitHistoryMarker=initialHistoryState[EXIT_HISTORY_KEY]||`exit-${Date.now()}-${++cardHistorySequence}`;
 if(!initialHistoryState[EXIT_HISTORY_KEY])history.pushState({...initialHistoryState,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
-const cardVerseCount=(b,c)=>Math.max(data.ko[b][c].length,data[cardMode]?.[b]?.[c]?.length||0);
+const cardVerseCount=(b,c)=>Math.max(vCount("ko",b,c),vCount(cardMode,b,c));
 /* 긴 책 제목만 작게(2026-12-17): 제목 글자 폭이 리본 띠의 글자 자리(리본 폭×60%)를 넘으면 딱 들어갈 만큼 줄여요 */
 function fitCardTitle(){
   const ref=$("#cards .cref"),text=ref?.querySelector(".ct")?.firstChild;
@@ -1623,7 +1632,7 @@ async function captureCard(){
   finally{button.disabled=false}
 }
 function openCards(){
-  if(!data.ko)return;
+  if(!data.ko[st.b])return;   // 읽기 화면 본문이 아직 없으면
   const state=history.state&&typeof history.state==="object"?history.state:{};
   cardHistoryMarker=`${Date.now()}-${++cardHistorySequence}`;
   history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");
@@ -1669,7 +1678,7 @@ function cardResize(delta){
 async function drawCard(dir){
   const drawVersion=++cardDrawVersion;
   stash("pos",st);
-  try{await Promise.all(["ko",...(cardMode==="en"?["en"]:[])].map(bible))}catch{if(drawVersion===cardDrawVersion)toast("본문을 불러오지 못했어요");return}
+  try{await Promise.all(["ko",...(cardMode==="en"?["en"]:[])].map(l=>book(l,st.b)))}catch{if(drawVersion===cardDrawVersion)toast("본문을 불러오지 못했어요");return}
   if(cardV===null||drawVersion!==cardDrawVersion)return;
   const {b,c}=st,v=cardV,box=$("#cards"),top=box.querySelector(".ctop"),reference=box.querySelector(".cref"),body=box.querySelector(".cbody"),bot=box.querySelector(".cbot");
   if(CARD_BACKGROUNDS[b])box.style.setProperty("--card-background",`url("${new URL(CARD_BACKGROUNDS[b],location.href).href}")`); // 온 주소로: 변수 안 url()은 css/cards.css 기준으로 풀려서 css/… 로 잘못 찾음
@@ -1824,7 +1833,7 @@ function openCardSettings(){
 // keep: 설정창 안에서 한글/Eng를 바꿔 창을 그 언어로 다시 열 때, 휠에 고르던 책·장·구약신약을 그대로
 function openWheel(keep){
   if(!keep||keep.b==null)keep=null;
-  if(cardV===null||wheelNode||!data.ko)return;
+  if(cardV===null||wheelNode)return;
   let shownBook=keep?keep.b:st.b;
   const en=cardMode==="en";   // Eng 모드면 책 이름·버튼을 영어로
   const unitOf=b=>en?"":unit(b);
@@ -1834,7 +1843,7 @@ function openWheel(keep){
   const chapters=wheelColumn(i=>String(i+1),()=>{});
   const books=wheelColumn(i=>en?EN[off+i]:KO[off+i],i=>{
     const b=off+i;if(b===shownBook)return;
-    shownBook=b;unitNode.textContent=unitOf(b);chapters.fill(data.ko[b].length,0);   // 책을 바꾸면 1장부터
+    shownBook=b;unitNode.textContent=unitOf(b);chapters.fill(chCount(b),0);   // 책을 바꾸면 1장부터
   });
   const T={old:en?"Old":"구약",new:en?"New":"신약"};
   const testaBtn=el("button",{type:"button",className:"wheel-testa",onclick:()=>setTesta(testa==="old"?"new":"old")});
@@ -1843,13 +1852,13 @@ function openWheel(keep){
     testa=t;off=t==="old"?0:NT;
     const here=st.b>=off&&st.b<(t==="old"?NT:KO.length);
     shownBook=kb??(here?st.b:off);unitNode.textContent=unitOf(shownBook);
-    books.fill(t==="old"?NT:KO.length-NT,shownBook-off);chapters.fill(data.ko[shownBook].length,kc??(here?st.c:0));
+    books.fill(t==="old"?NT:KO.length-NT,shownBook-off);chapters.fill(chCount(shownBook),kc??(here?st.c:0));
     const other=t==="old"?"new":"old";
     testaBtn.replaceChildren(el("span",{className:"so-t"},el("span",{textContent:T[other]}),el("span",{className:"cur",textContent:T[t]})),el("i",{className:"so-a",textContent:"⇅"}));
     testaBtn.setAttribute("aria-label",(en?"Switch testament (now ":"구약·신약 바꾸기 (지금 ")+T[t]+")");
   }
   const choose=()=>{
-    const b=off+books.index(),c=b===shownBook?Math.min(chapters.index(),data.ko[b].length-1):0;
+    const b=off+books.index(),c=b===shownBook?Math.min(chapters.index(),chCount(b)-1):0;
     closeWheel();
     if(b===st.b&&c===st.c)return;
     st.b=b;st.c=c;cardV=0;navigator.vibrate?.(8);drawCard();
@@ -2156,7 +2165,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121478;
+const APP_VERSION=2026121479;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
@@ -2194,7 +2203,7 @@ async function getLatest(btn){
     if("caches" in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("jeongwoo-bible-")).map(k=>caches.delete(k)))}
     const reg="serviceWorker" in navigator&&await navigator.serviceWorker.getRegistration();
     if(reg)await reg.update().catch(()=>{});
-    await Promise.all(["./","./index.html","./ko.json"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));
+    await Promise.all(["./","./index.html",bookUrl("ko",st.b)].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));
   }finally{location.reload()}
 }
 setTimeout(checkVersion,3000);
@@ -2228,11 +2237,11 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
   if("serviceWorker" in navigator&&window.isSecureContext){
     navigator.serviceWorker.register("./sw.js")
       .catch(error=>console.error("Service worker registration failed:",error));
-    // 앱을 열고 4초 뒤 뒤에서 확인: 성경 본문(한글·영어)이 저장돼 있지 않으면 받아 둬요
-    // ('지금 받기'로 저장소를 비운 뒤에도 인터넷 없이 두 언어가 다 보이게, 2026-12-17)
+    // 앱을 열고 4초 뒤 뒤에서 확인: 성경 본문(한글·영어 66권씩)이 저장돼 있지 않으면 받아 둬요
+    // ('지금 받기'로 저장소를 비운 뒤에도 인터넷 없이 두 언어가 다 보이게, 2026-12-17 / 책별 파일, 2026-12-18)
     window.addEventListener("load",()=>setTimeout(()=>{
       if(!("caches" in window)||!navigator.serviceWorker.controller)return;
-      ["ko.json","en.json"].forEach(u=>caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{}));
+      ["ko","en"].forEach(l=>KO.forEach((_,b)=>{const u=bookUrl(l,b);caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})}));
     },4000));
   }
 })();
