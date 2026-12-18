@@ -17,7 +17,20 @@ function applyLook(){
   r.style.setProperty("--rko",`"${st.kf}","Noto Serif KR",serif`);r.style.setProperty("--ren",`"${st.ef}",Georgia,serif`);r.style.setProperty("--rkw",st.kb?700:400);
   r.style.setProperty("--efs",ef[3]);
   r.dataset.skin=skinId();
+  inkGap();
   setThemeColor(getComputedStyle(r).getPropertyValue("--bg").trim());
+}
+/* 한/Eng 보기에서 영어 줄 첫 글자가 한글 줄보다 왼쪽으로 튀어나와 보이는 것 맞추기(2026-12-18)
+   글꼴마다 글자 왼쪽에 빈 틈이 있는데 한글 글꼴이 영어보다 커요. 글자들의 평균 틈(글자 크기에 대한 비율)을 재서
+   --kink(한글)·--eink(영어)로 두면 css/read.css가 그 차이만큼 영어 줄을 오른쪽으로 들여요.
+   굵은 한글 줄은 눈으로 볼 때 경계가 조금 더 안쪽에 있어 보여서, 한글 글자 크기의 4%만큼 더 들여요(폰 사진으로 맞춤) */
+function inkGap(){
+  const kf=`${st.kb?700:400} 100px "${st.kf}"`,ef=`400 100px "${st.ef}"`,r=document.documentElement.style;
+  const avg=(font,chars)=>{const c=(inkGap.c||=document.createElement("canvas").getContext("2d"));c.font=font;
+    return [...chars].reduce((s,ch)=>s-c.measureText(ch).actualBoundingBoxLeft,0)/chars.length/100};
+  const set=()=>{try{r.setProperty("--kink",avg(kf,"내것몸줄없사하그이여너주모구우저아나또만").toFixed(4));r.setProperty("--eink",avg(ef,"Iabtnhwsoefgdmpcly").toFixed(4))}catch{}};
+  if(!document.fonts?.load)return;
+  Promise.all([document.fonts.load(kf,"내것몸줄없사하그이여너주모구우저아나또만"),document.fonts.load(ef,"Iabtnhwsoefgdmpcly")]).then(set,set);
 }
 // 폰 맨 위 띠 색 = 지금 화면 배경색(어두운 화면에서 띠만 밝게 보이지 않게, 2026-12-17)
 function setThemeColor(color){
