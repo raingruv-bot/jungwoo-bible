@@ -1,0 +1,75 @@
+/* 정우의 성경 — js/books.js : 책·장 고르기 창(구약·신약·별 탭)
+   (코드 나누기 4단계, 2026-12-18) index.html이 js 파일을 차례대로 불러요. 앞 파일의 함수·변수를 그대로 써요. */
+/* ───── 책·장 고르기 ───── */
+// 책 고르기 버튼: 이름이 버튼 폭을 넘치는 것만 0.5px씩 줄여요(한글 최소 13px, 영어 최소 9px)
+function fitBookNames(grid){
+  grid.querySelectorAll(".book-option .book-ko,.book-option .book-en").forEach(s=>{
+    s.style.fontSize="";
+    const box=s.parentElement.clientWidth,min=s.classList.contains("book-ko")?13:9;
+    let f=parseFloat(getComputedStyle(s).fontSize);
+    while(s.scrollWidth>box-2&&f>min){f-=.5;s.style.fontSize=f+"px"}
+  });
+}
+/* 책·별 창: 왼쪽으로 밀면 창이 따라가다가 닫혀요(폰 ◁와 같은 일). 세로 스크롤은 그대로 */
+function sheetSwipe(w,close){
+  let x0=null,y0=0,dx=0,on=null,swiped=false,bar=null;
+  w.style.touchAction="pan-y";
+  w.addEventListener("touchstart",e=>{
+    swiped=false;on=null;dx=0;x0=null;
+    if(e.touches.length!==1||e.target.closest(".seven-sheet,.seven-shade"))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;w.style.transition="";
+  },{passive:true});
+  w.addEventListener("touchmove",e=>{
+    if(x0===null)return;
+    const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;
+    if(on===null){if(Math.abs(mx)<12&&Math.abs(my)<12)return;on=mx<0&&Math.abs(mx)>Math.abs(my)*1.4;
+      if(on){swiped=true;bar=w.querySelector(".stars-sevenbar");if(bar)bar.style.opacity="0"}}   // 아래 고정 상자는 밀리는 동안 잠깐 숨겨요
+    if(!on)return;
+    dx=Math.min(0,mx);w.style.transform=`translateX(${dx}px)`;w.style.opacity=String(Math.max(.2,1+dx/innerWidth));
+  },{passive:true});
+  const end=()=>{
+    if(!on){x0=null;return}
+    on=null;x0=null;w.style.transition="transform .2s ease-out,opacity .2s ease-out";
+    if(dx<-Math.min(90,innerWidth*.25)){w.style.transform="translateX(-100%)";w.style.opacity="0";setTimeout(close,200)}
+    else{w.style.transform="";w.style.opacity="";setTimeout(()=>{if(bar)bar.style.opacity=""},200)}
+  };
+  w.addEventListener("touchend",end);w.addEventListener("touchcancel",end);
+  w.addEventListener("click",e=>{if(swiped){e.stopPropagation();e.preventDefault();swiped=false}},true);   // 밀다가 버튼이 눌리지 않게
+}
+function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이면 별 목록으로 돌아온 것
+  const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
+  let testament=String(start).startsWith("stars")?2:st.b<39?0:1;   // 0 구약, 1 신약, 2 별
+  const tabs=el("div",{className:"book-tabs",role:"group"});
+  tabs.setAttribute("aria-label","성경 책 분류");
+  const grid=el("div",{className:"grid books"});
+  const oldTab=el("button",{className:"book-tab",textContent:"구약",onclick:()=>selectTestament(0)});
+  const newTab=el("button",{className:"book-tab",textContent:"신약",onclick:()=>selectTestament(1)});
+  const starTab=el("button",{className:"book-tab star-tab",onclick:()=>selectTestament(2)});
+  // 별 탭: 오른쪽 위에 반짝이 두 개가 살랑살랑 떠다니며 빛나요(시안 B)
+  const spark=`<path d="M12 1C12.8 8 16 11.2 23 12 16 12.8 12.8 16 12 23 11.2 16 8 12.8 1 12 8 11.2 11.2 8 12 1z"/>`;
+  starTab.innerHTML=`별<svg class="tw tw1" viewBox="0 0 24 24" aria-hidden="true">${spark}</svg><svg class="tw tw2" viewBox="0 0 24 24" aria-hidden="true">${spark}</svg>`;
+  const starPane=el("div",{className:"stars-pane"});   // 별 탭 내용은 js/stars.js가 채워요
+  const renderBooks=()=>{
+    [oldTab,newTab,starTab].forEach((x,i)=>{x.classList.toggle("on",testament===i);x.setAttribute("aria-pressed",String(testament===i))});
+    grid.hidden=testament===2;starPane.hidden=testament!==2;
+    if(testament===2){
+      if(window.Stars)Stars.render(starPane,s,start==="stars-back");
+      else{starPane.textContent="";starPane.append(el("p",{className:"note",textContent:"별 목록을 불러오는 중이에요… 잠시 뒤 다시 눌러 주세요."}))}
+      start=null;return;
+    }
+    starPane.textContent="";
+    const [from,end]=testament===0?[0,39]:[39,66];
+    grid.textContent="";
+    for(let b=from;b<end;b++)grid.append(el("button",{className:`book-option${b===st.b?" on":""}`,onclick:()=>openChapters(b)},bookLabel(b),ribbons(colorSet(d=>d.b===b))));
+    fitBookNames(grid);document.fonts?.ready.then(()=>fitBookNames(grid));   // 글꼴이 늦게 내려와도 다시 맞춰요
+  };
+  function selectTestament(value){testament=value;s.scrollTop=0;renderBooks()}
+  tabs.append(oldTab,newTab,starTab);w.append(tabs,grid,starPane);sheetSwipe(w,()=>{s.hidden=true});renderBooks();   // 닫기는 폰 ◁ 또는 왼쪽으로 밀기
+}
+function openChapters(b=st.b){
+  const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
+  const g=el("div",{className:"grid num"});
+  for(let c=0;c<chCount(b);c++)g.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c))));
+  w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks})),el("h2",{className:"book-heading"},bookLabel(b)),g);
+  sheetSwipe(w,()=>{s.hidden=true});   // 책 목록처럼 왼쪽으로 밀면 닫혀요
+}

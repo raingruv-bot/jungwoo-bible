@@ -1,6 +1,6 @@
 /* ───── 별(★) 탭 ─────
    책 고르기 창의 세 번째 탭 "별": 별명이 붙은 말씀 61줄 + 맨 아래 '성서 속의 7' 박스와 시트.
-   index.html의 도우미(el, $, KO, go, showBack)를 그대로 씁니다. 데이터는 data/stars.json, 그림은 img/stars/.
+   js 폴더 앞 파일들의 도우미(el, $, KO, go, showBack)를 그대로 씁니다. 데이터는 data/stars.json, 그림은 img/stars/.
    index.html에서 window.Stars.render(별 칸, #sheet, 돌아온 것인지)로 부릅니다. */
 (()=>{
 if(window.__framed)return;   // 컴퓨터 화면의 바깥 틀에서는 켜지 않아요(앱은 안쪽 틀에서만)
