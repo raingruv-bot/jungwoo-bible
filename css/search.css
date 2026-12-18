@@ -48,6 +48,9 @@ button.rq-go,button.rq-x{min-height:32px;height:32px;border:0;border-radius:0;bo
 button.rq-go{padding:0 4px 0 12px;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:32px;max-width:220px}
 button.rq-x{padding:0 10px 0 6px;font-size:17px;color:var(--muted)}
 #main mark.find-mark{background:color-mix(in srgb,var(--h2) 55%,transparent);border-bottom:0;border-radius:3px}
+/* 어두운 화면(navy·ink·espresso, 2026-12-18): 위 색은 0.09 정도로 너무 옅어 회색처럼 보였어요 → 조금 진한 노랑 + 노란 밑줄.
+   진짜 형광펜(절 전체를 칠함)과 헷갈리지 않게 낱말에만, 밑줄로 구분해요 */
+:root[data-skin="navy"] #main mark.find-mark,:root[data-skin="ink"] #main mark.find-mark,:root[data-skin="espresso"] #main mark.find-mark{background:rgba(232,201,74,.2);box-shadow:inset 0 -2px 0 rgba(232,201,74,.6)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chips.nw{flex-wrap:nowrap;overflow-x:auto}.chips.nw button{flex:none;padding-inline:11px;white-space:nowrap}.chips.nw .push{margin-left:auto}
 .chips.ribs{flex-wrap:nowrap}.ribs button{flex:1;min-width:0;padding:0;min-height:46px}
