@@ -334,6 +334,11 @@ button.fpk-opt.sel{border:2px solid var(--accent);box-shadow:0 0 0 1px var(--acc
 button.opt.auto-skin{position:relative;overflow:hidden;background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50%);border:1.5px solid var(--line)}
 button.opt.auto-skin>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;
   background:linear-gradient(118deg,#2b2f36 50%,#f1e9d6 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid.skin-mode button.opt{min-height:44px;font-size:14.5px;font-weight:700;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+button.opt.auto-skin .auto-sub{font-size:.78em;font-weight:600;margin-left:1px}
+button.opt.man-skin{background:var(--panel);border:1.5px solid var(--line)}
+button.opt.man-skin .man-ic{font-style:normal;font-size:16px;line-height:1;margin-right:3px}
+button.opt.man-skin.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
 button.opt.auto-skin.on{background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50%);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
 .fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{line-height:1.64}.fpk-pv .e{line-height:1.5;opacity:.75;margin-top:2px}
 .fpk-pv small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}#pop-backdrop{position:fixed;inset:0;z-index:25;background:#0005}
@@ -370,7 +375,7 @@ button.sw{flex-direction:column;min-height:62px;gap:2px;background:var(--sw-bg);
 .sw b{font:700 17px/1.2 var(--ko)}.sw small{font-size:12px}
 .sw i{display:none}
 .sw b::after{content:"";display:block;height:.7px;border-radius:1px;background:#3fbfae;margin:2px 0 1px}   /* 가나다와 색 이름 사이 민트 선: 가나다 폭만큼, 얇게 */
-button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--sw-acc);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
+button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
 /* 새 버전 안내 */
 #update{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:12px;
  width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border:1px solid var(--accent);border-radius:16px;background:var(--panel);color:var(--ink);
@@ -559,7 +564,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
     <div class="seg" role="group" aria-label="언어">
       <button data-mode="ko"><span class="mode-label"><span class="mode-han">한</span>글</span></button><button data-mode="en">Eng</button><button data-mode="both"><span class="mode-label"><span class="mode-han">한</span>/Eng</span></button>
     </div>
-    <button id="cardbtn">카드</button><button id="aa" aria-label="보기 설정" title="보기 설정"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.78a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg><span>Aa</span></button>
+    <button id="cardbtn">카드</button><button id="aa" aria-label="화면 설정" title="화면 설정"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.78a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg><span>Aa</span></button>
   </div>
   <button id="back" hidden>‹ 검색 결과로</button>
 </div></header>
@@ -616,7 +621,12 @@ const EFONTS=[["Source Serif 4","Source Serif 4","또렷한 명조",1],["EB Gara
 const SKINS=[["ivory","ivory","#f7f1e1","#2b2f36","#1f3a5f"],["snow","pure white","#f4f6fa","#2b2f36","#1f3a5f"],["sage","sage","#f1f4ee","#263029","#4a6b52"],["navy","deep blue","#121a2b","#f1e9d6","#d9bd7c"],["ink","black","#14151a","#ece8df","#d9bd7c"],["espresso","espresso","#1b1612","#f0e6d2","#d6b06a"]];
 const st=Object.assign({b:0,c:0,mode:"ko",fx:"slide",hand:HANDS[0][0],skin:"auto"},load("pos",{}));
 const FX=["slide","cover"],FXN={slide:"밀기",cover:"겹쳐 덮기"};
-if(st.skin!=="auto"&&!SKINS.some(s=>s[0]===st.skin))st.skin="auto";
+// 화면 색(2026-12-18): st.skin = "auto"(폰 설정) | "light" | "dark"(수동). 밝은 색 하나(st.light), 어두운 색 하나(st.dark)를 늘 골라 둬요
+const LIGHTS=SKINS.slice(0,3).map(s=>s[0]),DARKS=SKINS.slice(3).map(s=>s[0]);
+if(!LIGHTS.includes(st.light))st.light="ivory";if(!DARKS.includes(st.dark))st.dark="navy";
+if(LIGHTS.includes(st.skin)){st.light=st.skin;st.skin="light"}            // 예전에 색 하나를 골라 둔 사람은 그 색 + 수동으로
+else if(DARKS.includes(st.skin)){st.dark=st.skin;st.skin="dark"}
+else if(st.skin!=="light"&&st.skin!=="dark")st.skin="auto";
 if(!HANDS.some(h=>h[0]===st.hand))st.hand=HANDS[0][0];
 // 예전 px 설정(size, en)이 있으면 pt로 옮겨요: 한글 = size, 영어·메모 = 예전에 한글보다 작게 보이던 크기
 if(typeof st.kpt!=="number"&&typeof st.size==="number"){
@@ -1614,7 +1624,8 @@ async function run(fuzzy=true){
   if(mine!==runId)return;
   // 장절 바로 가기(2026-12-17): "요 3:16", "요한복음 3장 16절", "시 23", "John 3:16" → 맨 위에 '바로 가기' 하나만
   // 범위(16-18, 16~18)·여러 구절(28,31 / ;)도 알아들어요. 같은 장끼리 한 칸에 본문을 모두 보여 주고, 장이 다르면 칸을 따로
-  const refs=parseRefs(q);
+  // "요1"·"요 1"(2·3도)은 요한복음 1장도, 요한일서 1장도 될 수 있어서 바로 가기를 둘 다(2026-12-18). 붙여 쓰면 요한일서, 띄어 쓰면 요한복음이 위
+  const yo=q.match(/^요(\s*)([123])$/),refs=yo?(()=>{const n=+yo[2],jn={b:42,c:n-1,v:null},ep={b:60+n,c:0,v:null};return yo[1]?[jn,ep]:[ep,jn]})():parseRefs(q);
   if(refs?.err){out.textContent="";out.append(el("p",{className:"note",textContent:refs.err+" 장·절을 다시 확인해 주세요."}));return}
   if(refs){
     const lang=/[가-힣]/.test(q)?"ko":"en";
@@ -1643,7 +1654,7 @@ async function run(fuzzy=true){
       out.append(el("button",{className:"hit jump",onclick:async()=>{
           if(lang==="en"&&st.mode==="ko")st.mode="both";if(lang==="ko"&&st.mode==="en")st.mode="both";
           $("#search").hidden=true;showBack("search");await go(b,c,whole?undefined:first.v,marks)}},
-        el("b",{textContent:(gi?"":"바로 가기 → ")+(lang==="en"?en:ko)}),el("small",{className:"jref",textContent:lang==="en"?ko:en}),...lines));
+        el("b",{textContent:(gi&&!yo?"":"바로 가기 → ")+(lang==="en"?en:ko)}),el("small",{className:"jref",textContent:lang==="en"?ko:en}),...lines));
     });
     return;
   }
@@ -2346,12 +2357,13 @@ function openWheel(keep){
   if(keep)setTesta(testa,keep.b,keep.c);else setTesta(testa);
 }
 
-/* ───── 보기 설정 (Aa) ───── */
+/* ───── 화면 설정 (Aa, 2026-12-18 '보기 설정'에서 이름 바꿈) ───── */
 const sysDark=matchMedia("(prefers-color-scheme:dark)");
 function skinId(){
-  if(st.skin!=="auto")return st.skin;
+  if(st.skin==="light")return st.light;
+  if(st.skin==="dark")return st.dark;
   const t=document.documentElement.dataset.theme;
-  return t==="dark"||(t!=="light"&&sysDark.matches)?"navy":"ivory";
+  return t==="dark"||(t!=="light"&&sysDark.matches)?st.dark:st.light;
 }
 function applyLook(){
   const r=document.documentElement,h=HANDS.find(x=>x[0]===st.hand)||HANDS[0],ef=EFONTS.find(f=>f[0]===st.ef)||EFONTS[0];
@@ -2443,16 +2455,21 @@ function openSettings(){
     ctl("ept",[g("a",13,SERIF),"−"],["+",g("a",18,SERIF)],"영어 글자"));   // 대문자 A 대신 작은 a 둘(크기만 다르게, 2026-12-17)
   const head=el("div",{className:"stk"},
     el("div",{className:"row settings-title"},
-      el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"보기 설정"})),
+      el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"화면 설정"})),
       el("button",{textContent:"닫기",onclick:closePop})));
   const tag=(b,k,v)=>{b.dataset[k]=v;return b};
-  const sw=([k,n,bg,ink,acc])=>{const b=el("button",{className:"sw",onclick:()=>{st.skin=k;changed()}},el("b",{textContent:"가나다"}),el("i"),el("small",{textContent:n}));b.style.cssText=`--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}`;b.setAttribute("aria-label",n+" 화면 색");return tag(b,"k",k)};
+  const sw=([k,n,bg,ink,acc])=>{const b=el("button",{className:"sw",onclick:()=>{   // 밝은 색은 밝은 쪽, 어두운 색은 어두운 쪽만 바꿔요. 수동이면 고른 쪽 화면으로
+      if(LIGHTS.includes(k)){st.light=k;if(st.skin==="dark")st.skin="light"}else{st.dark=k;if(st.skin==="light")st.skin="dark"}changed()}},el("b",{textContent:"가나다"}),el("i"),el("small",{textContent:n}));b.style.cssText=`--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}`;b.setAttribute("aria-label",n+" 화면 색");return tag(b,"k",k)};
   // 자동: 가운데 사선을 기준으로 왼쪽 아이보리 / 오른쪽 남색, 글자도 같은 선에서 색이 바뀌어요
-  const auto=tag(el("button",{className:"opt auto-skin",onclick:()=>{st.skin="auto";changed()}},el("span",{textContent:"↻ 자동 (휴대폰 설정 따라가기)"})),"k","auto");
+  // [↻ 자동-폰설정]: '-폰설정'은 작게(B안, 2026-12-18). 폰(터치 + 화면 짧은 쪽 600px 미만)이면 '폰설정', 태블릿·컴퓨터면 '기기설정'
+  const isPhone=matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600;
+  const auto=el("button",{className:"opt auto-skin",onclick:()=>{st.skin="auto";changed()}},el("span",{},"↻ 자동",el("small",{className:"auto-sub",textContent:isPhone?"-폰설정":"-기기설정"})));
+  // 수동: 누를 때마다 다크 ↔ 브라이트. 켜져 있으면 지금 고른 색(바탕·글자)으로 보이고 앞에 ☀/☾
+  const manIcon=el("i",{className:"man-ic"}),manual=el("button",{className:"opt man-skin",onclick:()=>{st.skin=st.skin==="dark"?"light":"dark";changed()}},manIcon,"수동 설정");
   const fxs=FX.map(f=>tag(el("button",{className:"opt",textContent:FXN[f],onclick:()=>{st.fx=f;changed()}}),"f",f));
   const body=el("div",{className:"sbody"},
     el("h3",{className:"sh",textContent:"글자 설정",style:"color:var(--ink);font-size:15px"}),sizes,prev,
-    hd("화면 색"),auto,el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
+    hd("화면 색"),el("div",{className:"grid two skin-mode"},auto,manual),el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
     hd("페이지 넘김 효과"),el("div",{className:"grid two"},...fxs),
     // 맨 아래 작게: 지금 버전 · 서버(깃허브) 버전. 서버가 더 새것일 때만 [최신 버전 받기](2026-12-17)
     verRow());
@@ -2462,7 +2479,13 @@ function openSettings(){
     for(const k in labels){labels[k].textContent="";labels[k].append(String(st[k]),el("small",{textContent:"pt"}))}
     handM.style.cssText=`font-size:17px;${HANDF()}`;handP.style.cssText=`font-size:22px;${HANDF()}`;   // '손'은 고른 손글씨로
     const on=(a,k,v)=>pop.querySelectorAll(`[data-${a}]`).forEach(b=>b.classList.toggle("on",b.dataset[a]===String(v)));
-    on("k","k",st.skin);on("f","f",st.fx);
+    pop.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===st.light||b.dataset.k===st.dark));   // 밝은 줄 하나, 어두운 줄 하나
+    auto.classList.toggle("on",st.skin==="auto");
+    const man=st.skin!=="auto",ms=SKINS.find(x=>x[0]===skinId());
+    manual.classList.toggle("on",man);manIcon.textContent=man?(st.skin==="dark"?"☾":"☀"):"◐";
+    manual.style.cssText=man?`--sw-bg:${ms[2]};--sw-ink:${ms[3]};--sw-acc:${ms[4]}`:"";
+    manual.setAttribute("aria-label",man?`수동 설정: 지금 ${st.skin==="dark"?"다크":"브라이트"}, 누르면 ${st.skin==="dark"?"브라이트":"다크"}로`:"수동 설정");
+    on("f","f",st.fx);
   };
   function changed(){stash("pos",st);applyLook();sync()}
   sync();
@@ -2625,7 +2648,7 @@ setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402) */
-const APP_VERSION=2026121473;
+const APP_VERSION=2026121477;
 let versionCheckedAt=0;
 async function checkVersion(){
   if(!navigator.onLine||Date.now()-versionCheckedAt<60000)return;   // 1분 안에는 다시 확인하지 않아요
