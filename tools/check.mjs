@@ -239,6 +239,27 @@ await check("8-1", "화면 설정: 수동 누를 때마다 다크↔브라이트
   await click("#pop .auto-skin"); await sleep(200);
   await click("#pop .x-box"); await sleep(300);
 });
+await check("8-2", "화면 설정: [적용]은 흐림→바꾸면 켜짐, 적용 안 하고 X → '취소할까요?'", async () => {
+  const size = () => ev(`return getComputedStyle(document.documentElement).getPropertyValue("--size").trim()`);
+  const s0 = await size();
+  const open = async () => { await click("#aa"); await until(`return (document.querySelector("#pop")?.textContent||"").includes("화면 설정")`); };
+  const bigger = async () => { await ev(`document.querySelectorAll("#pop button.sz")[1].click();return 1`); await sleep(300); };
+  await open();
+  ok(await ev(`return document.querySelector("#pop .apply-btn").disabled`), "아무것도 안 바꿨는데 [적용]이 켜져 있음");
+  await bigger();
+  ok(!(await ev(`return document.querySelector("#pop .apply-btn").disabled`)), "바꿨는데 [적용]이 안 켜짐");
+  await click("#pop .x-box"); await until(`return !!document.querySelector(".ask-box")`);
+  await clickText(".ask-box button", "취소하고 닫기"); await sleep(300);
+  ok(await size() === s0 && await ev(`return document.querySelector("#pop").hidden`), "취소하고 닫기 뒤 크기가 안 돌아오거나 창이 안 닫힘");
+  await open(); await bigger();
+  await click("#pop .apply-btn"); await sleep(300);
+  ok(await ev(`return document.querySelector("#pop .apply-btn").disabled&&!document.querySelector("#pop").hidden`), "[적용] 뒤 다시 흐려지지 않거나 창이 닫힘");
+  await click("#pop .x-box"); await sleep(300);
+  ok(await size() !== s0 && !(await ev(`return !!document.querySelector(".ask-box")`)), "적용한 뒤 X인데 물어보거나 크기가 안 남음");
+  await open(); await ev(`document.querySelectorAll("#pop button.sz")[0].click();return 1`); await sleep(200);   // 원래대로 돌려 두기
+  await click("#pop .apply-btn"); await sleep(200); await click("#pop .x-box"); await sleep(300);
+  ok(await size() === s0, "원래 크기로 못 돌려 둠");
+});
 
 // ── 9. 폰 ◁ ──
 await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'", async () => {

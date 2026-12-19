@@ -64,6 +64,18 @@ button.opt.auto-skin.on{background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50
 /* 제목 줄 밑 그림자 = 더있어요 신호(css/base.css .hint-head) */
 .settings-title{justify-content:space-between;min-height:42px}
 .settings-title-label{display:flex;align-items:center;gap:8px}
+/* [적용](2026-12-19): 바꾼 게 있을 때만 X 왼쪽에. X와 같은 높이 */
+button.apply-btn.apply-btn{flex:none;height:30px;min-height:30px;padding:0 14px;margin:0 0 0 auto;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--on);font:700 14px/1 var(--ui);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--accent),0 0 10px 1px var(--glow);animation:applyIn .22s ease-out}
+button.apply-btn.apply-btn:disabled{opacity:.35;box-shadow:none;animation:none}   /* 바꾼 게 없으면 흐리게(못 누름) */
+.apply-btn+.x-box.x-box{margin-left:8px}
+.fpk-bar>b{margin-right:auto}
+/* "바꾼 설정을 취소할까요?"(글꼴 고르기 창보다 위) */
+.ask-shade{position:fixed;inset:0;z-index:60;background:#0006}
+.ask-box{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100vw - 40px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 30px #0005}
+.ask-box b{font-size:17px}
+.ask-box p{margin:10px 0 14px;font-size:14px;color:var(--muted,inherit);opacity:.85}
+.ask-row{display:flex;gap:8px}.ask-row button{flex:1;min-height:42px;white-space:nowrap;padding-inline:6px}
+@keyframes applyIn{from{opacity:0;transform:scale(.85)}}
 .settings-title-label .gear-icon{width:18px;height:18px;color:var(--accent)}
 .sbody{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 17px 16px;margin:-10px -14px 0}   /* 옆·아래 여백을 넓혀 고른 칸의 글로우(12px)가 스크롤 칸 끝에서 잘리지 않게. 칸을 창 안쪽 끝까지 넓혀서 버튼 위치는 그대로(2026-12-19) */   /* 위 10px(.box 간격)을 칸 안으로: 내용이 선 바로 밑까지 올라가 그림자 아래로 숨어요(2026-12-19) */
 .sh{font-size:14px;color:var(--muted);margin:8px 0 0;font-weight:700}

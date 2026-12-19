@@ -41,12 +41,19 @@ function setThemeColor(color){
 }
 sysDark.addEventListener?.("change",()=>{if(st.skin==="auto")applyLook()});
 new MutationObserver(()=>{if(st.skin==="auto")applyLook()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-/* 글꼴 고르기 창(보기 설정 위에 뜨는 가운데 팝업): [한글|English|메모] 탭, 한글만 '굵게', 아래 미리보기. 적용을 눌러야 바뀌어요 */
+/* 글꼴 고르기 창(보기 설정 위에 뜨는 가운데 팝업): [한글|English|메모] 탭, 아래 미리보기. 제목 줄 [적용]을 눌러야 바뀌어요 */
 function openFontPicker(done){
   const pick={kf:st.kf,ef:st.ef,hand:st.hand};   // 굵게는 화면 설정의 한글·영어 옆 체크로 옮겼어요(2026-12-19). 견본은 지금 굵기 그대로
   let lang="ko";
-  const close=()=>{shade.remove();box.remove()};
+  // 화면 설정과 같은 방식(2026-12-19): X 왼쪽 [적용]은 처음엔 흐리게 → 글꼴을 고르면 켜짐 → 누르면 화면에 적용하고 다시 흐리게(창은 그대로).
+  // 적용 안 한 채 닫으려 하면(X·바깥·폰 ◁) "바꾼 설정을 취소할까요?"
+  let applied={...pick};
+  const dirty=()=>["kf","ef","hand"].some(k=>pick[k]!==applied[k]);
+  const apply=()=>{Object.assign(st,pick);applied={...pick};done();applyBtn.disabled=true};
+  const shut=()=>{shade.remove();box.remove()};
+  const close=()=>{if(!dirty())return shut();askDiscard(()=>{apply();shut()},shut)};
   const shade=el("div",{className:"fpk-shade",onclick:close});
+  const applyBtn=el("button",{className:"apply-btn",disabled:true,textContent:"적용",onclick:()=>{apply();toast("적용했어요")}});
   const tabs=el("div",{className:"fpk-tabs"}),grid=el("div",{className:"fpk-grid"});
   const ptTag=t=>el("span",{className:"pv-pt",textContent:t});   // 미리보기 오른쪽 그림자 띠 위 "16pt"
   const ptK=ptTag(""),ptM=ptTag(""),ptE=ptTag("");
@@ -55,15 +62,14 @@ function openFontPicker(done){
   const pvE=el("p",{className:"e"},"In the beginning God created the heavens and the earth.",ptE);
   const x=xBox(close);
   const box=el("div",{className:"fpk"},
-    el("div",{className:"fpk-bar"},el("b",{textContent:"글꼴 고르기"}),x),
+    el("div",{className:"fpk-bar"},el("b",{textContent:"글꼴 고르기"}),applyBtn,x),
     tabs,grid,
-    el("div",{className:"fpk-pv"},el("small",{textContent:"미리보기"}),pvK,pvM,pvE),
-    el("div",{className:"fpk-bar",style:"gap:8px"},el("button",{textContent:"취소",style:"flex:1",onclick:close}),
-      el("button",{className:"on",textContent:"적용",style:"flex:2",onclick:()=>{Object.assign(st,pick);close();done()}})));
+    el("div",{className:"fpk-pv"},el("small",{textContent:"미리보기"}),pvK,pvM,pvE));
   box.setAttribute("role","dialog");box.setAttribute("aria-label","글꼴 고르기");
   const TABS=[["ko","한글"],["en","English"],["memo","메모"]];
   TABS.forEach(([k,n])=>tabs.append(el("button",{textContent:n,onclick:()=>{lang=k;draw()}})));
   function draw(){
+    applyBtn.disabled=!dirty();
     [...tabs.children].forEach((b,i)=>b.classList.toggle("on",TABS[i][0]===lang));
     grid.textContent="";
     if(lang==="memo")HANDS.forEach(([f,name,s,w])=>grid.append(el("button",{className:"fpk-opt"+(f===pick.hand?" sel":""),onclick:()=>{pick.hand=f;draw()}},
@@ -93,6 +99,11 @@ function openFontPicker(done){
 }
 function openSettings(){
   const hd=t=>el("h3",{className:"sh",textContent:t});
+  // X 왼쪽 [적용](2026-12-19 제이쌤): 처음엔 흐리게(못 누름) → 뭔가 바꾸면 켜짐 → 누르면 지금 상태를 기준으로 삼고 다시 흐리게(창은 그대로).
+  // 바꾸는 동안은 바로 화면에 보여 줘요(미리보기). 적용 안 한 채 닫으려 하면(X·바깥·폰 ◁) "바꾼 설정을 취소할까요?"
+  let orig=JSON.stringify(st);
+  const dirty=()=>JSON.stringify(st)!==orig;
+  const applyBtn=el("button",{className:"apply-btn",disabled:true,textContent:"적용",onclick:()=>{orig=JSON.stringify(st);applyBtn.disabled=true;toast("적용했어요")}});
   const prev=el("div",{className:"v pair prev"},el("span",{className:"n",textContent:"1"}),el("div",{},
     el("p",{className:"ko",textContent:"태초에 하나님이 창조하시니라"}),
     el("button",{className:"memo m0",textContent:"메모 · 은혜 가득한 하루"}),
@@ -124,7 +135,7 @@ function openSettings(){
   const head=el("div",{className:"stk"},
     el("div",{className:"row settings-title"},
       el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"화면 설정"})),
-      xBox(closePop)));
+      applyBtn,xBox(closePop)));
   const tag=(b,k,v)=>{b.dataset[k]=v;return b};
   const sw=([k,n,bg,ink,acc])=>{const b=el("button",{className:"sw",onclick:()=>{   // 밝은 색은 밝은 쪽, 어두운 색은 어두운 쪽만 바꿔요. 수동이면 고른 쪽 화면으로
       if(LIGHTS.includes(k)){st.light=k;if(st.skin==="dark")st.skin="light"}else{st.dark=k;if(st.skin==="light")st.skin="dark"}changed()}},el("b",{textContent:"가나다"}),el("i"),el("small",{textContent:n}));b.style.cssText=`--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}`;b.setAttribute("aria-label",n+" 화면 색");return tag(b,"k",k)};
@@ -143,6 +154,12 @@ function openSettings(){
     // 맨 아래 작게: 지금 버전 · 서버(깃허브) 버전. 서버가 더 새것일 때만 [최신 버전 받기](2026-12-17)
     verRow());
   popup(head,body);
+  const revert=()=>{for(const k of Object.keys(st))delete st[k];Object.assign(st,JSON.parse(orig));stash("pos",st);applyLook()};
+  $("#pop")._guard=()=>{
+    if(!dirty())return true;
+    askDiscard(()=>{orig=JSON.stringify(st);closePop()},()=>{revert();closePop()});
+    return false;
+  };
   const fade=scrollHint(body,{head});   // 더있어요 신호: 위로 숨으면 제목 줄 밑 그림자, 아래에 더 있으면 흐림(js/core.js)
   const pop=$("#pop");pop.classList.add("lite");$("#pop-backdrop").classList.add("lite");pop.querySelector(".box").classList.add("fixed");
   const sync=()=>{
@@ -158,7 +175,7 @@ function openSettings(){
     on("f","f",st.fx);
     pop.querySelectorAll("[data-bold]").forEach(c=>{const v=!!st[c.dataset.bold];c.classList.toggle("checked",v);c.setAttribute("aria-checked",String(v))});
   };
-  function changed(){stash("pos",st);applyLook();sync();requestAnimationFrame(fade)}
+  function changed(){stash("pos",st);applyLook();sync();applyBtn.disabled=!dirty();requestAnimationFrame(fade)}
   sync();
 }
 
@@ -188,3 +205,19 @@ function samsungDarkTip(){
     el("button",{className:"on",textContent:"알겠어요",onclick:closePop}));
 }
 setTimeout(samsungDarkTip,1800);
+
+/* "바꾼 설정을 취소할까요?"(2026-12-19 제이쌤): 화면 설정·글꼴 고르기에서 [적용] 안 한 채 닫으려 할 때.
+   [적용하고 닫기] / [취소하고 닫기]. X·바깥·폰 ◁ = 이 물음만 닫고 하던 설정을 계속 */
+function askDiscard(onApply,onDiscard){
+  $(".ask-shade")?.click();
+  const shut=()=>{shade.remove();box.remove()};
+  const shade=el("div",{className:"ask-shade",onclick:shut});
+  const box=el("div",{className:"ask-box"},
+    el("div",{className:"x-head"},el("b",{textContent:"바꾼 설정을 취소할까요?"}),xBox(shut,"계속 설정하기")),
+    el("p",{textContent:"[적용]을 누르지 않은 변경이 있어요."}),
+    el("div",{className:"ask-row"},
+      el("button",{textContent:"취소하고 닫기",onclick:()=>{shut();onDiscard()}}),
+      el("button",{className:"on",textContent:"적용하고 닫기",onclick:()=>{shut();onApply()}})));
+  box.setAttribute("role","alertdialog");box.setAttribute("aria-label","바꾼 설정을 취소할까요?");
+  document.body.append(shade,box);
+}

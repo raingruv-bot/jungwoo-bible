@@ -40,8 +40,9 @@ function focusMemoVerse(b,c,v,lang){
   memoFocus={row,paragraph,copy};
   positionMemoFocus();
 }
-function closePop(){clearMemoFocus();const p=$("#pop"),shade=$("#pop-backdrop");p.hidden=true;shade.hidden=true;p.textContent="";p.classList.remove("lite");shade.classList.remove("lite")}
-function popup(...kids){const p=$("#pop"),shade=$("#pop-backdrop");p.textContent="";p.classList.remove("lite");shade.classList.remove("lite");const box=el("div",{className:"box"},...kids);p.append(el("div",{className:"wrap"},box));
+// p._guard: 닫기 전에 물어볼 게 있으면 false를 돌려주고 스스로 물어봐요(화면 설정: 적용 안 한 변경 → "바꾼 설정을 취소할까요?", 2026-12-19)
+function closePop(){const p=$("#pop"),shade=$("#pop-backdrop");if(p._guard&&p._guard()===false)return;p._guard=null;clearMemoFocus();p.hidden=true;shade.hidden=true;p.textContent="";p.classList.remove("lite");shade.classList.remove("lite")}
+function popup(...kids){const p=$("#pop"),shade=$("#pop-backdrop");p._guard=null;p.textContent="";p.classList.remove("lite");shade.classList.remove("lite");const box=el("div",{className:"box"},...kids);p.append(el("div",{className:"wrap"},box));
   requestAnimationFrame(()=>{if(box.isConnected&&!box.classList.contains("fixed"))scrollHint(box,{down:!box.querySelector(".memo-save-row")})});   // 더있어요 신호(메모 창은 [취소][저장] 줄이 아래 끝이라 위 흐림만)
   shade.hidden=false;p.hidden=false}
 function openColors(v){

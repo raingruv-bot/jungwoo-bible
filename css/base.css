@@ -93,8 +93,8 @@ button.on .book-en{color:var(--on);opacity:.75}   /* 고른 책 버튼(금색/�
 .lang-split button:last-child{border-radius:0 12px 12px 0;border-left-width:.5px}
 .lang-split button.on{position:relative;z-index:1}
 .lang-split.both button:first-child{clip-path:inset(-24px 0 -24px -24px)}.lang-split.both button:last-child{clip-path:inset(-24px -24px -24px 0)}   /* 둘 다 켜졌을 때 가운데 이음매에 빛이 겹쳐 그림자처럼 보이지 않게 */
-button#read-auto{flex:none;width:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px}
-#read-auto svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+button#read-auto{flex:none;width:var(--ra,42px);height:var(--ra,42px);min-height:0;align-self:center;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}   /* 동그라미(2026-12-19 제이쌤) */
+#read-auto svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 #read-auto .ring{transform-origin:12px 12px;transform-box:view-box}
 button#read-auto:disabled{opacity:.35}
 button#read-auto.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
