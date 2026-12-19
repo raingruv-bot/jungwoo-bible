@@ -207,7 +207,7 @@ async function render(focusVerse){
   applyLook();
   if(tab!=="notes")scrollHint(document.scrollingElement,{head:$("header"),down:false});   // 더있어요 신호: 위로 숨으면 헤더 선 밑 그림자(마이노트는 notes.js에서 머리를 바꿔 달아요)
   $$("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
-  $$("[data-mode]").forEach(x=>x.classList.toggle("on",x.dataset.mode===st.mode));
+  paintLang();   // [한글|Eng] 버튼·자동넘김 버튼(js/readauto.js)
   $("header").hidden=tab!=="read";
   paintBar();
   if(tab==="notes")return renderNotes();

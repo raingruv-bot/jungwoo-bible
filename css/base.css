@@ -85,8 +85,20 @@ button.on .book-en{color:var(--on);opacity:.75}   /* 고른 책 버튼(금색/�
 .rib{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.rib:empty{display:none}
 .rib i{width:5px;height:8px;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 .seg{flex:1;display:flex;gap:4px;min-width:0}.seg button{flex:1;padding-inline:2px;white-space:nowrap}
-.seg button[data-mode="ko"],.seg button[data-mode="en"]{flex:.75}
-.seg button[data-mode="both"]{flex:1.1}
+/* 읽기 화면 언어 줄(2026-12-19): [자동넘김 A] + [한글|Eng] 붙은 버튼(양쪽 따로 눌림, 둘 다 켜면 한/Eng 보기) */
+.lang-row{gap:6px}
+.lang-split{flex:1;display:flex;min-width:0}
+.lang-split button{flex:1;min-width:0;margin:0}
+.lang-split button:first-child{border-radius:12px 0 0 12px;border-right-width:.5px}
+.lang-split button:last-child{border-radius:0 12px 12px 0;border-left-width:.5px}
+.lang-split button.on{position:relative;z-index:1}
+.lang-split.both button:first-child{clip-path:inset(-24px 0 -24px -24px)}.lang-split.both button:last-child{clip-path:inset(-24px -24px -24px 0)}   /* 둘 다 켜졌을 때 가운데 이음매에 빛이 겹쳐 그림자처럼 보이지 않게 */
+button#read-auto{flex:none;width:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px}
+#read-auto svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#read-auto .ring{transform-origin:12px 12px;transform-box:view-box}
+button#read-auto:disabled{opacity:.35}
+button#read-auto.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
+.foot .next-ch.auto-press{filter:brightness(.9);transform:translateY(1px);box-shadow:inset 0 2px 5px #0004,0 0 0 2px var(--accent),0 0 14px 2px var(--glow)}
 .mode-label{display:inline-flex;align-items:baseline;gap:1px}
 .mode-han{font:700 1.15em/1 var(--ko)}
 main{padding-block:16px 180px;min-height:70vh;touch-action:pan-y;overflow-x:clip}
@@ -106,3 +118,8 @@ main{padding-block:16px 180px;min-height:70vh;touch-action:pan-y;overflow-x:clip
 .hint-edge.top{top:0}.hint-edge.top::after{top:var(--hint-pt,0px);height:28px;background:linear-gradient(to bottom,var(--hint-bg),transparent)}
 .hint-edge.bot{bottom:0}.hint-edge.bot::after{bottom:var(--hint-pb,0px);background:linear-gradient(to top,var(--hint-bg),transparent)}
 .hint-edge.top.on::after{opacity:var(--hint-u,1)}.hint-edge.bot.on::after{opacity:var(--hint-d,1)}
+/* 닫기 X 상자(xBox, 2026-12-19 앱 공통) — 크기·모양·자리 하나로. 제목 줄(flex) 오른쪽 끝에 붙음 */
+button.x-box.x-box{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;padding:0;margin:0 0 0 auto;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+button.x-box svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+button.x-box.x-box.card{border-color:#c9b27c;background:#fffaf0;color:#6a5a3d}
+.x-head{display:flex;align-items:center;gap:8px}.x-head>:first-child{min-width:0;margin:0}

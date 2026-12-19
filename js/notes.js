@@ -17,7 +17,7 @@ async function copyText(t){
     a.remove();
     if(ok)return toast("복사했어요");
     const box=el("textarea",{value:t,readOnly:true,rows:10});
-    popup(el("p",{textContent:"아래 글을 길게 눌러 복사해 주세요."}),box,el("button",{textContent:"닫기",onclick:closePop}));
+    popup(el("div",{className:"x-head"},el("p",{textContent:"아래 글을 길게 눌러 복사해 주세요."}),xBox(closePop)),box);
     box.select();
   }
 }

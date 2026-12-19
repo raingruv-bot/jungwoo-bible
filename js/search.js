@@ -152,7 +152,7 @@ function openSearch(){
   input.setAttribute("aria-label","성경 검색");
   const seg=el("div",{className:"seg"}),out=el("div",{id:"results"});
   [["all","전체"],["old","구약"],["new","신약"],["book","지금 책"]].forEach(([k,t])=>seg.append(el("button",{textContent:t,className:scope===k?"on":"",onclick:e=>{scope=k;shown=40;[...seg.children].forEach(x=>x.classList.toggle("on",x===e.currentTarget));run()}})));
-  const close=el("button",{textContent:"닫기",onclick:()=>{s.hidden=true;s.textContent="";if(backTo==="search")hideBack()}});
+  const close=xBox(()=>{s.hidden=true;s.textContent="";if(backTo==="search")hideBack()},"검색 닫기");
   s.append(el("div",{className:"wrap"},el("div",{className:"row",style:"padding-top:10px"},input,close),el("div",{className:"row",style:"margin-top:8px"},seg),out));
   let timer,slow;input.oninput=()=>{clearTimeout(timer);clearTimeout(slow);
     timer=setTimeout(()=>{query=input.value;shown=40;run(false)},350);   // 치는 동안(0.35초 멈춤): 정확히 맞는 것만

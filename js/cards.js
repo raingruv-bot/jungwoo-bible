@@ -336,7 +336,7 @@ async function drawCard(dir){
   backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
   // 설정(톱니): 아래쪽 판(언어·글자 크기). 책·장은 리본 제목을 누르면(2026-12-17 나눔)
   const gear=$("#aa .gear-icon").cloneNode(true);
-  const menuButton=el("button",{className:"card-action card-gear",title:cardMode==="en"?"Settings":"설정",onclick:openCardSettings},gear);
+  const menuButton=el("button",{className:"card-action card-gear",title:cardMode==="en"?"Settings":"설정",onclick:()=>{stopAuto();openCardSettings()}},gear);   // 설정을 열면 자동읽기 멈춤
   menuButton.setAttribute("aria-label",cardMode==="en"?"Settings":"설정");
   const captureButton=el("button",{id:"card-capture",className:"card-action",title:"말씀 카드 캡처",onclick:captureCard},cardIcon("camera"));
   captureButton.setAttribute("aria-label","말씀 카드 캡처");
@@ -394,7 +394,8 @@ function autoIcon(){
 // 버튼·알약을 지금 상태대로. drawCard가 버튼을 새로 만들 때마다 불러요(돌기는 처음 누른 때 기준이라 절이 바뀌어도 끊기지 않아요)
 function autoPaint(){
   autoAnim?.cancel();autoAnim=null;
-  const btn=$("#card-auto"),label=$("#cards .cverse-count");
+  const btn=$("#card-auto"),label=$("#cards .cverse-count"),cam=$("#card-capture");
+  if(cam)cam.disabled=autoOn;   // 자동읽기 중엔 캡처 못 누름(흐리게)
   if(btn){btn.classList.toggle("on",autoOn);btn.setAttribute("aria-pressed",String(autoOn));btn.getAnimations({subtree:true}).forEach(a=>a.cancel())}
   label?.querySelector(".auto-pill")?.remove();
   if(!autoOn||cardV===null)return;
@@ -455,11 +456,11 @@ function stopAuto(){
 // 자동읽기 중엔 화면이 저절로 꺼지지 않게(지원하는 폰만, 안 되면 그냥 넘어가요)
 async function autoWake(on){
   try{
-    if(on){if(!autoLock&&navigator.wakeLock)autoLock=await navigator.wakeLock.request("screen");if(!autoOn){autoLock?.release();autoLock=null}}
+    if(on){if(!autoLock&&navigator.wakeLock)autoLock=await navigator.wakeLock.request("screen");if(!autoOn&&!raOn){autoLock?.release();autoLock=null}}   // raOn = 읽기 화면 자동넘김(js/readauto.js)
     else{const l=autoLock;autoLock=null;await l?.release()}
   }catch{autoLock=null}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&autoOn){autoLock=null;autoWake(true)}});   // 다른 앱에 갔다 오면 폰이 풀어 버려서 다시
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(autoOn||raOn)){autoLock=null;autoWake(true)}});   // 다른 앱에 갔다 오면 폰이 풀어 버려서 다시
 // 팝업 글자를 미리 받아 둠(구글 한글 글꼴은 글자 묶음별로 받아서, 안 받은 글자 '뒤'만 다른 글꼴로 보였어요)
 function autoFonts(extra=""){
   const t="뒤로가기 어느 구절로 돌아갈까요? 자동넘김을 시작한 현재 멈춘 구절 편 장 절 0123456789 "+KO.join("")+extra;
@@ -484,9 +485,9 @@ async function openAutoBack(){
   await autoFonts(Object.values(T).join("")+ref(s)+ref(here));
   if(autoBackNode!==node||cardV===null)return;
   const pick=p=>{closeAutoBack();if(p){st.b=p.b;st.c=p.c;cardV=p.v}closeCards()};
-  const x=el("button",{type:"button",className:"ab-x",textContent:"×",onclick:closeAutoBack});x.setAttribute("aria-label",en?"Close":"닫기");
+  const x=xBox(closeAutoBack,en?"Close":"닫기","card");
   const panel=el("div",{className:"ab-panel"},
-    el("div",{className:"ab-hd"},el("span",{className:"ab-ic"},cardIcon("back")),el("h3",{textContent:T.t})),x,
+    el("div",{className:"ab-hd"},el("span",{className:"ab-ic"},cardIcon("back")),el("h3",{textContent:T.t}),x),
     el("p",{className:"ab-sub",textContent:T.q}),
     el("button",{type:"button",className:"ab-opt",textContent:T.a,onclick:()=>pick(s)}),el("span",{className:"ab-ref",textContent:ref(s)}),
     el("button",{type:"button",className:"ab-opt",textContent:T.b,onclick:()=>pick(null)}),el("span",{className:"ab-ref",textContent:ref(here)}));
@@ -591,8 +592,7 @@ function bookIcon(){
 function openCardSettings(){
   if(cardV===null||wheelNode)return;
   const en=cardMode==="en";
-  const x=el("button",{type:"button",className:"set-x",textContent:"×",onclick:()=>closeWheel()});
-  x.setAttribute("aria-label",en?"Close":"닫기");
+  const x=xBox(()=>closeWheel(),en?"Close":"닫기","card");
   const panel=el("div",{className:"wheel-panel"+(en?" en":"")},
     el("div",{className:"wheel-title"},$("#aa .gear-icon").cloneNode(true),el("span",{textContent:en?"Settings":"설정"}),x),
     wheelOptions(en,()=>{closeWheel(true);openCardSettings();wheelNode?.classList.add("re")}));
@@ -636,9 +636,9 @@ function openWheel(keep){
   };
   const bookCol=el("div",{className:"wheel-col books"},books.list),chapCol=el("div",{className:"wheel-col chaps"},chapters.list,unitNode);
   const panel=el("div",{className:"wheel-panel"+(en?" en":"")},
-    el("div",{className:"wheel-title"},bookIcon(),el("span",{textContent:en?"Go to book & chapter":"책·장 이동하기"})),testaBtn,
+    el("div",{className:"wheel-title"},bookIcon(),el("span",{textContent:en?"Go to book & chapter":"책·장 이동하기"}),testaBtn,xBox(()=>closeWheel(),en?"Close":"닫기","card")),
     el("div",{className:"wheel-cols"},bookCol,chapCol,el("div",{className:"wheel-band"})),
-    el("div",{className:"wheel-actions"},el("button",{textContent:en?"Close":"닫기",onclick:closeWheel}),el("button",{className:"on",textContent:en?"Go":"이동",onclick:choose})));
+    el("div",{className:"wheel-actions"},el("button",{className:"on",textContent:en?"Go":"이동",onclick:choose})));
   panel.setAttribute("role","dialog");panel.setAttribute("aria-label",en?"Book and chapter":"책과 장 고르기");   // 속성으로 넣어야 실제 이름표가 붙어요
   wheelNode=el("div",{id:"wheel",onclick:e=>{if(e.target===wheelNode)closeWheel()}},panel);
   document.body.append(wheelNode);

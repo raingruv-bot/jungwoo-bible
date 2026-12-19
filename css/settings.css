@@ -13,7 +13,6 @@ button.font-pick .aa{font:700 17px/1 "Hahmlet",serif;color:var(--accent)}
 .fpk{position:fixed;z-index:41;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:520px;margin:0 auto;max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
 .fpk-bar{display:flex;align-items:center;justify-content:space-between}
 .fpk-bar>b{font-size:18px}
-button.fpk-x{width:40px;min-height:36px;padding:0;border:0;background:none;box-shadow:none;font-size:18px}
 /* 글꼴 고르기 탭(2026-12-19): 책 고르기 탭(css/books.css .book-tabs)과 같은 방식 — 아래 금색 선, 위만 둥근 탭,
    고른 탭은 선까지 내려와 붙고(아래쪽 빛은 잘라 선 밑으로 안 샘), 안 고른 탭은 선 위 얇은 역그림자로 선 '뒤'에 있는 느낌 */
 .fpk-tabs{position:relative;display:flex;gap:6px;border-bottom:3px solid var(--accent);overflow-x:clip;overflow-clip-margin:1px}   /* 양옆 끝에서 고른 탭 글로우를 잘라 선 바깥 여백에 네모 모서리가 안 보이게(책 탭과 같게) */

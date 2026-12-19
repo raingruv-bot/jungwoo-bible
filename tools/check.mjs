@@ -78,11 +78,12 @@ await check("1-2", "다음 장 › / 이전 장 ‹", async () => {
   await click("#prev"); await until(`return document.querySelector("#main h1").textContent.includes("1")&&document.querySelectorAll("#main .v").length===31`);
 });
 await check("1-3", "한글 / Eng / 한·Eng 보기", async () => {
-  await click('[data-mode="en"]'); await sleep(600);
-  ok(await ev(`return !!document.querySelector("#main .v p.en")&&!document.querySelector("#main .v p.ko")`), "Eng에 영어만 안 보임");
-  await click('[data-mode="both"]'); await sleep(600);
+  await click('[data-lang="en"]'); await sleep(600);   // 한글만 → Eng 누름 = 한/Eng
   ok(await ev(`return !!document.querySelector("#main .v p.en")&&!!document.querySelector("#main .v p.ko")`), "한·Eng에 둘 다 안 보임");
-  await click('[data-mode="ko"]'); await sleep(600);
+  ok(await ev(`return document.querySelector("#read-auto").disabled`), "한·Eng인데 자동넘김 버튼이 흐리지 않음");
+  await click('[data-lang="ko"]'); await sleep(600);   // 한/Eng → 한글 끄기 = Eng만
+  ok(await ev(`return !!document.querySelector("#main .v p.en")&&!document.querySelector("#main .v p.ko")`), "Eng에 영어만 안 보임");
+  await click('[data-lang="en"]'); await sleep(600);   // Eng만에서 Eng 누름 = 한글로 바뀜
   ok(await ev(`return !document.querySelector("#main .v p.en")&&!!document.querySelector("#main .v p.ko")`), "한글로 안 돌아옴");
 });
 await check("1-4", "책 고르기 → 출애굽기 3장", async () => {
@@ -91,6 +92,18 @@ await check("1-4", "책 고르기 → 출애굽기 3장", async () => {
   await clickText("#sheet .book-option", "출애굽기"); await sleep(500);
   await clickText("#sheet .grid.num button", "3"); await sleep(1000);
   ok((await text("#main h1")).includes("출애굽기 3"), "출애굽기 3장으로 안 감: " + await text("#main h1"));
+});
+await check("1-5", "읽기 화면 자동넘김: 켜면 내려가고, 만지면 멈춤", async () => {
+  await ev(`window.scrollTo(0,0);return 1`); await sleep(300);
+  await click("#read-auto"); await sleep(300);
+  ok(await ev(`return document.querySelector("#read-auto").classList.contains("run")`), "자동넘김 버튼이 안 켜짐");
+  await ev(`window.__y0=scrollY;return 1`);
+  await until(`return scrollY>window.__y0+20`, 40000);   // 화면 반쯤 읽은 뒤 내려가기 시작
+  await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);   // 화면(헤더 빈 곳)을 만지면
+  ok(await ev(`return !document.querySelector("#read-auto").classList.contains("run")`), "만져도 안 멈춤");
+  const y=await ev(`return scrollY`); await sleep(1200);
+  ok(Math.abs(await ev(`return scrollY`)-y)<2, "멈춘 뒤에도 계속 내려감");
+  await ev(`window.scrollTo(0,0);return 1`);
 });
 
 // ── 2. 검색 ──
@@ -122,7 +135,7 @@ await check("2-5", "최근 검색(검색창 비우면 위에 보임)", async () 
   await click("#find"); await sleep(400); await search("");
   const r = await ev(`return [...document.querySelectorAll(".rq-go")].map(b=>b.textContent).join(",")`);
   ok(r.includes("목자"), "최근 검색에 목자가 없음: " + r);
-  await clickText("#search button", "닫기"); await sleep(300);
+  await click("#search .x-box"); await sleep(300);
 });
 
 // ── 3·4. 형광펜·메모 (창세기 1장) ──
@@ -193,7 +206,7 @@ await check("7-3", "왼쪽으로 밀면 다음 장(시편 24편, 겹쳐 덮기)"
 });
 await check("7-4", "톱니 → 설정판 열고 ×로 닫기", async () => {
   await click("#cards .card-gear"); await until(`return !!document.querySelector("#wheel.card-settings")&&!document.querySelector("#wheel").hidden`);
-  await click("#wheel .set-x"); await sleep(500);
+  await click("#wheel .x-box"); await sleep(500);
   ok(await ev(`const w=document.querySelector("#wheel");return !w||w.hidden||!w.classList.contains("card-settings")||getComputedStyle(w).display==="none"`), "설정판이 안 닫힘");
 });
 await check("7-5", "◁로 카드 닫기", async () => {
@@ -224,7 +237,7 @@ await check("8-1", "화면 설정: 수동 누를 때마다 다크↔브라이트
   const l = await ev(`return document.documentElement.dataset.skin`);
   ok(d === "navy" && l === "ivory", `다크/브라이트가 안 바뀜(${d}, ${l})`);
   await click("#pop .auto-skin"); await sleep(200);
-  await clickText("#pop button", "닫기"); await sleep(300);
+  await click("#pop .x-box"); await sleep(300);
 });
 
 // ── 9. 폰 ◁ ──

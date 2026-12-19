@@ -148,3 +148,11 @@ function scrollHint(sc,{head=null,down=true,top:T=true,foot=null}={}){   // top:
   sc._hint={set,check};set(head,down,T,foot);setTimeout(check,1200);
   return check;
 }
+/* 닫기 X 상자(2026-12-19 앱 공통, 제이쌤): 모든 '닫기'는 이것 하나 — 30×30 둥근 네모, 테두리·패널색, 가는 X, 창 제목 줄 오른쪽 끝.
+   카드 화면 안 창은 kind="card"(아이보리·금테). 새 창을 만들면 닫기는 xBox로(글자 '닫기' 버튼 쓰지 않기). CSS = css/base.css .x-box */
+function xBox(onclick,label="닫기",kind=""){
+  const b=el("button",{type:"button",className:"x-box"+(kind?" "+kind:""),onclick});
+  b.setAttribute("aria-label",label);b.title=label;
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  return b;
+}

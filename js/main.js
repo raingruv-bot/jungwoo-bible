@@ -8,19 +8,6 @@ $("#back").onclick=async()=>{
   else if(backTo==="stars"){hideBack();openBooks("stars-back")}
   else openSearch();
 };
-// 한글/Eng/한Eng: 바꾸기 전 화면 맨 위에 보이던 절을 기억했다가, 바꾼 뒤 그 절이 같은 높이에 오게(2026-12-17)
-$$("[data-mode]").forEach(x=>x.onclick=async()=>{
-  if(st.mode===x.dataset.mode)return;
-  const headBottom=()=>$("header").getBoundingClientRect().bottom;
-  const top=tab==="read"?$$("#main .v").find(r=>r.getBoundingClientRect().bottom>headBottom()+24):null;   // 헤더 밑으로 24px 이상 보이는 첫 절
-  const v=top?.dataset.verse,r0=top?.getBoundingClientRect(),off=r0?r0.top-headBottom():0;
-  st.mode=x.dataset.mode;await render();
-  const row=v!==undefined&&$(`#main .v[data-verse="${v}"]`);
-  if(!row)return;
-  const r1=row.getBoundingClientRect(),want=headBottom()+Math.max(off,24-r1.height);   // 위로 잘려 있었으면 같은 px만큼(한글이 위라 같은 줄), 그래도 24px은 보이게
-  window.scrollBy(0,r1.top-want);
-  if(sel.size)positionSelectionBar();   // 다시 그린 줄에 선택 막대를 새로 붙여요(옛 줄을 가리키면 글자를 가리고 안 따라와요)
-});
 $$("[data-tab]").forEach(x=>x.onclick=()=>{
   if(navBack(backTo)){   // 마이노트·별에서 들어온 상태: [성경 계속 읽기]는 지금 자리에서 그대로 읽기, [돌아가기]는 보던 자리로
     if(x.dataset.tab==="read"){hideBack();return}

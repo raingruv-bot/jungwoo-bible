@@ -46,15 +46,14 @@ button.seven-open img{flex:none;width:88px;height:39px;max-width:none}
 .seven-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px}
 .seven-top h2{margin:0;font:700 22px/1.3 "Hahmlet","Noto Serif KR",serif;color:var(--ink)}
 .seven-top{position:relative;display:block;padding:4px 0 0}
+.seven-top button.seven-close.x-box{position:absolute;right:0;top:4px;margin:0}
 /* 제목(2026-12-16 시안 C): 촛대 전체 그림을 반투명 배경으로 깔고, 그 위에 "성서 속의"(위) + 큰 금색 7(아래, 가운데 기둥 위) */
 h2.seven-title{position:relative;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;text-shadow:0 0 4px var(--bg),0 0 10px var(--bg),0 1px 2px rgba(0,0,0,.25)}
 h2.seven-title img.seven-bg{position:absolute;left:50%;top:0;transform:translateX(-50%);height:166px;width:auto;max-width:none;opacity:.45;pointer-events:none}
 h2.seven-title>span{position:relative;white-space:nowrap}
 .seven-7{font:800 58px/1 "Hahmlet","Noto Serif KR",serif;color:#b8862a}
 :root[data-skin="navy"] .seven-7,:root[data-skin="ink"] .seven-7,:root[data-skin="espresso"] .seven-7{color:#ecc35a}
-.seven-top button.seven-close{position:absolute;right:0;top:4px;margin:0}
-button.seven-close{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:0;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.seven-group{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
+.seven-top .seven-group{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
 .seven-group.open{padding-bottom:8px}
 button.seven-ghead{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:46px;min-height:0;padding:0;border:0;background:none;box-shadow:none;text-align:left}
 button.seven-ghead img{flex:none;width:40px;height:40px;max-width:none}
@@ -92,13 +91,25 @@ function jump(ref,seven){
   go(b,ref.chapterStart-1,ref.verseStart?ref.verseStart-1:undefined);
 }
 
+// 누른 줄이 아래 '성서 속의 7' 띠(또는 위 탭)에 가려 있으면: 그 줄이 다 보이고 다음 줄 윗부분이 살짝(PEEK) 보이는 자리로 목록을 몰래(바로) 옮겨 두고 곧바로 이동
+// → 돌아왔을 때 그 줄이 잘 보여요(2026-12-19 제이쌤, 유월절 줄이 띠에 반쯤 가린 채로 돌아오던 것)
+function revealThen(row,fn){
+  const sheet=$("#sheet"),bar=document.querySelector(".stars-sevenbar"),tabs=document.querySelector("#sheet .book-tabs");
+  const r=row.getBoundingClientRect(),next=row.nextElementSibling,PEEK=14;
+  const gap=next?Math.max(0,next.getBoundingClientRect().top-r.bottom):0;
+  const bottomLine=(bar&&!bar.hidden?bar.getBoundingClientRect().top:innerHeight)-PEEK-gap,topLine=(tabs?tabs.getBoundingClientRect().bottom:0)+8;
+  const d=r.bottom>bottomLine?r.bottom-bottomLine:r.top<topLine?r.top-topLine:0;
+  if(Math.abs(d)<1){fn();return}
+  const target=Math.max(0,Math.min(sheet.scrollHeight-sheet.clientHeight,sheet.scrollTop+d));
+  sheet.scrollTop=target;fn();   // 보이는 움직임 없이 자리만 옮기고 바로 이동 — 그 자리를 기억(listY)해 돌아오면 그 줄이 보여요(제이쌤)
+}
 function row(s,next){
   const sub=el("span",{className:"star-sub",textContent:`${s.testament} · ${s.refText}`});
   // " - " 뒤 부제(예: 모세의 기적 - 홍해가 갈라짐)는 "-"부터 조금 작게(2026-12-16 제이쌤)
   const cut=s.name.indexOf(" - ");
   const name=cut<0?el("span",{className:"star-name",textContent:s.name})
     :el("span",{className:"star-name"},s.name.slice(0,cut)," ",el("span",{className:"star-name-sub",textContent:s.name.slice(cut+1)}));
-  const go=()=>jump(s,false);
+  const go=e=>revealThen(e.currentTarget,()=>jump(s,false));
   if(!s.image){
     const right=next?.image&&next.imageSide==="left";   // 바로 다음 줄 그림이 왼쪽이면 오른쪽 맞춤
     return el("button",{className:"star-row plain",onclick:go},el("span",{className:"star-txt"+(right?" r":"")},name,sub));
@@ -150,7 +161,7 @@ function openSeven(){
   const sv=data.sevens;
   if(!openGroups)openGroups=new Set();   // 처음엔 모두 접힌 채로(2026-12-16 제이쌤)
   const shade=el("div",{className:"seven-shade",onclick:closeSeven});
-  const close=el("button",{className:"seven-close",onclick:closeSeven},(()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width","14");s.setAttribute("height","14");s.setAttribute("viewBox","0 0 24 24");s.innerHTML=`<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;return s})());
+  const close=xBox(closeSeven);close.classList.add("seven-close");   // 앱 공통 X 상자(자리만 이 창 위쪽 오른쪽)
   close.setAttribute("aria-label","닫기");
   // 맨 위: 반투명 촛대 그림 위에 [성서 속의] / [7](금색으로 크게). 닫기 X는 오른쪽 위 작은 상자
   const m=sv.boxTitle.match(/^(.*?)\s*‘7’\s*$/);
@@ -210,5 +221,6 @@ window.Stars={
   close:closeSeven
 };
 // 별 목록을 보고 있을 때 스크롤 위치를 기억해요
-$("#sheet").addEventListener("scroll",e=>{const p=e.currentTarget.querySelector(".stars-pane");if(p&&!p.hidden&&p.childElementCount>1)listY=e.currentTarget.scrollTop},{passive:true});
+$("#sheet").addEventListener("scroll",e=>{if(e.currentTarget.hidden)return;   // 숨긴 뒤 늦게 오는 scroll(위치 0)이 기억한 자리를 덮지 않게(2026-12-19)
+  const p=e.currentTarget.querySelector(".stars-pane");if(p&&!p.hidden&&p.childElementCount>1)listY=e.currentTarget.scrollTop},{passive:true});
 })();

@@ -50,8 +50,8 @@ function openColors(v){
   const now=info(id(b,c,v))?.color;
   const apply=color=>{closePop();targets.forEach(x=>change(b,c,x,{color}));sel.clear();refresh();paintBar()};
   const pal=el("div",{className:"pal"},...COLORS.map(([short,name],i)=>{const x=el("button",{textContent:short,className:now===i?"on":"",style:`background:var(--h${i})`,onclick:()=>apply(i)});x.setAttribute("aria-label",name+" 형광펜");return x}));
-  popup(el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:refKo(b,c,v)+(targets.length>1?` 등 총 ${targets.length}절`:""),style:"font-family:var(--ko)"})),pal,
-    el("div",{className:"row"},el("button",{textContent:"색 지우기",style:"flex:1",onclick:()=>apply(null)}),el("button",{textContent:"닫기",style:"flex:1",onclick:closePop})));
+  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:refKo(b,c,v)+(targets.length>1?` 등 총 ${targets.length}절`:""),style:"font-family:var(--ko)"})),xBox(closePop)),pal,
+    el("div",{className:"row"},el("button",{textContent:"색 지우기",style:"flex:1",onclick:()=>apply(null)})));
 }
 const TOUCH_ONLY=matchMedia("(hover:none) and (pointer:coarse)").matches;   // 손가락으로만 쓰는 기기(폰·태블릿)
 function openMemo(b,c,v){

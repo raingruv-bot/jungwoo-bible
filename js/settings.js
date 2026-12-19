@@ -53,7 +53,7 @@ function openFontPicker(done){
   const pvK=el("p",{className:"k"},"태초에 하나님이 천지를 창조하시니라",ptK);
   const pvM=el("div",{className:"m"},"메모 · 은혜 가득한 하루",ptM);
   const pvE=el("p",{className:"e"},"In the beginning God created the heavens and the earth.",ptE);
-  const x=el("button",{className:"fpk-x",textContent:"✕",onclick:close});x.setAttribute("aria-label","닫기");
+  const x=xBox(close);
   const box=el("div",{className:"fpk"},
     el("div",{className:"fpk-bar"},el("b",{textContent:"글꼴 고르기"}),x),
     tabs,grid,
@@ -124,7 +124,7 @@ function openSettings(){
   const head=el("div",{className:"stk"},
     el("div",{className:"row settings-title"},
       el("div",{className:"settings-title-label"},$("#aa .gear-icon").cloneNode(true),el("b",{textContent:"화면 설정"})),
-      el("button",{textContent:"닫기",onclick:closePop})));
+      xBox(closePop)));
   const tag=(b,k,v)=>{b.dataset[k]=v;return b};
   const sw=([k,n,bg,ink,acc])=>{const b=el("button",{className:"sw",onclick:()=>{   // 밝은 색은 밝은 쪽, 어두운 색은 어두운 쪽만 바꿔요. 수동이면 고른 쪽 화면으로
       if(LIGHTS.includes(k)){st.light=k;if(st.skin==="dark")st.skin="light"}else{st.dark=k;if(st.skin==="light")st.skin="dark"}changed()}},el("b",{textContent:"가나다"}),el("i"),el("small",{textContent:n}));b.style.cssText=`--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}`;b.setAttribute("aria-label",n+" 화면 색");return tag(b,"k",k)};
