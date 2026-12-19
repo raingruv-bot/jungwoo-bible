@@ -18,6 +18,9 @@ button.book-tab.on{margin-bottom:-3px;min-height:51px}
    고른 탭은 빛·테두리가 선 아래로 새어 나오지 않게 아래쪽만 잘라요(선 밑면과 딱 맞게) */
 button.book-tab:not(.on){box-shadow:inset 0 1px 0 var(--button-highlight)}
 button.book-tab.on{clip-path:inset(-24px -24px 0 -24px)}
+/* 금색 선 바로 위 얇은 역그림자(2026-12-19): 안 고른 탭이 선 '뒤'에 있는 게 보이게. 고른 탭은 그 위로 올라와서 그림자가 안 져요 */
+.book-tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none;background:linear-gradient(to top,var(--button-shadow),transparent)}
+button.book-tab.on{position:relative;z-index:1}
 button.star-tab{position:relative;overflow:visible}
 .star-tab .tw{position:absolute;fill:#f2b730;pointer-events:none;filter:drop-shadow(0 0 2.5px rgba(255,196,50,.95)) drop-shadow(0 0 6px rgba(255,196,50,.6));animation:tw-float 2.6s ease-in-out infinite}
 .star-tab .tw1{top:6px;right:7px;width:13px;height:13px}
