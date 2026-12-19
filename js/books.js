@@ -1,11 +1,13 @@
 /* 정우의 성경 — js/books.js : 책·장 고르기 창(구약·신약·별 탭)
    (코드 나누기 4단계, 2026-12-18) index.html이 js 파일을 차례대로 불러요. 앞 파일의 함수·변수를 그대로 써요. */
 /* ───── 책·장 고르기 ───── */
-// 책 고르기 버튼: 이름이 버튼 폭을 넘치는 것만 0.5px씩 줄여요(한글 최소 13px, 영어 최소 9px)
+// 책 고르기 버튼: 이름이 버튼 폭을 넘치는 것만 (한글은 글자 사이를 먼저 조금 좁히고) 0.5px씩 줄여요(한글 최소 13px, 영어 최소 9px)
 function fitBookNames(grid){
   grid.querySelectorAll(".book-option .book-ko,.book-option .book-en").forEach(s=>{
-    s.style.fontSize="";
-    const box=s.parentElement.clientWidth,min=s.classList.contains("book-ko")?13:9;
+    s.style.fontSize="";s.style.letterSpacing="";
+    const box=s.parentElement.clientWidth,ko=s.classList.contains("book-ko"),min=ko?13:9;
+    // 한글은 줄이기 전에 글자 사이부터 조금 좁혀요(함렛은 폭이 넓어 데살로니가전서가 13px까지 작아졌어요, 2026-12-19)
+    if(ko)for(const ls of [-.02,-.04])if(s.scrollWidth>box-2)s.style.letterSpacing=ls+"em";
     let f=parseFloat(getComputedStyle(s).fontSize);
     while(s.scrollWidth>box-2&&f>min){f-=.5;s.style.fontSize=f+"px"}
   });
@@ -40,6 +42,7 @@ function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   let testament=String(start).startsWith("stars")?2:st.b<39?0:1;   // 0 구약, 1 신약, 2 별
   const tabs=el("div",{className:"book-tabs",role:"group"});
+  scrollHint(s,{head:tabs,down:false});   // 더있어요 신호: 위로 숨으면 금색 선 밑 그림자(전체 화면이라 아래 흐림은 없음)
   tabs.setAttribute("aria-label","성경 책 분류");
   const grid=el("div",{className:"grid books"});
   const oldTab=el("button",{className:"book-tab",textContent:"구약",onclick:()=>selectTestament(0)});
@@ -68,6 +71,7 @@ function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이
 }
 function openChapters(b=st.b){
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
+  scrollHint(s,{down:false,top:false});   // 장 고르기는 머리 선이 없어 신호 없음(책 고르기에서 붙인 그림자를 떼요)
   const g=el("div",{className:"grid num"});
   for(let c=0;c<chCount(b);c++)g.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c))));
   w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks})),el("h2",{className:"book-heading"},bookLabel(b)),g);

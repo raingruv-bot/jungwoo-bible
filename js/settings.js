@@ -14,7 +14,7 @@ function applyLook(){
   r.style.setProperty("--size",px(st.kpt));r.style.setProperty("--esize",px(st.ept));r.style.setProperty("--msize",px(st.mpt));
   r.style.setProperty("--hand",`"${h[0]}","Gowun Batang",cursive`);
   r.style.setProperty("--hs",h[2]);r.style.setProperty("--hw",h[3]);
-  r.style.setProperty("--rko",`"${st.kf}","Noto Serif KR",serif`);r.style.setProperty("--ren",`"${st.ef}",Georgia,serif`);r.style.setProperty("--rkw",st.kb?700:400);
+  r.style.setProperty("--rko",`"${st.kf}","Noto Serif KR",serif`);r.style.setProperty("--ren",`"${st.ef}",Georgia,serif`);r.style.setProperty("--rkw",st.kb?700:400);r.style.setProperty("--rew",st.eb?700:400);
   r.style.setProperty("--efs",ef[3]);
   r.dataset.skin=skinId();
   inkGap();
@@ -25,7 +25,7 @@ function applyLook(){
    --kink(한글)·--eink(영어)로 두면 css/read.css가 그 차이만큼 영어 줄을 오른쪽으로 들여요.
    굵은 한글 줄은 눈으로 볼 때 경계가 조금 더 안쪽에 있어 보여서, 한글 글자 크기의 4%만큼 더 들여요(폰 사진으로 맞춤) */
 function inkGap(){
-  const kf=`${st.kb?700:400} 100px "${st.kf}"`,ef=`400 100px "${st.ef}"`,r=document.documentElement.style;
+  const kf=`${st.kb?700:400} 100px "${st.kf}"`,ef=`${st.eb?700:400} 100px "${st.ef}"`,r=document.documentElement.style;
   const avg=(font,chars)=>{const c=(inkGap.c||=document.createElement("canvas").getContext("2d"));c.font=font;
     return [...chars].reduce((s,ch)=>s-c.measureText(ch).actualBoundingBoxLeft,0)/chars.length/100};
   const set=()=>{try{r.setProperty("--kink",avg(kf,"내것몸줄없사하그이여너주모구우저아나또만").toFixed(4));r.setProperty("--eink",avg(ef,"Iabtnhwsoefgdmpcly").toFixed(4))}catch{}};
@@ -43,21 +43,20 @@ sysDark.addEventListener?.("change",()=>{if(st.skin==="auto")applyLook()});
 new MutationObserver(()=>{if(st.skin==="auto")applyLook()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 /* 글꼴 고르기 창(보기 설정 위에 뜨는 가운데 팝업): [한글|English|메모] 탭, 한글만 '굵게', 아래 미리보기. 적용을 눌러야 바뀌어요 */
 function openFontPicker(done){
-  const pick={kf:st.kf,ef:st.ef,kb:st.kb,hand:st.hand};
+  const pick={kf:st.kf,ef:st.ef,hand:st.hand};   // 굵게는 화면 설정의 한글·영어 옆 체크로 옮겼어요(2026-12-19). 견본은 지금 굵기 그대로
   let lang="ko";
   const close=()=>{shade.remove();box.remove()};
   const shade=el("div",{className:"fpk-shade",onclick:close});
   const tabs=el("div",{className:"fpk-tabs"}),grid=el("div",{className:"fpk-grid"});
-  const chk=el("button",{className:"fpk-chk",onclick:()=>{pick.kb=!pick.kb;draw()}},el("i"),"굵게");
-  chk.setAttribute("role","checkbox");
-  const subText=el("small");
-  const pvK=el("p",{className:"k",textContent:"태초에 하나님이 천지를 창조하시니라"});
-  const pvM=el("div",{className:"m",textContent:"메모 · 은혜 가득한 하루"});
-  const pvE=el("p",{className:"e",textContent:"In the beginning God created the heavens and the earth."});
+  const ptTag=t=>el("span",{className:"pv-pt",textContent:t});   // 미리보기 오른쪽 그림자 띠 위 "16pt"
+  const ptK=ptTag(""),ptM=ptTag(""),ptE=ptTag("");
+  const pvK=el("p",{className:"k"},"태초에 하나님이 천지를 창조하시니라",ptK);
+  const pvM=el("div",{className:"m"},"메모 · 은혜 가득한 하루",ptM);
+  const pvE=el("p",{className:"e"},"In the beginning God created the heavens and the earth.",ptE);
   const x=el("button",{className:"fpk-x",textContent:"✕",onclick:close});x.setAttribute("aria-label","닫기");
   const box=el("div",{className:"fpk"},
     el("div",{className:"fpk-bar"},el("b",{textContent:"글꼴 고르기"}),x),
-    tabs,el("div",{className:"fpk-bar fpk-sub"},subText,chk),grid,
+    tabs,grid,
     el("div",{className:"fpk-pv"},el("small",{textContent:"미리보기"}),pvK,pvM,pvE),
     el("div",{className:"fpk-bar",style:"gap:8px"},el("button",{textContent:"취소",style:"flex:1",onclick:close}),
       el("button",{className:"on",textContent:"적용",style:"flex:2",onclick:()=>{Object.assign(st,pick);close();done()}})));
@@ -66,22 +65,31 @@ function openFontPicker(done){
   TABS.forEach(([k,n])=>tabs.append(el("button",{textContent:n,onclick:()=>{lang=k;draw()}})));
   function draw(){
     [...tabs.children].forEach((b,i)=>b.classList.toggle("on",TABS[i][0]===lang));
-    chk.style.visibility=lang==="ko"?"visible":"hidden";   // 굵게는 한글만
-    chk.classList.toggle("checked",pick.kb);chk.setAttribute("aria-checked",String(pick.kb));
-    subText.textContent=lang==="memo"?"메모 손글씨 · 견본 크기는 비슷하게 맞췄어요":"견본 글자는 22px 기준으로 보여요";
     grid.textContent="";
     if(lang==="memo")HANDS.forEach(([f,name,s,w])=>grid.append(el("button",{className:"fpk-opt"+(f===pick.hand?" sel":""),onclick:()=>{pick.hand=f;draw()}},
-      el("span",{textContent:"은혜 가득한 하루",style:`font:${w} ${(18*s).toFixed(1)}px/1.2 "${f}",cursive`}),el("small",{textContent:name}))));
+      el("span",{textContent:"은혜 가득한 하루",style:`font:${w} ${(st.mpt*PT*s).toFixed(2)}px/1.2 "${f}",cursive`}),el("small",{textContent:name}))));
     else (lang==="ko"?KFONTS:EFONTS).forEach(([f,name,,s])=>grid.append(el("button",{className:"fpk-opt"+(f===(lang==="ko"?pick.kf:pick.ef)?" sel":""),onclick:()=>{lang==="ko"?pick.kf=f:pick.ef=f;draw()}},
-      el("span",{textContent:lang==="ko"?"가나다 은혜":"Grace",style:`font-family:"${f}";font-weight:${lang==="ko"&&pick.kb?700:400};font-size:${lang==="en"?(22*(s||1)).toFixed(1):22}px`}),el("small",{textContent:name}))));
+      el("span",{textContent:lang==="ko"?"하나님 은혜":"Grace",style:`font-family:"${f}";font-weight:${(lang==="ko"?st.kb:st.eb)?700:400};font-size:${(lang==="en"?st.ept*PT*(s||1):(st.kpt-1)*PT).toFixed(2)}px`}),el("small",{textContent:name}))));
     const ef=EFONTS.find(f=>f[0]===pick.ef)||EFONTS[0],h=HANDS.find(f=>f[0]===pick.hand)||HANDS[0];
     // 미리보기 크기는 보기 설정에서 정한 크기 그대로(한글 kpt / 메모 mpt / 영어 ept, 글꼴별 겉보기 보정 포함)
-    pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=pick.kb?700:400;pvK.style.fontSize=(st.kpt*PT).toFixed(2)+"px";
-    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontSize=(st.ept*PT*ef[3]).toFixed(2)+"px";pvE.style.lineHeight=(st.ept*PT*1.5).toFixed(2)+"px";
+    pvK.style.fontFamily=`"${pick.kf}"`;pvK.style.fontWeight=st.kb?700:400;pvK.style.fontSize=(st.kpt*PT).toFixed(2)+"px";
+    pvE.style.fontFamily=`"${pick.ef}"`;pvE.style.fontWeight=st.eb?700:400;pvE.style.fontSize=(st.ept*PT*ef[3]).toFixed(2)+"px";pvE.style.lineHeight=(st.ept*PT*1.5).toFixed(2)+"px";
+    ptK.textContent=st.kpt+"pt";ptM.textContent=st.mpt+"pt";ptE.textContent=st.ept+"pt";
+    requestAnimationFrame(()=>{fitSamples();document.fonts?.ready.then(()=>{if(box.isConnected)fitSamples()})});   // 탭마다 새 글꼴이 늦게 오면 다시 재요
     pvM.style.font=`${h[3]} ${(st.mpt*PT*h[2]).toFixed(2)}px/${(st.mpt*PT*1.2).toFixed(2)}px "${h[0]}",cursive`;   // 줄 간격은 글꼴과 상관없이 같게
+  }
+  // 견본 글자는 화면 설정 크기 그대로(2026-12-19). 박스를 넘치면 줄을 넘기지 않고 0.5px씩 줄여요
+  function fitSamples(){
+    grid.querySelectorAll(".fpk-opt span").forEach(sp=>{
+      let px=+(sp.dataset.px||=parseFloat(sp.style.fontSize)||parseFloat(getComputedStyle(sp).fontSize));   // 늘 원래 크기부터 다시 재요(글꼴이 늦게 와도 맞게)
+      sp.style.fontSize=px+"px";
+      while(sp.scrollWidth>sp.clientWidth+.5&&px>10){px-=.5;sp.style.fontSize=px.toFixed(2)+"px"}
+    });
   }
   draw();
   document.body.append(shade,box);
+  scrollHint(box);   // 더있어요 신호: 창이 길어 스크롤되면 위·아래 흐림
+  fitSamples();document.fonts?.ready.then(()=>{if(box.isConnected)fitSamples()});
 }
 function openSettings(){
   const hd=t=>el("h3",{className:"sh",textContent:t});
@@ -102,11 +110,15 @@ function openSettings(){
   const SERIF="font-family:'Source Serif 4',Georgia,serif",HANDF=()=>`font-family:"${st.hand}",cursive;font-weight:400`;
   const fontBtn=el("button",{className:"font-pick",onclick:()=>openFontPicker(changed)},el("b",{className:"aa",textContent:"Aa"}),"글꼴 선택");
   const handM=g("손",17),handP=g("손",22);
+  // [한글 □굵게] / [영어 □굵게] 제목(2026-12-19): 굵게를 글꼴 고르기 창에서 이리로 옮김. 누르면 바로 적용
+  const boldHd=(t,key)=>{const c=el("button",{className:"bold-chk",onclick:()=>{st[key]=!st[key];changed()}},el("i"),"굵게");
+    c.setAttribute("role","checkbox");c.setAttribute("aria-label",`${t} 굵게`);c.dataset.bold=key;
+    return el("div",{className:"sh bold-sh"},el("span",{textContent:t}),c)};
   // 배치(제이쌤 확정): [글꼴 | 한글 크기] / [메모 크기 | 영어 크기]
   const sizes=el("div",{className:"size-grid"},
-    hd("글꼴"),hd("한글 크기"),
+    hd("글꼴"),boldHd("한글","kb"),
     fontBtn,ctl("kpt",[g("가",13),"−"],["+",g("가",16)],"한글 글자"),
-    hd("메모 크기"),hd("영어 크기"),
+    hd("메모 크기"),boldHd("영어","eb"),
     ctl("mpt",[handM,"−"],["+",handP],"메모 글자"),
     ctl("ept",[g("a",13,SERIF),"−"],["+",g("a",18,SERIF)],"영어 글자"));   // 대문자 A 대신 작은 a 둘(크기만 다르게, 2026-12-17)
   const head=el("div",{className:"stk"},
@@ -124,13 +136,14 @@ function openSettings(){
   const manIcon=el("i",{className:"man-ic"}),manual=el("button",{className:"opt man-skin",onclick:()=>{st.skin=st.skin==="dark"?"light":"dark";changed()}},manIcon,"수동 설정");
   const fxs=FX.map(f=>tag(el("button",{className:"opt",textContent:FXN[f],onclick:()=>{st.fx=f;changed()}}),"f",f));
   const body=el("div",{className:"sbody"},
-    el("h3",{className:"sh",textContent:"글자 설정",style:"color:var(--ink);font-size:15px"}),sizes,prev,
+    sizes,prev,   // "글자 설정" 소제목은 뺐어요(2026-12-19, 제이쌤: 없어도 다 알아봄)
     hd("화면 색"),el("div",{className:"grid two skin-mode"},auto,manual),el("div",{className:"grid"},...SKINS.slice(0,3).map(sw)),el("div",{className:"grid"},...SKINS.slice(3).map(sw)),
     ...(IS_SAMSUNG?[el("p",{className:"samsung-tip",textContent:"삼성 인터넷에서 화면이 너무 어둡거나 글씨가 안 보이면: 아래 메뉴(≡) → '밝게 보기'를 눌러 주세요. 폰이 다크 모드면 앱이 알아서 어두운 화면으로 보여 줘요."})]:[]),
     hd("페이지 넘김 효과"),el("div",{className:"grid two"},...fxs),
     // 맨 아래 작게: 지금 버전 · 서버(깃허브) 버전. 서버가 더 새것일 때만 [최신 버전 받기](2026-12-17)
     verRow());
   popup(head,body);
+  const fade=scrollHint(body,{head});   // 더있어요 신호: 위로 숨으면 제목 줄 밑 그림자, 아래에 더 있으면 흐림(js/core.js)
   const pop=$("#pop");pop.classList.add("lite");$("#pop-backdrop").classList.add("lite");pop.querySelector(".box").classList.add("fixed");
   const sync=()=>{
     for(const k in labels){labels[k].textContent="";labels[k].append(String(st[k]),el("small",{textContent:"pt"}))}
@@ -143,8 +156,9 @@ function openSettings(){
     manual.style.cssText=man?`--sw-bg:${ms[2]};--sw-ink:${ms[3]};--sw-acc:${ms[4]}`:"";
     manual.setAttribute("aria-label",man?`수동 설정: 지금 ${st.skin==="dark"?"다크":"브라이트"}, 누르면 ${st.skin==="dark"?"브라이트":"다크"}로`:"수동 설정");
     on("f","f",st.fx);
+    pop.querySelectorAll("[data-bold]").forEach(c=>{const v=!!st[c.dataset.bold];c.classList.toggle("checked",v);c.setAttribute("aria-checked",String(v))});
   };
-  function changed(){stash("pos",st);applyLook();sync()}
+  function changed(){stash("pos",st);applyLook();sync();requestAnimationFrame(fade)}
   sync();
 }
 

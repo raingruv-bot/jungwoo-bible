@@ -51,6 +51,7 @@ if(!st.pr||!(st.pr.e>0)||!(st.pr.m>0))rememberRatio();
 if(!KFONTS.some(f=>f[0]===st.kf))st.kf=KFONTS[0][0];   // 읽기 한글 글꼴
 if(!EFONTS.some(f=>f[0]===st.ef))st.ef=EFONTS[0][0];   // 읽기 영문 글꼴
 st.kb=st.kb===true;                                     // 한글 굵게
+st.eb=st.eb===true;                                     // 영어 굵게(2026-12-19, 화면 설정 '영어' 옆 체크. 시험 중)
 if(!FX.includes(st.fx))st.fx="slide";
 // 성경 본문은 책 한 권씩 받아요(코드 나누기 3단계, 2026-12-18). data.ko[책] = [장][절] 글자. 아직 안 받은 책은 비어 있어요.
 // 장 수·절 수는 data/bible/counts.js(BIBLE_VN)에 미리 있어서 본문 없이도 알 수 있어요
@@ -94,3 +95,56 @@ const verse=(l,b,c,v)=>data[l][b]?.[c]?.[v]||(l==="en"?"(BSB 본문에는 없는
 const verseCount=(b,c)=>Math.max(...["ko",...langs()].map(l=>vCount(l,b,c)));
 let toastTimer;
 function toast(t){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,2200)}
+
+/* ── 더있어요 신호(scrollHint, 2026-12-19) ─────────────────────────────────────────────
+   스크롤되는 칸에 "위·아래로 뭔가 더 있어요"를 보여 줘요. 흔히 스크롤 그림자(scroll shadow)·
+   페이딩 엣지(fading edge, 안드로이드)·스크롤 엣지 효과(scroll edge effect, 애플)라고 불러요.
+   - head(제목 줄·헤더·탭처럼 선이 있는 머리)를 주면: 위로 숨은 게 있을 때 그 선 밑에 그림자(.hint-head.scrolled)
+   - head가 없으면(창 전체가 스크롤): 위로 숨은 게 있을 때 맨 위를 흐리게
+   - down(기본 true): 아래에 더 있으면 맨 아래를 흐리게. 전체 화면(읽기·책 고르기 등)은 down:false
+   - foot(아래에 고정된 띠, 위에 선이 있는 것): 아래에 더 있으면 그 선 위로 그림자(.hint-foot). 별 목록 '성서 속의 7' 띠처럼 내용을 덮는 곳(2026-12-19)
+   - 스크롤바는 숨겨요(이 신호가 대신해요). 흐림 색은 칸의 배경색을 따라가서 화면 색을 바꿔도 맞아요
+   새 창·시트·목록을 만들면 scrollHint(칸,{head}) 한 줄을 붙여 주세요. 같은 칸에 여러 번 불러도 괜찮아요(머리만 바뀜) */
+function scrollHint(sc,{head=null,down=true,top:T=true,foot=null}={}){   // top:false = 머리 없을 때 위 흐림도 안 함(전체 화면)
+  const page=sc===document.scrollingElement||sc===document.documentElement||sc===document.body;
+  if(page)sc=document.scrollingElement;
+  if(sc._hint){sc._hint.set(head,down,T,foot);return sc._hint.check}
+  const edge=k=>el("div",{className:"hint-edge "+k});
+  const top=edge("top"),bot=edge("bot");top.setAttribute("aria-hidden","true");bot.setAttribute("aria-hidden","true");
+  let H=null,D=down,TT=T,F=null;
+  const bgOf=n=>{for(;n&&n.nodeType===1;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&!/rgba\(.*,\s*0\)$|transparent/.test(c))return c}return getComputedStyle(document.body).backgroundColor};
+  const check=()=>{
+    const y=page?scrollY:sc.scrollTop,left=sc.scrollHeight-sc.clientHeight-y,up=y>1,more=left>2;
+    // 손가락에 바로 묶음(2026-12-19): 처음 12px 내리는 동안 그림자가 0→1로 진해지고, 맨 끝 12px 안에서 아래 흐림이 1→0. 시간 지연 없음
+    const u=Math.max(0,Math.min(1,y/12)).toFixed(3),d=Math.max(0,Math.min(1,left/12)).toFixed(3);
+    if(F){F.classList.toggle("more",more);F.style.setProperty("--hint-d",d);F.style.setProperty("--hint-fline",getComputedStyle(F).borderTopWidth||"0px")}
+    if(H){H.classList.toggle("scrolled",up);H.style.setProperty("--hint-u",u);H.style.setProperty("--hint-line",getComputedStyle(H).borderBottomWidth||"0px")}   // 선 굵기만큼 아래에서 그림자 시작
+    if(!page){
+      const cs=getComputedStyle(sc),g=parseFloat(cs.rowGap)||0;
+      if(!H&&TT&&sc.firstElementChild!==top)sc.prepend(top);
+      if(D&&sc.lastElementChild!==bot)sc.append(bot);
+      sc.style.setProperty("--hint-bg",bgOf(sc));
+      sc.style.setProperty("--hint-x",`-${cs.paddingLeft}`);sc.style.setProperty("--hint-xr",`-${cs.paddingRight}`);
+      sc.style.setProperty("--hint-pt",`-${cs.paddingTop}`);sc.style.setProperty("--hint-pb",`-${cs.paddingBottom}`);   // 붙는 자리가 칸 여백만큼 안쪽이라, 흐림 판을 여백만큼 끝까지 늘려요
+      top.style.marginBottom=bot.style.marginTop=g?`-${g}px`:"";   // 칸 사이 간격(gap)만큼 당겨 자리를 안 차지하게
+      sc.style.setProperty("--hint-u",u);sc.style.setProperty("--hint-d",d);
+      top.classList.toggle("on",!H&&TT&&up);bot.classList.toggle("on",D&&more);
+    }
+  };
+  const set=(h,d,t=true,f=null)=>{
+    if(F&&F!==f)F.classList.remove("hint-foot","more");
+    F=f;if(F)F.classList.add("hint-foot");
+    if(H&&H!==h)H.classList.remove("hint-head","scrolled");
+    H=h;D=d;TT=t;
+    if(H)H.classList.add("hint-head");
+    if(H||!TT)top.remove();
+    if(!D)bot.remove();
+    requestAnimationFrame(check);
+  };
+  if(!page)sc.classList.add("hint-scroll");
+  (page?window:sc).addEventListener("scroll",check,{passive:true});
+  new ResizeObserver(check).observe(page?document.body:sc);
+  if(!page)new MutationObserver(()=>requestAnimationFrame(check)).observe(sc,{childList:true});
+  sc._hint={set,check};set(head,down,T,foot);setTimeout(check,1200);
+  return check;
+}

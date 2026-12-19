@@ -205,6 +205,7 @@ document.addEventListener("touchstart",e=>{if(e.touches.length>1)stopDragSelecti
 async function render(focusVerse){
   stash("pos",st);
   applyLook();
+  if(tab!=="notes")scrollHint(document.scrollingElement,{head:$("header"),down:false});   // 더있어요 신호: 위로 숨으면 헤더 선 밑 그림자(마이노트는 notes.js에서 머리를 바꿔 달아요)
   $$("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
   $$("[data-mode]").forEach(x=>x.classList.toggle("on",x.dataset.mode===st.mode));
   $("header").hidden=tab!=="read";

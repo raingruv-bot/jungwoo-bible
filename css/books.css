@@ -3,12 +3,13 @@
 #sheet>.wrap{min-height:100%}   /* 장이 적은 책도 숫자 아래 빈 곳에서 밀어 닫을 수 있게 화면 높이를 다 채워요(2026-12-17) */
 #sheet h2{font-size:15px;margin:18px 0 8px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid.num{grid-template-columns:repeat(5,minmax(0,1fr))}
+.grid.num>button{font-weight:700}   /* 장 번호 굵게(2026-12-19) */
 .grid button{padding-inline:2px;line-height:1.25;flex-direction:column;gap:3px;min-height:48px}
 .grid.books{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .grid.books button.book-option{min-height:48px;padding:4px 6px;gap:2px;line-height:1.1;white-space:nowrap}
 .book-option .book-label{gap:2px;white-space:nowrap}
 .book-option .book-label>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.book-option .book-ko{font-size:17px;font-weight:700}   /* 별 탭 제목과 같은 17px, 굵게. 넘치는 이름만 fitBookNames()가 줄여요 */
+.book-option .book-ko{font-size:17px;font-weight:700;font-family:"Hahmlet","Noto Serif KR",serif}   /* 함렛 굵게(2026-12-19 제이쌤 — 고운 바탕은 획이 가늘어 흐릿함). 별 탭 제목과 같은 글꼴 */   /* 별 탭 제목과 같은 17px, 굵게. 넘치는 이름만 fitBookNames()가 줄여요 */
 .book-option .book-en{font-size:12px}
 .book-option .book-label>span{line-height:1.25}   /* 영어 글자 꼬리(p, y)가 잘리지 않게 */
 .book-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 64px;gap:6px;padding:8px 0 0;margin-bottom:10px;background:var(--bg);border-bottom:3px solid var(--accent)}
@@ -21,6 +22,12 @@ button.book-tab.on{clip-path:inset(-24px -24px 0 -24px)}
 /* 금색 선 바로 위 얇은 역그림자(2026-12-19): 안 고른 탭이 선 '뒤'에 있는 게 보이게. 고른 탭은 그 위로 올라와서 그림자가 안 져요 */
 .book-tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none;background:linear-gradient(to top,var(--button-shadow),transparent)}
 button.book-tab.on{position:relative;z-index:1}
+/* 탭은 눌러도 아래로 안 움직여요(2026-12-19): 앱 버튼 공통 '눌림 1px 내려감'이 탭에도 걸려 금색 선 밑으로 1px 내려왔다 올라갔어요. 밝기만 살짝 */
+.book-tabs>button.book-tab:active:not(:disabled){transform:none}
+/* 탭 줄 양옆·위 여백도 바탕색으로 덮어요(2026-12-19): 탭 바탕은 탭 폭만큼이라, 고른 책 버튼의 글로우가 탭 밑을 지날 때 옆 여백으로 비쳐 보였어요. 별 탭(stars.js)에 있던 방식을 모든 탭에 */
+.book-tabs{box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg)}
+/* 고른 탭의 글로우가 탭 줄 양옆 밖으로 번지면 금색 선 높이에서 네모로 잘린 모서리가 선 없는 여백에 드러나요 → 탭 줄 양옆 끝에서 잘라요(위쪽 빛은 그대로) */
+.book-tabs{overflow-x:clip;overflow-clip-margin:1px}   /* 1px = 고른 탭 테두리 빛(링)은 남기고 */
 button.star-tab{position:relative;overflow:visible}
 .star-tab .tw{position:absolute;fill:#f2b730;pointer-events:none;filter:drop-shadow(0 0 2.5px rgba(255,196,50,.95)) drop-shadow(0 0 6px rgba(255,196,50,.6));animation:tw-float 2.6s ease-in-out infinite}
 .star-tab .tw1{top:6px;right:7px;width:13px;height:13px}

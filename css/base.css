@@ -90,3 +90,19 @@ button.on .book-en{color:var(--on);opacity:.75}   /* 고른 책 버튼(금색/�
 .mode-label{display:inline-flex;align-items:baseline;gap:1px}
 .mode-han{font:700 1.15em/1 var(--ko)}
 main{padding-block:16px 180px;min-height:70vh;touch-action:pan-y;overflow-x:clip}
+/* ── 더있어요 신호(scrollHint, 2026-12-19, js/core.js) ── 위로 숨은 게 있으면 머리 선 밑 그림자(또는 맨 위 흐림), 아래에 더 있으면 맨 아래 흐림 */
+.hint-scroll{scrollbar-width:none}.hint-scroll::-webkit-scrollbar{display:none}
+.hint-head::before{content:"";position:absolute;left:0;right:0;top:calc(100% + var(--hint-line,0px));height:10px;pointer-events:none;z-index:3;opacity:0;
+  background:linear-gradient(to bottom,rgba(40,30,10,.16),transparent)}
+:root[data-skin="navy"] .hint-head::before,:root[data-skin="ink"] .hint-head::before,:root[data-skin="espresso"] .hint-head::before{background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent)}   /* 어두운 화면은 검은 그림자 */
+.hint-head.scrolled::before{opacity:var(--hint-u,1)}   /* 스크롤 위치에 바로 묶음(시간 지연 없이 손가락을 따라감) */
+/* foot: 아래에 고정된 띠(위에 선) — 아래로 숨은 게 있으면 그 선 위로 그림자, 맨 끝 12px 안에서 손가락을 따라 옅어짐 */
+.hint-foot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + var(--hint-fline,0px));height:10px;pointer-events:none;opacity:0;
+  background:linear-gradient(to top,rgba(40,30,10,.16),transparent)}
+:root[data-skin="navy"] .hint-foot::before,:root[data-skin="ink"] .hint-foot::before,:root[data-skin="espresso"] .hint-foot::before{background:linear-gradient(to top,rgba(0,0,0,.5),transparent)}
+.hint-foot.more::before{opacity:var(--hint-d,1)}
+.hint-edge{position:sticky;display:block;flex:none;height:0;z-index:4;pointer-events:none}
+.hint-edge::after{content:"";position:absolute;left:var(--hint-x,0px);right:var(--hint-xr,0px);height:44px;opacity:0}
+.hint-edge.top{top:0}.hint-edge.top::after{top:var(--hint-pt,0px);height:28px;background:linear-gradient(to bottom,var(--hint-bg),transparent)}
+.hint-edge.bot{bottom:0}.hint-edge.bot::after{bottom:var(--hint-pb,0px);background:linear-gradient(to top,var(--hint-bg),transparent)}
+.hint-edge.top.on::after{opacity:var(--hint-u,1)}.hint-edge.bot.on::after{opacity:var(--hint-d,1)}

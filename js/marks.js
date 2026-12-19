@@ -41,7 +41,9 @@ function focusMemoVerse(b,c,v,lang){
   positionMemoFocus();
 }
 function closePop(){clearMemoFocus();const p=$("#pop"),shade=$("#pop-backdrop");p.hidden=true;shade.hidden=true;p.textContent="";p.classList.remove("lite");shade.classList.remove("lite")}
-function popup(...kids){const p=$("#pop"),shade=$("#pop-backdrop");p.textContent="";p.classList.remove("lite");shade.classList.remove("lite");p.append(el("div",{className:"wrap"},el("div",{className:"box"},...kids)));shade.hidden=false;p.hidden=false}
+function popup(...kids){const p=$("#pop"),shade=$("#pop-backdrop");p.textContent="";p.classList.remove("lite");shade.classList.remove("lite");const box=el("div",{className:"box"},...kids);p.append(el("div",{className:"wrap"},box));
+  requestAnimationFrame(()=>{if(box.isConnected&&!box.classList.contains("fixed"))scrollHint(box,{down:!box.querySelector(".memo-save-row")})});   // 더있어요 신호(메모 창은 [취소][저장] 줄이 아래 끝이라 위 흐림만)
+  shade.hidden=false;p.hidden=false}
 function openColors(v){
   if(!canEdit())return;
   const {b,c}=st,targets=sel.has(v)?[...sel].sort((a,z)=>a-z):[v];

@@ -178,6 +178,7 @@ function openSeven(){
     draws.push(draw);draw();sheet.append(box);
   }
   document.body.append(shade,sheet);
+  if(typeof scrollHint==="function")scrollHint(sheet);   // 더있어요 신호(js/core.js): 위·아래 흐림
 }
 
 window.Stars={
@@ -197,6 +198,7 @@ window.Stars={
         el("span",{className:"seven-open-txt"},el("b",{textContent:sv.boxTitle}),el("small",{textContent:sv.boxSubtitle})),
         arrow(true)));
       pane.append(head,list,bar);
+      if(typeof scrollHint==="function")scrollHint(sheet,{head:document.querySelector("#sheet .book-tabs"),foot:bar,down:false});   // 더있어요 신호: 아래 '성서 속의 7' 띠가 목록을 덮으니 그 위에도 그림자(2026-12-19)
       fitNames(list);document.fonts?.ready.then(()=>fitNames(list));   // 글꼴이 늦게 와도 다시 맞춰요
       sheet.scrollTop=listY;
       if(back&&fromSeven)openSeven();

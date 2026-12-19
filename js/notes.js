@@ -41,6 +41,7 @@ async function renderNotes(){
   const m=$("#main");m.textContent="";
   // 위 구간(제목·고르기 버튼·깃발+정렬 탭)은 화면 위에 붙어 있고, 아래 목록만 스크롤돼요
   const head=el("div",{className:"note-head"});m.append(head);
+  scrollHint(document.scrollingElement,{head,down:false});   // 더있어요 신호: 위로 숨으면 머리(깃발 줄) 밑 그림자
   head.append(el("h1",{className:"icon-heading",style:"margin-top:env(safe-area-inset-top,0px)"},titleIcon("keep"),el("span",{textContent:"마이노트"})));
   const pickF=f=>{filter=f;undo=null;renderNotes()};
   const chips=el("div",{className:"chips nw note-filter"});

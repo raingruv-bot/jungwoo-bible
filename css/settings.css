@@ -1,5 +1,5 @@
 /* 화면 설정·글꼴 고르기·새 버전 안내·안내 팝업 — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
-/* 보기 설정 "글자 설정": 2칸 × 2줄 (글꼴 | 영어 크기 / 한글 크기 | 메모 크기). 버튼 글자는 늘 가로세로 가운데 */
+/* 화면 설정 글자 칸(소제목 없음): 2칸 × 2줄 (글꼴 | 영어 크기 / 한글 크기 | 메모 크기). 버튼 글자는 늘 가로세로 가운데 */
 .size-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;row-gap:4px}
 .size-grid .sh{margin:4px 0 2px}
 .ctl{display:flex;align-items:center;gap:2px;height:44px;padding:0 2px}   /* [−][+] 버튼은 36×40(손가락으로 누르기엔 충분) — 폰 화면 확대(약 1.2배)에서도 가운데 "16pt"가 잘리지 않게(2026-12-16) */
@@ -14,17 +14,35 @@ button.font-pick .aa{font:700 17px/1 "Hahmlet",serif;color:var(--accent)}
 .fpk-bar{display:flex;align-items:center;justify-content:space-between}
 .fpk-bar>b{font-size:18px}
 button.fpk-x{width:40px;min-height:36px;padding:0;border:0;background:none;box-shadow:none;font-size:18px}
-.fpk-sub small{color:var(--muted);font-size:12.5px}
-.fpk-tabs{display:flex;gap:6px}.fpk-tabs button{flex:1}
+/* 글꼴 고르기 탭(2026-12-19): 책 고르기 탭(css/books.css .book-tabs)과 같은 방식 — 아래 금색 선, 위만 둥근 탭,
+   고른 탭은 선까지 내려와 붙고(아래쪽 빛은 잘라 선 밑으로 안 샘), 안 고른 탭은 선 위 얇은 역그림자로 선 '뒤'에 있는 느낌 */
+.fpk-tabs{position:relative;display:flex;gap:6px;border-bottom:3px solid var(--accent);overflow-x:clip;overflow-clip-margin:1px}   /* 양옆 끝에서 고른 탭 글로우를 잘라 선 바깥 여백에 네모 모서리가 안 보이게(책 탭과 같게) */
+.fpk-tabs button{flex:1;min-height:44px;padding:4px 8px;border-radius:12px 12px 0 0;border-bottom:0;font-weight:700}
+.fpk-tabs button:not(.on){box-shadow:inset 0 1px 0 var(--button-highlight)}
+.fpk-tabs button.on{margin-bottom:-3px;min-height:47px;clip-path:inset(-24px -24px 0 -24px);position:relative;z-index:1}
+.fpk .fpk-tabs>button:active:not(:disabled){transform:none}   /* 탭은 눌러도 아래로 안 움직임(책 탭과 같게) */
+.fpk-tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;pointer-events:none;background:linear-gradient(to top,var(--button-shadow),transparent)}
+/* 화면 설정 [한글 □굵게] [영어 □굵게] 제목 줄(2026-12-19, 글꼴 고르기 창에서 옮김) */
+.bold-sh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+button.bold-chk{min-height:26px;height:26px;padding:0 2px;border:0;background:none;box-shadow:none;gap:5px;font-weight:700;font-size:13px;color:var(--muted)}
+.bold-chk i{width:18px;height:18px;box-sizing:border-box;border-radius:5px;border:2px solid var(--accent);display:grid;place-items:center;font-style:normal}
+.bold-chk.checked{color:var(--ink)}.bold-chk.checked i{background:var(--accent)}.bold-chk.checked i::after{content:"✓";color:var(--on);font:700 12px/1 var(--ui)}
 button.fpk-chk{min-height:32px;padding:0 2px;border:0;background:none;box-shadow:none;gap:7px;font-weight:700;font-size:15px}
 .fpk-chk i{width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:2px solid var(--accent);display:grid;place-items:center;font-style:normal}
 .fpk-chk.checked i{background:var(--accent)}.fpk-chk.checked i::after{content:"✓";color:var(--on);font:700 15px/1 var(--ui)}
-.fpk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-button.fpk-opt{flex-direction:column;gap:0;min-height:62px;padding:6px 4px;background:var(--panel);border:1.5px solid var(--line);box-shadow:none}
-button.fpk-opt span{font-size:22px;line-height:1.2}
+.fpk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}   /* 칸 너비 고정: 견본이 길어도 박스가 안 늘어나고 글자가 줄어요 */
+button.fpk-opt{min-width:0;flex-direction:column;gap:0;min-height:62px;padding:6px 4px;background:var(--panel);border:1.5px solid var(--line);box-shadow:none}
+button.fpk-opt span{font-size:22px;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden}   /* 견본은 한 줄로(넘치면 js fitSamples가 글자를 줄임) */
 button.fpk-opt small{font:400 11.5px/1.2 var(--ui);color:var(--muted);white-space:nowrap}
 button.fpk-opt.sel{border:2px solid var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 12px 1px var(--glow)}
-.fpk-pv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fpk-pv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);position:relative}
+/* 미리보기 오른쪽 그림자 띠 + 각 줄 크기(16pt 등)(2026-12-19) — 띠는 자리를 차지하지 않고 견본 글자 위에 겹쳐요, 숫자는 그 위 */
+.fpk-pv::before{content:"";position:absolute;top:0;bottom:0;right:0;width:44px;border-radius:0 11px 11px 0;pointer-events:none;z-index:1;
+  background:linear-gradient(to right,color-mix(in srgb,var(--bg) 55%,transparent),color-mix(in srgb,var(--bg) 88%,transparent)),color-mix(in srgb,var(--ink) 6%,transparent);
+  box-shadow:inset 7px 0 7px -6px color-mix(in srgb,var(--ink) 25%,transparent)}
+.fpk-pv .k,.fpk-pv .m,.fpk-pv .e{position:relative}
+.fpk-pv .pv-pt{position:absolute;right:-12px;z-index:2;top:50%;transform:translateY(-50%);width:44px;display:flex;align-items:center;justify-content:center;
+  font:600 11px/1 var(--ui);color:var(--muted);letter-spacing:-.02em;text-shadow:0 0 3px var(--bg),0 0 6px var(--bg),0 0 9px var(--bg)}
 .fpk-pv .m{color:var(--m0);margin:2px 0}
 .pinch-badge{position:fixed;left:50%;top:38%;z-index:12;transform:translate(-50%,-50%) scale(.9);padding:8px 16px;border-radius:999px;background:var(--panel);color:var(--ink);border:1.5px solid var(--accent);box-shadow:0 4px 18px #0004,0 0 12px var(--glow);font:700 18px/1 var(--ui);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .pinch-badge.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -37,17 +55,18 @@ button.opt.man-skin{background:var(--panel);border:1.5px solid var(--line)}
 button.opt.man-skin .man-ic{font-style:normal;font-size:16px;line-height:1;margin-right:3px}
 button.opt.man-skin.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
 button.opt.auto-skin.on{background:linear-gradient(118deg,#f7f1e1 50%,#121a2b 50%);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--glow),0 0 16px 3px var(--glow)}
-.fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{line-height:1.64}.fpk-pv .e{line-height:1.5;opacity:.75;margin-top:2px}
+.fpk-pv p{margin:0;word-break:keep-all}.fpk-pv .k{line-height:1.64}.fpk-pv .e{line-height:1.5;color:color-mix(in srgb,var(--ink) 75%,transparent);margin-top:2px}   /* opacity 대신 글자색: 그래야 pt 숫자가 그림자 띠 위로 올라와요 */
 .fpk-pv small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}#pop-backdrop{position:fixed;inset:0;z-index:25;background:#0005}
 /* 설정 창 */
 #aa{font-weight:700;min-width:50px}
 #pop-backdrop.lite{background:#0003}
 .box.fixed{overflow:hidden;max-height:88vh}
-.stk{display:flex;flex-direction:column;gap:8px;flex:none;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.stk{display:flex;flex-direction:column;gap:8px;flex:none;padding-bottom:8px;border-bottom:1px solid var(--line);position:relative}
+/* 제목 줄 밑 그림자 = 더있어요 신호(css/base.css .hint-head) */
 .settings-title{justify-content:space-between;min-height:42px}
 .settings-title-label{display:flex;align-items:center;gap:8px}
 .settings-title-label .gear-icon{width:18px;height:18px;color:var(--accent)}
-.sbody{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 3px 4px}
+.sbody{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 17px 16px;margin:-10px -14px 0}   /* 옆·아래 여백을 넓혀 고른 칸의 글로우(12px)가 스크롤 칸 끝에서 잘리지 않게. 칸을 창 안쪽 끝까지 넓혀서 버튼 위치는 그대로(2026-12-19) */   /* 위 10px(.box 간격)을 칸 안으로: 내용이 선 바로 밑까지 올라가 그림자 아래로 숨어요(2026-12-19) */
 .sh{font-size:14px;color:var(--muted);margin:8px 0 0;font-weight:700}
 .prev{pointer-events:none;background:var(--bg);border-radius:10px}
 .prev .memo{padding-block:0 2px}
