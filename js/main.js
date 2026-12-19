@@ -55,8 +55,9 @@ function exitApp(){
 }
 window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
+  if(autoBackNode&&cardV!==null){closeAutoBack();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 자동읽기 '뒤로가기' 창만 닫기
   if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
-  if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){closeCards(true);return}
+  if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){cardBack(true);return}
   if(!exitHistoryMarker||event.state?.[EXIT_HISTORY_KEY]===exitHistoryMarker)return;
   const state=event.state&&typeof event.state==="object"?event.state:{};
   const keep=()=>history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
@@ -68,7 +69,9 @@ document.addEventListener("keydown",e=>{
   if(e.target.closest("input,textarea")||!$("#pop").hidden||!$("#sheet").hidden||!$("#search").hidden)return;
   const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0,u=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
   if(e.key==="Escape"&&wheelNode)closeWheel();
-  else if(e.key==="Escape"&&cardV!==null)closeCards();
+  else if(e.key==="Escape"&&autoBackNode)closeAutoBack();
+  else if(e.key==="Escape"&&cardV!==null)cardBack();
+  else if(autoBackNode)return;
   else if(cardV!==null){if(d)chapterCard(d);else if(u)stepCard(u)}
   else if(d&&tab==="read")step(d);
 });

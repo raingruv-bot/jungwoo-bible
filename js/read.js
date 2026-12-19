@@ -436,7 +436,7 @@ function cardGesture(node){
     hidePull();
     if(e.touches.length!==1){if(s)back(s.node);s=null;return}
     const b=node.querySelector(".cbody");
-    s={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),top:b.scrollTop<=1,bot:b.scrollTop+b.clientHeight>=b.scrollHeight-2,axis:null,node:inner(),max:reach(),
+    s={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),top:b.scrollTop<=1,bot:b.classList.contains("fits")||b.scrollTop+b.clientHeight>=b.scrollHeight-2,axis:null,node:inner(),max:reach(),
        fresh:Date.now()-lastScroll<350,peak:0,sign:0,off:false,low:0};
   },{passive:true});
   node.addEventListener("touchmove",e=>{

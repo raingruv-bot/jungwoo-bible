@@ -200,6 +200,20 @@ await check("7-5", "◁로 카드 닫기", async () => {
   await back(); await sleep(400);
   ok(await ev(`const c=document.querySelector("#cards");return !c||c.hidden||getComputedStyle(c).display==="none"`), "카드가 안 닫힘");
 });
+await check("7-6", "자동읽기: 저절로 다음 절 → 멈춤 → 뒤로 = 돌아갈 구절 고르기", async () => {
+  await click("#cardbtn"); await until(`const c=document.querySelector("#cards");return !!c&&!c.hidden&&getComputedStyle(c).display!=="none"`);
+  await sleep(800);
+  const first = await text("#cards .cverse-count");
+  await click("#card-auto"); await sleep(300);
+  ok(await ev(`return !!document.querySelector("#card-auto.on")&&!!document.querySelector("#cards .auto-pill")`), "자동읽기 버튼이 안 켜짐(금색·진행 알약 없음)");
+  await until(`return document.querySelector("#cards .cverse-count")?.textContent!==${JSON.stringify(first)}`, 15000);
+  await click("#card-auto"); await sleep(300);
+  ok(await ev(`return !document.querySelector("#card-auto.on")&&!document.querySelector("#cards .auto-pill")`), "다시 눌러도 안 멈춤");
+  await click("#card-back"); await until(`return !!document.querySelector("#auto-back .ab-opt")`);
+  ok((await text("#auto-back")).includes("어느 구절로 돌아갈까요"), "돌아갈 구절 고르기 창이 안 뜸");
+  await clickText("#auto-back button", "자동넘김을 시작한 구절"); await sleep(600);
+  ok(await ev(`const c=document.querySelector("#cards");return !c||c.hidden||getComputedStyle(c).display==="none"`), "고른 뒤 카드가 안 닫힘");
+});
 
 // ── 8. 화면 설정 ──
 await check("8-1", "화면 설정: 수동 누를 때마다 다크↔브라이트, 자동으로 되돌리기", async () => {
