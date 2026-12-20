@@ -45,6 +45,7 @@ function exitApp(){
 window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
   if(autoBackNode&&cardV!==null){closeAutoBack();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 자동읽기 '뒤로가기' 창만 닫기
+  if(!$("#pop").hidden&&cardV!==null){closePop();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 카드 위 빠르기·목소리 창만 닫기(2026-12-20)
   if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
   if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){cardBack(true);return}
   if(!exitHistoryMarker||event.state?.[EXIT_HISTORY_KEY]===exitHistoryMarker)return;

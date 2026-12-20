@@ -274,12 +274,14 @@ async function captureCard(){
 }
 function openCards(){
   if(!data.ko[st.b])return;   // 읽기 화면 본문이 아직 없으면
+  const hand=raHandOff();   // 읽기 화면 자동넘김(🔊)이 켜져 있었으면 카드가 그 절부터 이어서(2026-12-20 제이쌤, js/readauto.js)
   const state=history.state&&typeof history.state==="object"?history.state:{};
   cardHistoryMarker=`${Date.now()}-${++cardHistorySequence}`;
   history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
-  cardV=sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
-  cardMenuOpen=false;cardMode="ko";cardHintEn=false;autoOn=false;autoStart=null;stopDragSelection();
+  cardV=hand?hand.v:sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
+  cardMenuOpen=false;cardMode=hand?hand.lang:"ko";cardHintEn=false;autoOn=false;autoVoice=false;autoStart=null;stopDragSelection();
+  if(hand){autoOn=true;autoVoice=hand.voice;autoStart={b:st.b,c:st.c,v:cardHead(st.b,st.c,cardV)};autoSpinT0=document.timeline.currentTime;autoWake(true);autoFonts()}
   $("#hint").classList.remove("show");
   const box=$("#cards");box.hidden=false;document.documentElement.style.overflow="hidden";
   box.innerHTML=CORNERS;
@@ -309,7 +311,7 @@ function closeCards(fromHistory=false){
   const marker=cardHistoryMarker;cardHistoryMarker=null;
   if(!fromHistory&&marker&&history.state?.[CARD_HISTORY_KEY]===marker){cardHistoryClosing=true;history.back()}
   closeWheel(true);closeAutoBack();stopAuto();autoStart=null;const v=cardV;cardV=null;cardDrawVersion++;clearTimeout(cardHintTimer);cardHintTimer=0;$("#cards").hidden=true;document.documentElement.style.overflow="";
-  sel.clear();render(v);
+  sel.clear();return render(v);
 }
 // 카드 글자 크기 ±10%(70~150%). 긴 절을 내려 읽던 자리는 그대로
 function cardResize(delta){
@@ -340,9 +342,13 @@ async function drawCard(dir){
   menuButton.setAttribute("aria-label",cardMode==="en"?"Settings":"설정");
   const captureButton=el("button",{id:"card-capture",className:"card-action",title:"말씀 카드 캡처",onclick:captureCard},cardIcon("camera"));
   captureButton.setAttribute("aria-label","말씀 카드 캡처");
-  const autoButton=el("button",{id:"card-auto",className:"card-action",title:cardMode==="en"?"Auto-read":"자동읽기",onclick:toggleAuto},autoIcon());
+  const autoButton=el("button",{id:"card-auto",className:"card-action",title:cardMode==="en"?"Auto-read":"자동읽기",onclick:()=>toggleAuto()},autoIcon());
   autoButton.setAttribute("aria-label",cardMode==="en"?"Auto-read":"자동읽기");
-  const actions=el("div",{className:"card-actions"},backButton,autoButton,menuButton,captureButton);
+  // 🔊 읽어 주기(2026-12-20): 읽기 화면과 같은 [자동읽기( 🔊] 모양, 조금 작게. 길게 누르면 빠르기·목소리 창(두 화면 같은 값)
+  const ttsButton=el("button",{id:"card-tts",className:"card-action",title:cardMode==="en"?"Read aloud":"읽어 주기",onclick:cardTtsTap},$("#read-tts svg").cloneNode(true));
+  ttsButton.setAttribute("aria-label",cardMode==="en"?"Read aloud":"읽어 주기");
+  holdPress(autoButton,()=>openRaSpeed(autoButton));holdPress(ttsButton,()=>openTtsSet(ttsButton));
+  const actions=el("div",{className:"card-actions"},backButton,el("span",{className:"card-ragrp"},autoButton,ttsButton),menuButton,captureButton);
   top.append(actions);
   const inner=el("div",{className:"cin"});
   // 처음 크기: 한글 27px(2026-12-17 30→27, 읽기 화면 크기와 무관), 영어 24.3px(27→24.3) × 영문 글꼴 겉보기 보정. 글꼴은 읽기 화면 설정을 따라요(굵기는 카드답게 늘 굵게)
@@ -383,7 +389,7 @@ const AUTO_READ={base:1.5,ko:.19,en:.06,min:4,hold:2000};   // 한글 .19(.18 �
 const autoSecsBase=(text,lang)=>Math.max(AUTO_READ.min,AUTO_READ.base+String(text||"").replace(/\s/g,"").length*AUTO_READ[lang==="en"?"en":"ko"]);   // 1배 기준
 const raSpeed=()=>st.raSpd||1;   // 읽는 빠르기 배율(자동넘김 버튼 길게 누르기, 2026-12-20) — 읽기 화면 자동넘김·카드 자동읽기 같이
 const autoSecs=(text,lang)=>autoSecsBase(text,lang)/raSpeed();
-let autoOn=false,autoStart=null,autoAnim=null,autoSpinT0=0,autoLock=null,autoBackNode=null;
+let autoOn=false,autoVoice=false,autoStart=null,autoAnim=null,autoSpinT0=0,autoLock=null,autoBackNode=null;
 function autoIcon(){
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.classList.add("auto-ic");
@@ -396,22 +402,28 @@ function autoIcon(){
 // 버튼·알약을 지금 상태대로. drawCard가 버튼을 새로 만들 때마다 불러요(돌기는 처음 누른 때 기준이라 절이 바뀌어도 끊기지 않아요)
 function autoPaint(){
   autoAnim?.cancel();autoAnim=null;
-  const btn=$("#card-auto"),label=$("#cards .cverse-count"),cam=$("#card-capture");
+  const btn=$("#card-auto"),label=$("#cards .cverse-count"),cam=$("#card-capture"),tb=$("#card-tts");
   if(cam)cam.disabled=autoOn;   // 자동읽기 중엔 캡처 못 누름(흐리게)
+  if(tb){tb.classList.toggle("on",autoOn&&autoVoice);tb.setAttribute("aria-pressed",String(autoOn&&autoVoice))}
   if(btn){btn.classList.toggle("on",autoOn);btn.setAttribute("aria-pressed",String(autoOn));btn.getAnimations({subtree:true}).forEach(a=>a.cancel())}
   label?.querySelector(".auto-pill")?.remove();
   if(!autoOn||cardV===null)return;
   const fill=el("i");label?.append(el("span",{className:"auto-pill"},fill));
   if(btn&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
     const spin=btn.querySelector(".ring").animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:4800,iterations:Infinity});
-    spin.startTime=autoSpinT0;
-    const breath=btn.animate([{translate:"0 0",easing:"ease-in-out"},{translate:"0 -4px",easing:"ease-in-out"},{translate:"0 0"}],{duration:4000,iterations:Infinity});   // 말씀 글자처럼 위아래로
-    const words=$("#cards .cko,#cards .cen")?.getAnimations().find(a=>a.animationName==="verseFloat");
-    if(words)words.ready.then(()=>{if(words.startTime!=null)breath.startTime=words.startTime}).catch(()=>{});   // 말씀 숨쉬기와 같은 박자
+    spin.startTime=autoSpinT0;   // (위아래 둥실둥실은 뺌 — 🔊와 붙은 모양이 어긋나서, 2026-12-20 제이쌤)
   }
-  const {b,c}=st,v=cardV,ms=autoSecs(verse(cardMode,b,c,v),cardMode)*1000;
+  // 🔊 켜짐(2026-12-20): 시간 대신 목소리가 끝나면 다음 절로. 읽기 화면에서 읽던 목소리는 끊지 않고 이어받아요(ttsNow)
+  const {b,c}=st,v=cardV,text=verse(cardMode,b,c,v),base=autoSecsBase(text,cardMode);
+  const speak=autoVoice&&!cardNone(b,c,v)&&!ttsSkip(text);
+  const ms=(speak?base*ttsRatio:base/raSpeed())*1000;   // 목소리면 알약은 '예상' 시간(넘기는 건 목소리 끝)
   const a=autoAnim=fill.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:ms,fill:"forwards"});
-  a.finished.then(()=>{if(autoAnim===a&&autoOn&&cardV===v&&st.b===b&&st.c===c)autoNext()},()=>{});
+  if(speak){
+    const done=d=>{ttsLearn(d,base);setTimeout(()=>{if(autoOn&&autoVoice&&cardV===v&&st.b===b&&st.c===c)autoNext()},350)};   // 절 사이 숨 한 번
+    const fail=e=>{autoVoice=false;ttsFailToast(e);if(autoOn)autoPaint()};
+    if(ttsNow&&ttsNow.lang===cardMode&&ttsNow.b===b&&ttsNow.c===c&&ttsNow.v===v){ttsNow.done=done;ttsNow.fail=fail}
+    else ttsPlay(cardMode,b,c,v,done,fail);
+  }else a.finished.then(()=>{if(autoAnim===a&&autoOn&&cardV===v&&st.b===b&&st.c===c)autoNext()},()=>{});
   // 긴 절(한 화면을 넘으면) = 읽는 속도에 맞춰 스크롤(2026-12-19 제이쌤):
   //  처음 화면에 보이는 글자를 절반쯤 읽었을 때 천천히 스크롤 시작(눈이 화면 가운데쯤에 머물게) → 나머지 글자를 읽는 빠르기로 거의 일정하게 내림
   //  → 끝에서 AUTO_READ.hold(2초) + 일찍 시작한 만큼 더 멈춤(그 사이 아래 남은 줄을 마저 읽어요).
@@ -423,7 +435,7 @@ function autoPaint(){
       plan={max:body.scrollHeight-body.clientHeight};
       const node=body.querySelector(".cko,.cen");
       if(!body.classList.contains("fits")&&plan.max>2&&node){
-        const per=AUTO_READ[cardMode==="en"?"en":"ko"]*1000/raSpeed(),chars=String(verse(cardMode,b,c,v)||"").replace(/\s/g,"").length;
+        const per=AUTO_READ[cardMode==="en"?"en":"ko"]*1000*(speak?ttsRatio:1/raSpeed()),chars=String(verse(cardMode,b,c,v)||"").replace(/\s/g,"").length;
         const textH=node.offsetHeight||1,lineH=parseFloat(getComputedStyle(node).lineHeight)||textH;
         const seenH=Math.max(0,body.clientHeight-(node.getBoundingClientRect().top-body.getBoundingClientRect().top)-24);   // 처음 보이는 높이(아래 흐림 24px 빼고)
         const seen=Math.min(chars,chars*seenH/textH),line=chars*lineH/textH;
@@ -446,14 +458,22 @@ function autoNext(){
   if(cardEnd(st.b,st.c,cardV)+1>=cardVerseCount(st.b,st.c)&&!nextPlace(1)){stopAuto();toast(cardMode==="en"?"This is the last verse":"마지막 절이에요");return}
   stepCard(1,true);
 }
-function toggleAuto(){
+function toggleAuto(voice=false){
   if(autoOn){stopAuto();return}
-  autoOn=true;autoStart={b:st.b,c:st.c,v:cardV};autoSpinT0=document.timeline.currentTime;
+  autoOn=true;autoVoice=voice;autoStart={b:st.b,c:st.c,v:cardV};autoSpinT0=document.timeline.currentTime;
   autoWake(true);autoPaint();autoFonts();
+  if(!st.raHint){st.raHint=1;stash("pos",st);toast(cardMode==="en"?"Long-press the auto-read or 🔊 button to change speed or voice":"자동읽기·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}
+}
+// 카드 🔊: 꺼져 있으면 자동읽기와 함께 시작(이 절부터), 켜져 있으면 소리만 켜고/끔
+function cardTtsTap(){
+  if(!("speechSynthesis" in window)){toast("이 브라우저는 읽어 주기를 못 해요");return}
+  if(!autoOn){toggleAuto(true);return}
+  autoVoice=!autoVoice;if(!autoVoice)ttsStop();
+  autoPaint();
 }
 function stopAuto(){
   if(!autoOn)return;
-  autoOn=false;autoPaint();autoWake(false);
+  autoOn=false;autoVoice=false;ttsStop();autoPaint();autoWake(false);
 }
 // 자동읽기 중엔 화면이 저절로 꺼지지 않게(지원하는 폰만, 안 되면 그냥 넘어가요)
 async function autoWake(on){
@@ -472,10 +492,23 @@ function autoFonts(extra=""){
 function cardBack(fromHistory=false){
   if(cardV===null)return;
   const s=autoStart;
+  if(autoOn&&autoVoice){cardBackReading(fromHistory);return}   // 🔊 읽는 중 = 읽기 화면에서 그 절부터 이어 읽기
   if(!s||(s.b===st.b&&s.c===st.c&&s.v===cardV)){closeCards(fromHistory);return}
   stopAuto();
   if(fromHistory){const state=history.state&&typeof history.state==="object"?history.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"")}   // ◁로 이미 뺀 기록을 다시(카드는 그대로)
   openAutoBack();
+}
+// 카드 → 읽기 화면, 목소리는 끊지 않고(2026-12-20 제이쌤). 돌아가는 사이에 그 절을 다 읽었으면 다음 절부터
+async function cardBackReading(fromHistory){
+  const cur=ttsNow,{b,c}=st,v=cardV,lang=cardMode;let fin=!cur;
+  if(cur)cur.done=()=>{fin=true};
+  autoOn=false;autoVoice=false;autoAnim?.cancel();autoAnim=null;   // 자동읽기만 끝(소리·화면 켜짐은 그대로 → stopAuto 안 부름)
+  await closeCards(fromHistory);
+  if(st.mode!==lang)await setMode(lang);
+  if(st.b!==b||st.c!==c||tab!=="read")return;
+  const nx=fin?cardEnd(b,c,v)+1:v;
+  if(nx>=cardVerseCount(b,c)){autoWake(false);return}   // 장 끝까지 다 읽었으면 그냥 멈춤
+  raResume(nx);
 }
 function closeAutoBack(){autoBackNode?.remove();autoBackNode=null}
 async function openAutoBack(){

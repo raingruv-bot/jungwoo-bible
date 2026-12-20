@@ -127,6 +127,22 @@ await check("1-6", "자동넘김 길게 누르기 → 빠르기 창(+ = 1.1배),
   ok(!(await ev(`return raOn`)), "만져도 안 멈춤");
   await ev(`window.scrollTo(0,0);return 1`);
 });
+await check("1-7", "🔊 읽는 중 [카드로 읽기] → 카드가 그 절부터 끊김 없이 이어 읽음, 뒤로 → 읽기 화면에서 이어 읽음", async () => {
+  await tap("#read-tts"); await sleep(700);   // (1-6의 가짜 목소리 그대로, 절마다 2초)
+  const v = await ev(`window.__t=ttsNow;return ttsNow&&ttsNow.v`);
+  ok(v !== null && v !== undefined, "🔊를 눌러도 읽지 않음");
+  await tap("nav button.card-go"); await sleep(300);
+  ok(await ev(`return !document.querySelector("#cards").hidden`), "카드가 안 열림");
+  ok(await ev(`return autoOn&&autoVoice&&!!document.querySelector("#card-tts.on")&&!raOn`), "카드에서 자동읽기+🔊가 안 켜짐");
+  ok(await ev(`return ttsNow===__t&&cardV===${v}`), "읽던 절을 끊고 다시 읽거나 다른 절 카드가 열림");
+  await sleep(2200);
+  ok(await ev(`return cardV>${v}&&autoVoice`), "목소리가 끝나도 다음 절로 안 넘어감");
+  await tap("#card-back"); await sleep(1200);
+  ok(await ev(`return document.querySelector("#cards").hidden&&raOn&&raVoice`), "뒤로 와서 이어 읽지 않음");
+  await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);
+  ok(!(await ev(`return raOn||autoOn`)), "만져도 안 멈춤");
+  await ev(`window.scrollTo(0,0);return 1`);
+});
 
 // ── 2. 검색 ──
 await check("2-1", "낱말 검색 '목자' → 99개, 책별 칩", async () => {
