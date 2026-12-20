@@ -31,6 +31,12 @@ function fitHandChip(box){
   let size=parseFloat(getComputedStyle(s).fontSize);
   while(size>10&&s.getBoundingClientRect().width>room){size-=.5;s.style.fontSize=size+"px"}
 }
+// 마이노트 제목 아이콘(2026-12-20 제이쌤: 예전 것은 투박해 보여서): 가는 선 책갈피 + 연한 바탕 + 둥근 청록 M
+function notesIcon(){
+  const t=document.createElement("template");
+  t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" class="notes-ic"><path class="bm" d="M7 3.25h10c.69 0 1.25.56 1.25 1.25v15.6c0 .4-.45.64-.78.41L12 16.9l-5.47 3.61c-.33.23-.78-.01-.78-.41V4.5c0-.69.56-1.25 1.25-1.25z"/><path class="mm" d="M9.1 12.6V7.6l2.9 3.3 2.9-3.3v5"/></svg>';
+  return t.content.firstChild;
+}
 async function renderNotes(){
   // 담아 둔 구절이 있는 책만 받아요(2026-12-18)
   const need=[st.b,...[...saved.values()].map(d=>d.b).filter(b=>Number.isInteger(b)&&b>=0&&b<66)];
@@ -42,7 +48,7 @@ async function renderNotes(){
   // 위 구간(제목·고르기 버튼·깃발+정렬 탭)은 화면 위에 붙어 있고, 아래 목록만 스크롤돼요
   const head=el("div",{className:"note-head"});m.append(head);
   scrollHint(document.scrollingElement,{head,down:false});   // 더있어요 신호: 위로 숨으면 머리(깃발 줄) 밑 그림자
-  head.append(el("h1",{className:"icon-heading",style:"margin-top:env(safe-area-inset-top,0px)"},titleIcon("keep"),el("span",{textContent:"마이노트"})));
+  head.append(el("h1",{className:"icon-heading notes-title",style:"margin-top:env(safe-area-inset-top,0px)"},notesIcon(),el("span",{textContent:"마이노트"})));
   const pickF=f=>{filter=f;undo=null;renderNotes()};
   const chips=el("div",{className:"chips nw note-filter"});
   [["all","전체"],["kept","담은 구절"],["memo","메모"]].forEach(([k,t])=>chips.append(el("button",{className:filter===k?"on":"",onclick:()=>pickF(k)},...(k==="kept"?[el("b",{className:"m-chip",textContent:"M"})," ",t]:k==="memo"?[el("span",{className:"hand-chip",textContent:"손글씨 메모"})]:[t]))));
@@ -74,7 +80,7 @@ async function renderNotes(){
     const shownLangs=langs().filter(l=>!!data[l]?.[b]?.[c]?.[v]);   // 본문이 있는 언어만(한쪽에만 있는 절)
     const verses=(shownLangs.length?shownLangs:["en"]).flatMap((l,i)=>{
       const p=el("p",{className:l,textContent:verse(l,b,c,v)});
-      if(hasColor(d))p.style.backgroundColor=`var(--h${d.color})`;
+      if(hasColor(d)){p.style.backgroundColor=`var(--h${d.color})`;p.style.setProperty("--hline",`var(--l${d.color})`)}
       return i===0?[p,...memos]:[p];
     });
     const card=el("div",{className:"card",style:"cursor:pointer"},el("b",{textContent:refKo(b,c,v)}),...verses);

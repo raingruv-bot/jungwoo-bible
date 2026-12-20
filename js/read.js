@@ -6,6 +6,7 @@ function paintRow(row,v){
   row.classList.toggle("sel",sel.has(v));
   row.classList.toggle("kept",isKept(d));
   row.style.backgroundColor=hasColor(d)?`var(--h${d.color})`:"";
+  row.style.setProperty("--hline",hasColor(d)?`var(--l${d.color})`:"transparent");   // 어두운 화면만 왼쪽 색 줄(밝은 화면 --l = 투명)
   row.setAttribute("aria-pressed",sel.has(v));
   const box=row.lastChild;
   box.querySelectorAll(".memo").forEach(x=>x.remove());

@@ -70,7 +70,7 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121523;
+const APP_VERSION=2026121531;
 const APP_JS=["core","saved","read","marks","books","search","notes","cards","readauto","settings","nav","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
@@ -92,14 +92,14 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121523">
-<link rel="stylesheet" href="css/read.css?v=2026121523">
-<link rel="stylesheet" href="css/notes.css?v=2026121523">
-<link rel="stylesheet" href="css/marks.css?v=2026121523">
-<link rel="stylesheet" href="css/books.css?v=2026121523">
-<link rel="stylesheet" href="css/search.css?v=2026121523">
-<link rel="stylesheet" href="css/settings.css?v=2026121523">
-<link rel="stylesheet" href="css/cards.css?v=2026121523">
+<link rel="stylesheet" href="css/base.css?v=2026121531">
+<link rel="stylesheet" href="css/read.css?v=2026121531">
+<link rel="stylesheet" href="css/notes.css?v=2026121531">
+<link rel="stylesheet" href="css/marks.css?v=2026121531">
+<link rel="stylesheet" href="css/books.css?v=2026121531">
+<link rel="stylesheet" href="css/search.css?v=2026121531">
+<link rel="stylesheet" href="css/settings.css?v=2026121531">
+<link rel="stylesheet" href="css/cards.css?v=2026121531">
 
 <header><div class="wrap">
   <div class="row location-row">
@@ -146,7 +146,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121523"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121531"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));

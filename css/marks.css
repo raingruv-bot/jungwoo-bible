@@ -3,7 +3,7 @@
 #bar .wrap>div{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px #0003,0 0 14px var(--glow)}
 #bar span{flex:1;font-weight:700;white-space:nowrap;padding-left:7px}   /* 왼쪽에 반 글자쯤 여백 */
 /* 형광펜 버튼의 색 상자(--s0~5)는 화면 색과 상관없이 늘 또렷한 색(흰 버튼 위라서) */
-#highlight{--s0:rgba(233,164,157,.6);--s1:rgba(240,186,130,.6);--s2:rgba(239,217,115,.6);--s3:rgba(176,208,155,.6);--s4:rgba(148,200,221,.6);--s5:rgba(178,164,220,.6)}
+#highlight{--s0:color-mix(in srgb,rgb(240,120,110) 40%,#fff);--s1:color-mix(in srgb,rgb(245,165,90) 40%,#fff);--s2:color-mix(in srgb,rgb(245,212,70) 40%,#fff);--s3:color-mix(in srgb,rgb(130,195,110) 40%,#fff);--s4:color-mix(in srgb,rgb(100,175,225) 40%,#fff);--s5:color-mix(in srgb,rgb(160,135,220) 40%,#fff)}   /* 밝은 화면 형광펜(흰 바탕 35%)보다 살짝 진하게, 2026-12-20 */
 /* 어두운 화면에서는 "가" 아래 노란 줄을 차분하게(밝은 "가" 글자가 잘 보이게) */
 :root[data-skin="navy"] .hl-band,:root[data-skin="ink"] .hl-band,:root[data-skin="espresso"] .hl-band{fill:rgba(232,201,74,.38)}
 #bar button{width:48px;padding:0;flex:none}
@@ -26,3 +26,4 @@
 .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto}
 .pal{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.pal button{padding:0;min-height:48px;font-weight:700}
 .pal button.on{border:2px solid var(--ink);color:var(--ink)}
+:root[data-skin="navy"] .pal button:not(.on),:root[data-skin="ink"] .pal button:not(.on),:root[data-skin="espresso"] .pal button:not(.on){color:color-mix(in srgb,var(--hline) 72%,#808080)}   /* 어두운 화면: 글자는 맑은 색에 회색 28%(약간 탁하게, 2026-12-20 제이쌤)(빨·주·노…) — 바탕만으론 색 구별이 어려워서 */

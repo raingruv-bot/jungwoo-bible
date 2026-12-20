@@ -4,19 +4,19 @@
 /* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
 :root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
 --button-bg:#edf0f5;--button-border:#c7ced9;--button-highlight:#fff;--button-shadow:rgba(28,35,51,.18);--button-inset:rgba(28,35,51,.2);
---h0:rgba(233,164,157,.35);--h1:rgba(240,186,130,.35);--h2:rgba(239,217,115,.35);--h3:rgba(176,208,155,.35);--h4:rgba(148,200,221,.35);--h5:rgba(178,164,220,.35);
---r0:#a9645f;--r1:#b98660;--r2:#b09a50;--r3:#74906a;--r4:#5f8a9e;--r5:#71678f;
+--h0:color-mix(in srgb,rgb(240,120,110) 35%,#fff);--h1:color-mix(in srgb,rgb(245,165,90) 35%,#fff);--h2:color-mix(in srgb,rgb(245,212,70) 35%,#fff);--h3:color-mix(in srgb,rgb(130,195,110) 35%,#fff);--h4:color-mix(in srgb,rgb(100,175,225) 35%,#fff);--h5:color-mix(in srgb,rgb(160,135,220) 35%,#fff);--l0:transparent;--l1:transparent;--l2:transparent;--l3:transparent;--l4:transparent;--l5:transparent;
+--r0:#bc5f58;--r1:#ca8852;--r2:#c1a443;--r3:#699863;--r4:#548caf;--r5:#7a67a6;   /* 깃발 색: 예전 빛바랜 색과 또렷한 색의 딱 중간(2026-12-20 제이쌤 — 너무 쨍하면 촌스러워서) */
 --m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;
 --ui:"Noto Sans KR",system-ui,sans-serif;--ko:"Gowun Batang","Noto Serif KR",serif;--en:"Literata",Georgia,serif;--card:"Noto Serif KR","Gowun Batang",serif;--hand:"Nanum Pen Script","Gowun Batang",cursive}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--panel:#1b202b;--ink:#e6e9f1;--muted:#99a2b8;--line:#2d3444;--accent:#8fabee;--on:#10131b;--sel:#8fabee24;--num:#f08ba0;--m-mark:#59c3b8;
 --button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
---h0:rgba(229,115,115,.17);--h1:rgba(240,160,96,.17);--h2:rgba(232,201,74,.17);--h3:rgba(124,196,124,.17);--h4:rgba(90,174,208,.17);--h5:rgba(153,133,219,.17);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}}
+--h0:color-mix(in srgb,rgb(255,105,105) 22%,#000);--h1:color-mix(in srgb,rgb(255,155,70) 22%,#000);--h2:color-mix(in srgb,rgb(255,214,50) 22%,#000);--h3:color-mix(in srgb,rgb(95,205,115) 22%,#000);--h4:color-mix(in srgb,rgb(75,170,250) 22%,#000);--h5:color-mix(in srgb,rgb(165,125,255) 22%,#000);--l0:rgb(255,105,105);--l1:rgb(255,155,70);--l2:rgb(255,214,50);--l3:rgb(95,205,115);--l4:rgb(75,170,250);--l5:rgb(165,125,255);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#12151d;--panel:#1b202b;--ink:#e6e9f1;--muted:#99a2b8;--line:#2d3444;--accent:#8fabee;--on:#10131b;--sel:#8fabee24;--num:#f08ba0;--m-mark:#59c3b8;
 --button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
---h0:rgba(229,115,115,.17);--h1:rgba(240,160,96,.17);--h2:rgba(232,201,74,.17);--h3:rgba(124,196,124,.17);--h4:rgba(90,174,208,.17);--h5:rgba(153,133,219,.17);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}
+--h0:color-mix(in srgb,rgb(255,105,105) 22%,#000);--h1:color-mix(in srgb,rgb(255,155,70) 22%,#000);--h2:color-mix(in srgb,rgb(255,214,50) 22%,#000);--h3:color-mix(in srgb,rgb(95,205,115) 22%,#000);--h4:color-mix(in srgb,rgb(75,170,250) 22%,#000);--h5:color-mix(in srgb,rgb(165,125,255) 22%,#000);--l0:rgb(255,105,105);--l1:rgb(255,155,70);--l2:rgb(255,214,50);--l3:rgb(95,205,115);--l4:rgb(75,170,250);--l5:rgb(165,125,255);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}
 /* 화면 색: 설정(Aa) → 화면 색. 밝은 3 + 어두운 3, 고른 버튼은 금색 글로우 */
-:root[data-skin="ivory"],:root[data-skin="snow"],:root[data-skin="sage"]{--on:#fff;--num:#a8324a;--h0:rgba(233,164,157,.35);--h1:rgba(240,186,130,.35);--h2:rgba(239,217,115,.35);--h3:rgba(176,208,155,.35);--h4:rgba(148,200,221,.35);--h5:rgba(178,164,220,.35);--m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;--glow:rgba(184,145,58,.6);color-scheme:only light}   /* only light: 브라우저가 밝은 화면을 멋대로 어둡게 바꾸지 않게(2026-12-18) */
-:root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--num:#f08ba0;--m-mark:#59c3b8;--h0:rgba(229,115,115,.17);--h1:rgba(240,160,96,.17);--h2:rgba(232,201,74,.17);--h3:rgba(124,196,124,.17);--h4:rgba(90,174,208,.17);--h5:rgba(153,133,219,.17);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;--glow:rgba(226,196,125,.55);color-scheme:dark}
+:root[data-skin="ivory"],:root[data-skin="snow"],:root[data-skin="sage"]{--on:#fff;--num:#a8324a;--h0:color-mix(in srgb,rgb(240,120,110) 35%,#fff);--h1:color-mix(in srgb,rgb(245,165,90) 35%,#fff);--h2:color-mix(in srgb,rgb(245,212,70) 35%,#fff);--h3:color-mix(in srgb,rgb(130,195,110) 35%,#fff);--h4:color-mix(in srgb,rgb(100,175,225) 35%,#fff);--h5:color-mix(in srgb,rgb(160,135,220) 35%,#fff);--l0:transparent;--l1:transparent;--l2:transparent;--l3:transparent;--l4:transparent;--l5:transparent;--m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;--glow:rgba(184,145,58,.6);color-scheme:only light}   /* only light: 브라우저가 밝은 화면을 멋대로 어둡게 바꾸지 않게(2026-12-18) */
+:root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--num:#f08ba0;--m-mark:#59c3b8;--h0:color-mix(in srgb,rgb(255,105,105) 22%,#000);--h1:color-mix(in srgb,rgb(255,155,70) 22%,#000);--h2:color-mix(in srgb,rgb(255,214,50) 22%,#000);--h3:color-mix(in srgb,rgb(95,205,115) 22%,#000);--h4:color-mix(in srgb,rgb(75,170,250) 22%,#000);--h5:color-mix(in srgb,rgb(165,125,255) 22%,#000);--l0:rgb(255,105,105);--l1:rgb(255,155,70);--l2:rgb(255,214,50);--l3:rgb(95,205,115);--l4:rgb(75,170,250);--l5:rgb(165,125,255);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;--glow:rgba(226,196,125,.55);color-scheme:dark}
 :root[data-skin="ivory"]{--bg:#f7f1e1;--panel:#fffbf0;--ink:#2b2f36;--muted:#6b7280;--line:#e3d7b8;--accent:#1f3a5f;--sel:#b8913a24}
 :root[data-skin="snow"]{--bg:#f4f6fa;--panel:#fff;--ink:#2b2f36;--muted:#6b7280;--line:#dde1e8;--accent:#1f3a5f;--sel:#b8913a1f}
 :root[data-skin="sage"]{--bg:#f1f4ee;--panel:#fbfdf9;--ink:#263029;--muted:#667267;--line:#d9e1d3;--accent:#4a6b52;--sel:#4a6b5218}
@@ -130,9 +130,9 @@ header .wrap>.row:nth-child(2) button#read-auto{--ra:36px}
 /* (2026-12-20 제이쌤 B안) [자동넘김(  🔊] — 자동넘김은 오른쪽으로 뻗은 알약, 오른쪽 끝이 "(" 로 파여(mask) 🔊 동그라미(36px)를 감쌈.
    파인 원 = 🔊 중심(알약 오른쪽 끝 +4px)에서 반지름 21px(🔊 반지름 18 + 틈 3) */
 .ra-grp{display:flex;align-items:center;flex:none}
-header .wrap>.row:nth-child(2) button#read-auto{width:64px;border-radius:18px 4px 4px 18px;justify-content:flex-start;padding-left:6px;
-  -webkit-mask:radial-gradient(circle at calc(100% + 4px) 50%,transparent 21px,#000 21.5px);mask:radial-gradient(circle at calc(100% + 4px) 50%,transparent 21px,#000 21.5px)}
-button#read-tts{flex:0 0 36px;width:36px;margin-left:-14px;padding:0;border-radius:50%;position:relative;z-index:1}
+header .wrap>.row:nth-child(2) button#read-auto{width:57px;border-radius:18px 4px 4px 18px;justify-content:flex-start;padding-left:6px;   /* 두 아이콘 간격 = 카드와 같은 비율(높이의 약 1.08배, 2026-12-20: 64px·겹침 14 → 57px·겹침 18) */
+  -webkit-mask:radial-gradient(circle at 100% 50%,transparent 20.5px,#000 21px);mask:radial-gradient(circle at 100% 50%,transparent 20.5px,#000 21px)}
+button#read-tts{flex:0 0 36px;width:36px;margin-left:-18px;padding:0;border-radius:50%;position:relative;z-index:1}
 #read-tts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button#read-tts.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
 #read-tts.run .w1{animation:ttsWave 1.2s ease-in-out infinite}#read-tts.run .w2{animation:ttsWave 1.2s ease-in-out .3s infinite}

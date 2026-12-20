@@ -54,6 +54,6 @@ button.rq-x{padding:0 10px 0 6px;font-size:17px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chips.nw{flex-wrap:nowrap;overflow-x:auto}.chips.nw button{flex:none;padding-inline:11px;white-space:nowrap}.chips.nw .push{margin-left:auto}
 .chips.ribs{flex-wrap:nowrap}.ribs button{flex:1;min-width:0;padding:0;min-height:46px}
-.ribs i{width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+.ribs i{width:14px;height:19px;clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}   /* 12×22 → 14×19(2026-12-20, 납작하게의 반만) */
 .ribs button.on{background:var(--panel);border:2px solid var(--ink);box-shadow:0 0 12px 1px var(--glow)}
 .row.nw{flex-wrap:nowrap}.row.nw button{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}
