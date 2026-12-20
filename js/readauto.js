@@ -247,8 +247,17 @@ function openTtsSet(){
       if(st[key]){st[key]="";stash("pos",st)}
       list.append(el("div",{className:"voice-one"},
         el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
-        el("p",{},"삼성 폰은 폰 설정에서 남자 목소리를 골라도, 앱에서는 기본 목소리로 읽어요. 위 ",el("b",{textContent:"목소리 높낮이"}),"를 낮게 하면 차분하고 굵게 들려요."),
-        el("p",{className:"spd-note",textContent:"구글 음성 엔진(Google 음성 인식 및 합성)을 쓰는 폰은 폰 설정 → 일반 → 글자 읽어주기에서 고른 목소리로 읽기도 해요."})));
+        el("p",{},"폰의 음성 엔진을 ",el("b",{textContent:"구글"}),"로 바꾸면 남자 목소리 등 다른 목소리로 읽어요(한 번만 하면 돼요). 삼성 엔진은 폰 설정에서 골라도 앱에서는 기본 목소리로만 읽어요."),
+        // 순서는 눌러야 펼쳐져요(창이 길어지지 않게). 2026-12-20 제이쌤 폰(삼성)에서 이 순서로 남자 목소리 성공
+        el("details",{className:"voice-how"},el("summary",{textContent:"목소리 바꾸는 순서 보기"}),
+          el("ol",{},...[
+            "폰 설정 → 일반 → 글자 읽어주기",
+            "맨 위 '기본 엔진' 글자 부분(⚙ 말고 왼쪽)을 눌러요",
+            "'음성 인식 및 합성'(Google)을 골라요",
+            "그 줄 오른쪽 ⚙ → 음성 데이터 설치 → 한국어(대한민국)",
+            "목소리를 하나씩 들어 보고 마음에 드는 것을 골라요",
+            "이 앱을 완전히 껐다가 다시 켜요"].map(t=>el("li",{textContent:t}))),
+          el("p",{className:"spd-note",textContent:"엔진 목록에 구글이 없으면 Play 스토어에서 '음성 인식 및 합성'(Google LLC)을 설치해요. 위 목소리 높낮이를 낮게 해도 차분하게 들려요."}))));
       return;
     }
     list.append(opt("폰 기본 목소리",""),...vs.map(v=>opt(v.name,v.name)));
