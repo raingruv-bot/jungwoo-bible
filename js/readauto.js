@@ -176,7 +176,9 @@ addEventListener("keydown",raInterrupt,true);
 const TTS_RATE=.83;   // 목소리 1배 = 폰 빠르기 .83(2026-12-20 제이쌤: 폰 기본은 자동넘김보다 약 1.2배 빠름 → 1÷1.2)
 const SPD_MIN=.5,SPD_MAX=2;
 const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\(.*\)$/.test(t)};
-const ttsVoices=lang=>("speechSynthesis" in window?speechSynthesis.getVoices():[]).filter(x=>x.lang.replace("_","-").toLowerCase().startsWith(lang==="en"?"en":"ko"));
+// 언어 번호 앞부분이 꼭 ko/en인 것만(2026-12-20: startsWith("ko")라 코카니어 "kok-IN"까지 들어왔어요). 이름이 같은 목소리는 하나만
+const ttsVoices=lang=>{const want=lang==="en"?"en":"ko",seen=new Set();
+  return ("speechSynthesis" in window?speechSynthesis.getVoices():[]).filter(x=>x.lang.replace("_","-").toLowerCase().split("-")[0]===want&&!seen.has(x.name)&&seen.add(x.name))};
 function ttsUtter(text,lang){
   const u=new SpeechSynthesisUtterance(String(text).trim());
   u.lang=lang==="en"?"en-US":"ko-KR";u.rate=TTS_RATE*(st.ttsSpd||1);

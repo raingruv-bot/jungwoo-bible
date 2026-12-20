@@ -140,4 +140,5 @@ button#read-tts.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-sh
 @media(prefers-reduced-motion:reduce){#read-tts.run .w1,#read-tts.run .w2{animation:none}}
 button#read-tts:disabled{opacity:.35}
 #read-auto,#read-tts{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* 길게 누르기(빠르기·목소리 창)에 글자 선택·메뉴가 안 뜨게 */
-
+/* 버튼을 빨리 여러 번 눌러도(−·+ 등) 글자가 파랗게 선택되지 않게(2026-12-20) */
+button{-webkit-user-select:none;user-select:none}
