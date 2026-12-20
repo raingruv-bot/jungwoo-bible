@@ -144,6 +144,30 @@ await check("1-7", "🔊 읽는 중 [카드로 읽기] → 카드가 그 절부�
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
+await check("1-8", "장 넘김 자리 기억: 10절쯤 읽다 → 다음 장 → 이전 장 = 10절 그 자리, 자동넘김 속도 창 [적용] 규칙", async () => {
+  await ev(`window.scrollTo(0,0);return 1`); await sleep(200);
+  await ev(`const r=document.querySelector('#main .v[data-verse="9"]');const hb=document.querySelector("header").getBoundingClientRect().bottom;window.scrollBy(0,r.getBoundingClientRect().top-hb-30);return 1`); await sleep(300);
+  const before = await ev(`return JSON.stringify(readSpot())`);
+  const c0 = await ev(`return st.c`);
+  await ev(`document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));return 1`); await sleep(900);
+  ok(await ev(`return st.c===${c0}+1&&scrollY<=8`), "다음 장이 맨 위에서 시작하지 않음");
+  await ev(`document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true}));return 1`); await sleep(900);
+  const after = await ev(`return JSON.stringify(readSpot())`);
+  ok(await ev(`return st.c===${c0}`) && before === after, "돌아왔는데 읽던 자리가 아님: " + before + " → " + after);
+  await ev(`window.scrollTo(0,0);return 1`); await sleep(200);
+  // 자동넘김 속도 창: 바꾸면 [적용] 켜짐 → 적용 안 하고 X = "취소할까요?" → 취소하고 닫기 = 원래 값
+  const [x, y] = await center("#read-auto");
+  await touch("touchStart", x, y); await sleep(900); await touch("touchEnd", x, y); await sleep(400);
+  ok((await text("#pop .ra-hd")).includes("자동넘김 속도"), "창 제목이 '자동넘김 속도'가 아님");
+  ok(await ev(`return document.querySelector("#pop .apply-btn").disabled`), "처음부터 [적용]이 켜져 있음");
+  await click("#pop .spd-btn:last-of-type"); await sleep(200);
+  ok(!(await ev(`return document.querySelector("#pop .apply-btn").disabled`)), "바꿨는데 [적용]이 안 켜짐");
+  await click("#pop .x-box"); await sleep(300);
+  ok(await visible(".ask-box"), "적용 안 하고 X인데 '취소할까요?'가 안 뜸");
+  await ev(`[...document.querySelectorAll(".ask-box button")].find(b=>b.textContent==="취소하고 닫기").click();return 1`); await sleep(300);
+  ok(await ev(`return document.querySelector("#pop").hidden&&(st.raSpd||1)===1`), "취소했는데 창이 남거나 값이 안 돌아옴");
+});
+
 // ── 2. 검색 ──
 await check("2-1", "낱말 검색 '목자' → 99개, 책별 칩", async () => {
   await click("#find"); await until(`return !document.querySelector("#search").hidden`);

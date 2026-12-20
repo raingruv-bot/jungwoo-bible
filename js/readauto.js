@@ -168,13 +168,13 @@ async function raPressNext(id){
   const nx=$("#main .next-ch");
   if(nx){nx.classList.add("auto-press");await new Promise(r=>setTimeout(r,200));nx.classList.remove("auto-press")}   // 버튼이 눌리는 모습
   if(id!==raRun||!raOn)return;
-  await step(1);   // 화면 설정의 넘김 효과(밀기/겹쳐 덮기) 그대로
+  await turn(1,true);   // 늘 첫 절부터(장 자리 기억은 안 씀). 화면 설정의 넘김 효과(밀기/겹쳐 덮기) 그대로
   if(id!==raRun||!raOn)return;
   raChapter(true);
 }
 // 화면을 만지거나 키를 누르면 멈춤(자동넘김 버튼 자신은 빼고)
 // 🔊 버튼, 길게 눌러 연 빠르기·목소리 창(.ra-pop)과 그 바깥 어두운 곳, [카드로 읽기](카드가 이어 읽음, 2026-12-20)는 빼요
-const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto,#read-tts,nav button.card-go")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop")))raStop()};
+const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto,#read-tts,nav button.card-go")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop,.ask-shade,.ask-box")))raStop()};
 addEventListener("pointerdown",raInterrupt,true);
 addEventListener("wheel",raInterrupt,{capture:true,passive:true});
 addEventListener("keydown",raInterrupt,true);
@@ -240,26 +240,38 @@ function speedRow(key,onChange){
   return {row:el("div",{className:"spd-row"},b("−",-.1,"0.1배 느리게"),val,b("+",.1,"0.1배 빠르게")),reset:el("button",{type:"button",className:"spd-reset",textContent:"기본(1배)으로",onclick:()=>set(1)})};
 }
 // 목소리 높낮이 줄(2026-12-20): [−] 보통 [+] — 0.1씩, 0.5~1.5. 삼성 폰은 남자 목소리를 골라도 브라우저가 기본(여자) 목소리로 읽어서, 낮게 하면 차분하게
-function pitchRow(){
+function pitchRow(onChange){
   const val=el("b",{className:"spd-val pitch-val"}),show=()=>{const p=st.ttsPitch||1,n=Math.round((p-1)*10);val.textContent=n?(n<0?"낮게 ":"높게 ")+Math.abs(n):"보통"};
-  const set=x=>{st.ttsPitch=Math.round(Math.min(1.5,Math.max(.5,x))*10)/10;stash("pos",st);show()};
+  const set=x=>{st.ttsPitch=Math.round(Math.min(1.5,Math.max(.5,x))*10)/10;stash("pos",st);show();onChange?.()};
   const b=(txt,d,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st.ttsPitch||1)+d)});x.setAttribute("aria-label",label);return x};
   show();
   return el("div",{className:"spd-row"},b("−",-.1,"목소리 낮게"),val,b("+",.1,"목소리 높게"));
 }
 // 빠르기·목소리 창은 누른 버튼 바로 밑에(2026-12-20 제이쌤: 아래에 뜨면 엄지가 위아래로 많이 움직여야 함). 바탕은 연하게
+// [적용] 규칙(2026-12-20 제이쌤, 화면 설정과 같게): 바꾸면 바로 미리 들려주고/보여 주고, [적용]을 눌러야 기준이 됨.
+// 적용 안 한 채 닫으려 하면(X·바깥·◁) "바꾼 설정을 취소할까요?" → 취소하면 열기 전 값으로
+function raApply(keys){
+  const DEF={raSpd:1,ttsSpd:1,ttsPitch:1};   // 값이 없으면 = 기본값(없음과 1배를 '바뀜'으로 보지 않게)
+  const snap=()=>JSON.stringify(keys.map(k=>st[k]??DEF[k]??""));let orig=snap();
+  const btn=el("button",{className:"apply-btn",disabled:true,textContent:"적용",onclick:()=>{orig=snap();btn.disabled=true;toast("적용했어요")}});
+  const dirty=()=>snap()!==orig,mark=()=>{btn.disabled=!dirty()};
+  const revert=()=>{JSON.parse(orig).forEach((v,i)=>{st[keys[i]]=v});stash("pos",st)};
+  const guard=()=>{$("#pop")._guard=()=>{if(!dirty())return true;askDiscard(()=>{orig=snap();closePop()},()=>{revert();closePop()});return false}};
+  return {btn,mark,guard};
+}
 function raPopTop(btn){   // btn = 카드 버튼이면 그 밑에(카드엔 위 메뉴가 없어요)
   const p=$("#pop");$("#pop .box").classList.add("ra-pop");
   p.style.setProperty("--ra-top",Math.round((btn&&cardV!==null?btn.getBoundingClientRect().bottom+8:$("header").getBoundingClientRect().bottom+6))+"px");p.classList.add("ra-top");$("#pop-backdrop").classList.add("lite");
 }
 function openRaSpeed(btn){
-  const {row,reset}=speedRow("raSpd");
-  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},autoIcon(),"자동넘김 빠르기"),xBox(closePop)),
+  const ap=raApply(["raSpd"]),{row,reset}=speedRow("raSpd",ap.mark);
+  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},autoIcon(),"자동넘김 속도"),ap.btn,xBox(closePop)),
     row,el("p",{className:"spd-note",textContent:"성경 읽기 자동넘김과 카드 자동읽기가 같은 빠르기예요. 🔊 소리를 켜면 목소리 빠르기를 따라가요."}),reset);
-  raPopTop(btn);
+  raPopTop(btn);ap.guard();
 }
 function openTtsSet(btn){
   const lang=(btn&&cardV!==null?cardMode:st.mode)==="en"?"en":"ko",key=lang==="en"?"ttsVe":"ttsVk";
+  const ap=raApply(["ttsSpd","ttsPitch",key]);
   const list=el("div",{className:"voice-list"});
   const playing=()=>(raOn&&raVoice)||(autoOn&&autoVoice);
   const sample=el("button",{type:"button",className:"spd-reset",textContent:"▶ 미리 듣기",onclick:()=>{
@@ -268,10 +280,10 @@ function openTtsSet(btn){
   }});
   const draw=()=>{
     const vs=ttsVoices(lang),cur=st[key]||"";list.textContent="";
-    const opt=(label,name)=>el("button",{type:"button",className:"opt"+(cur===name?" on":""),textContent:label,onclick:()=>{st[key]=name;stash("pos",st);draw()}});
+    const opt=(label,name)=>el("button",{type:"button",className:"opt"+(cur===name?" on":""),textContent:label,onclick:()=>{st[key]=name;stash("pos",st);draw();ap.mark()}});
     // 폰이 알려 주는 목소리가 1개 이하면(삼성 폰에 흔해요) '폰 기본'과 같은 목소리라 골라도 안 바뀌어요 → 버튼 대신 폰 설정에서 바꾸는 법(2026-12-20)
     if(vs.length<=1){
-      if(st[key]){st[key]="";stash("pos",st)}
+      if(st[key]){st[key]="";stash("pos",st);ap.mark()}
       list.append(el("div",{className:"voice-one"},
         el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
         el("p",{},"폰의 음성 엔진을 ",el("b",{textContent:"구글"}),"로 바꾸면 남자 목소리 등 다른 목소리로 읽어요(한 번만 하면 돼요). 삼성 엔진은 폰 설정에서 골라도 앱에서는 기본 목소리로만 읽어요."),
@@ -292,12 +304,12 @@ function openTtsSet(btn){
   };
   draw();
   if("speechSynthesis" in window&&!ttsVoices(lang).length)speechSynthesis.addEventListener("voiceschanged",draw,{once:true});
-  const {row,reset}=speedRow("ttsSpd");
-  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),xBox(closePop)),
+  const {row,reset}=speedRow("ttsSpd",ap.mark);
+  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),ap.btn,xBox(closePop)),
     row,el("div",{className:"spd-btns"},reset,sample),   // 자주 바꾸는 빠르기를 위에 — 자동넘김 창과 같은 자리(2026-12-20 제이쌤)
-    el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(),
+    el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(ap.mark),
     el("b",{className:"spd-hd",textContent:"목소리"}),list);
-  raPopTop(btn);
+  raPopTop(btn);ap.guard();
 }
 holdPress($("#read-auto"),()=>openRaSpeed());
 holdPress($("#read-tts"),()=>openTtsSet());

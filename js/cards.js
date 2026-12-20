@@ -56,6 +56,7 @@ window.addEventListener("resize",()=>{
   cardPositionFrame=requestAnimationFrame(layoutCard);
 });
 /* 카드 말씀: 한 화면에 다 들어오게 글자 크기를 맞추고, 세로로 화면 가운데(빛이 모이는 자리)에 놓아요 */
+const CARD_LH_FIT=1.72/1.95;   // 한 줄쯤만 넘칠 때 줄 간격을 이만큼까지 좁혀 다 보이게(한글 1.95 → 1.72, 2026-12-20 C안)
 const CARD_BASE_PX=27,CARD_EN_PX=24.3,CARD_MIN_PX=20,CARD_TEXT_END=.75,CARD_CENTER=.46,CARD_GAP_TITLE=22,CARD_GAP_BOTTOM=28;   // 아래 여백 = .cin padding-bottom(28px, 아래 흐림 24px보다 크게)
 function layoutCard(refit=true){
   if(cardV===null)return;
@@ -75,6 +76,7 @@ function layoutCard(refit=true){
   const base=Number(node.dataset.base)||CARD_BASE_PX;
   let auto=Number(node.dataset.auto);
   if(refit||!auto){
+    node.style.lineHeight="";
     const heightAt=px=>{node.style.fontSize=px+"px";return inner.offsetHeight-CARD_GAP_BOTTOM};
     // 가장 작게 줄이는 크기 = 20px과 화면 설정 한글 크기 중 큰 쪽(그보다 길면 줄이지 않고 스크롤, 2026-12-19 — 예전 14px은 깨알 같았어요)
     const minPx=Math.min(base,Math.max(CARD_MIN_PX,st.kpt*PT));
@@ -82,6 +84,13 @@ function layoutCard(refit=true){
     else if(heightAt(minPx)>room)auto=minPx;
     else{let lo=minPx,hi=base;for(let i=0;i<9;i++){const mid=(lo+hi)/2;if(heightAt(mid)<=room)lo=mid;else hi=mid}auto=Math.floor(lo*10)/10}
     node.dataset.auto=auto;
+    // 가장 작게 해도 넘치면: 줄 간격만 조금씩 좁혀 봐요(최대 1.72배). 그래서 다 들어가면 화살표·스크롤 없이 마지막 줄까지 또렷이(2026-12-20 제이쌤 C안).
+    // 그래도 안 들어가는 긴 절(두 줄 이상 넘침)은 원래 줄 간격 그대로 스크롤
+    if(heightAt(auto)>room){
+      const lh0=parseFloat(getComputedStyle(node).lineHeight)/auto;let ok=false;
+      for(let i=1;;i++){const f=Math.max(CARD_LH_FIT,1-i*.005);node.style.lineHeight=(lh0*f).toFixed(3);if(inner.offsetHeight-CARD_GAP_BOTTOM<=room+CARD_GAP_BOTTOM-13){ok=true;break}if(f<=CARD_LH_FIT)break}   // 기준 = 화살표(cardMoreHint)와 같게: 글자 칸 끝이 말씀 칸 아래 12px 위
+      if(!ok)node.style.lineHeight="";
+    }
   }
   node.style.fontSize=auto*cardFontScale+"px";
   const h=inner.offsetHeight-CARD_GAP_BOTTOM;
@@ -99,8 +108,10 @@ function cardMoreHint(){
   if(!body||!more)return;
   // 정말 가려진 글자가 있을 때만(2026-12-19): 칸이 몇 px 넘쳐도(흰 막·숨쉬기·아래 여백 때문) 글자 끝이 칸 아래 흐림 절반(12px) 위에 있으면 '다 보임'
   //  → .fits = 스크롤 막음(반 글자쯤 끌리던 것), 꺽쇠·자동 스크롤 없음, 위로 밀면 바로 다음 절(read.js cardGesture)
-  const node=body.querySelector(".cko,.cen"),br=body.getBoundingClientRect();
-  const fits=!node||node.getBoundingClientRect().bottom-br.top+body.scrollTop<=body.clientHeight-12;
+  // 글자 끝은 '원래 자리'로 재요(offsetTop): 카드가 떠오르는 움직임(arise)·숨쉬기(verseFloat) 도중에 재면 몇 px 아래로 보여서
+  //  다 보이는데도 꺽쇠가 뜨던 것(2026-12-20 제이쌤 발견) 고침
+  const node=body.querySelector(".cko,.cen"),inner=node?.offsetParent;
+  const fits=!node||(inner&&inner!==body?inner.offsetTop:0)+node.offsetTop+node.offsetHeight<=body.clientHeight-12;
   body.classList.toggle("fits",fits);if(fits)body.scrollTop=0;
   const max=body.scrollHeight-body.clientHeight,show=cardV!==null&&!fits&&max>4&&body.scrollTop<max-4;
   if(show)more.style.top=body.getBoundingClientRect().bottom-box.getBoundingClientRect().top+"px";
@@ -372,14 +383,16 @@ async function stepCard(d,auto){
   const v=d>0?cardEnd(st.b,st.c,cardV)+1:cardV-1;   // 묶음은 건너뛰고(앞으로 가면 drawCard가 묶음 첫 절로)
   if(v>=0&&v<cardVerseCount(st.b,st.c)){cardV=v;navigator.vibrate?.(6);return drawCard(d>0?"n":"p")}
   const p=nextPlace(d);if(!p)return;
-  cardCoverTurn(d,()=>{[st.b,st.c]=p;cardV=d>0?0:cardVerseCount(...p)-1;navigator.vibrate?.(8)});   // 절을 넘기다 장이 바뀌어도 겹쳐 덮기
+  cardCoverTurn(d,()=>{cardKeep();[st.b,st.c]=p;const s=!auto&&chRecall(...p);cardV=s?s.v:d>0?0:cardVerseCount(...p)-1;navigator.vibrate?.(8)});   // 절을 넘기다 장이 바뀌어도 겹쳐 덮기. 기억한 자리가 있으면 그리로(자동읽기는 늘 첫 절)
 }
 function chapterCard(d){
   if(cardV===null)return;
   stopAuto();
   const p=nextPlace(d);if(!p)return toast(d>0?"마지막 장이에요":"첫 장이에요");
-  cardCoverTurn(d,()=>{[st.b,st.c]=p;cardV=0;navigator.vibrate?.(8)});
+  cardCoverTurn(d,()=>{cardKeep();[st.b,st.c]=p;const s=chRecall(...p);cardV=s?s.v:0;navigator.vibrate?.(8)});
 }
+// 장을 넘기기 전 카드 자리 기억(js/read.js chKeep — 읽기 화면과 같이). 첫 절(긴 절이면 안 내린 채)에서 넘기면 기억 안 함
+function cardKeep(){chKeep(st.b,st.c,cardV>0||($("#cards .cbody")?.scrollTop||0)>4?{v:cardV}:null)}
 /* ───── 카드성경 자동읽기(2026-12-19) ─────
    뒤로 버튼 옆 둥근 버튼(순환 화살표 + A)을 누르면 절이 저절로 넘어가요. 마지막 절이면 다음 장으로.
    도는 동안: 화살표가 빙글빙글 + 버튼이 말씀 글자와 같은 박자(4초, verseFloat)로 살짝 숨쉼, 아래 "1/6" 뒤에 진행 알약이 차오름.

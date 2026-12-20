@@ -109,7 +109,7 @@
  -webkit-mask:radial-gradient(circle at 100% 50%,transparent 19.5px,#000 20px);mask:radial-gradient(circle at 100% 50%,transparent 19.5px,#000 20px)}
 #cards #card-tts{flex:0 0 34px;width:34px;height:34px;min-height:34px;margin-left:-17px;padding:0;position:relative;z-index:1;color:#5b4a2a;display:flex;align-items:center;justify-content:center}
 #cards #card-tts svg{width:21px;height:21px;stroke-width:2}
-#cards #card-tts.on{background:#c9a24d;color:#fffaf0;box-shadow:0 0 0 1px #b38a37,0 0 12px 2px #e9c97a99}
+#cards #card-tts.on{background:rgba(224,188,104,.63);color:#fffaf0;box-shadow:0 0 0 1px rgba(179,138,55,.65),0 0 10px 1px #e9c97a6e}
 #card-tts.on .w1{animation:ttsWave 1.2s ease-in-out infinite}#card-tts.on .w2{animation:ttsWave 1.2s ease-in-out .3s infinite}
 @media(prefers-reduced-motion:reduce){#card-tts.on .w1,#card-tts.on .w2{animation:none}}
 #card-auto,#card-tts{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -117,7 +117,7 @@
 #card-auto .ring{transform-origin:12px 12px}
 #card-auto text{font-family:"Hahmlet","Noto Serif KR",serif}
 #cards #card-capture:disabled{opacity:.35;pointer-events:none}   /* 자동읽기 중 */
-#cards #card-auto.on{background:#c9a24d;color:#fffaf0;box-shadow:0 0 0 1px #b38a37,0 0 12px 2px #e9c97a99}
+#cards #card-auto.on{background:rgba(224,188,104,.63);color:#fffaf0;box-shadow:0 0 0 1px rgba(179,138,55,.65),0 0 10px 1px #e9c97a6e}   /* 켜짐 금색: 맑게 + 63% 진하기로 그림이 비치게(2026-12-20 제이쌤, 1안 72%와 2안 55% 사이) */
 /* 진행 알약: "1/6" 숫자 뒤에 깔림(숫자 자리는 그대로), 왼쪽부터 금색이 차오름 */
 .cverse-count{position:relative;z-index:0}
 .auto-pill{position:absolute;z-index:-1;left:50%;top:50%;width:84px;height:18px;transform:translate(-50%,-50%);border-radius:9px;background:rgba(255,250,240,.32);overflow:hidden;pointer-events:none}

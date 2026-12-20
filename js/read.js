@@ -258,6 +258,26 @@ function nextPlace(d){
   return [b,c];
 }
 function step(d){return turn(d)}
+/* 장 넘김 자리 기억(2026-12-20 제이쌤): 실수로 넘겼거나 '아차, 덜 읽었지' 하고 돌아갈 때를 위해
+   장을 넘기기 직전 읽던 자리(절 + 헤더 밑 높이)를 최근 CH_MEMO_MAX장까지 기억 → 이전/다음 장 넘김으로 다시 오면 그 자리로.
+   알림은 안 띄움(제이쌤: 불필요). 맨 처음(스크롤 전 첫 절)에서 넘겼으면 기억 안 함(있던 것도 지움). 읽기 화면·카드가 같이 써요(카드는 절만). 자동넘김으로 넘어간 장은 늘 처음부터 */
+const CH_MEMO_MAX=4,chMemo=new Map();   // 4장(2026-12-20 제이쌤, 6 → 4)   // "책:장" → {v, off}
+function chKeep(b,c,spot){
+  const k=b+":"+c;chMemo.delete(k);if(!spot)return;
+  chMemo.set(k,spot);while(chMemo.size>CH_MEMO_MAX)chMemo.delete(chMemo.keys().next().value);
+}
+const chRecall=(b,c)=>chMemo.get(b+":"+c);
+// 읽기 화면 지금 자리: 헤더 밑으로 24px 넘게 보이는 첫 절과 그 높이. 맨 위(스크롤 전)면 null
+function readSpot(){
+  if(tab!=="read"||scrollY<=8)return null;
+  const hb=$("header").getBoundingClientRect().bottom,r=$$("#main .v").find(x=>x.getBoundingClientRect().bottom>hb+24);
+  return r?{v:+r.dataset.verse,off:r.getBoundingClientRect().top-hb}:null;
+}
+function readRestore(s){
+  const row=s&&$(`#main .v[data-verse="${s.v}"]`);if(!row)return false;
+  const hb=$("header").getBoundingClientRect().bottom;window.scrollBy(0,row.getBoundingClientRect().top-(hb+(s.off??8)));
+  return true;
+}
 function stepBook(d){
   const b=st.b+d;
   if(b<0||b>=KO.length)return;
@@ -301,17 +321,19 @@ async function coverTurn(m,d,goNext){
   ["position","zIndex","background","minHeight"].forEach(k=>m.style[k]="");
 }
 async function springBack(m){await waitFor(m.animate([{transform:"none",opacity:1}],{duration:200,easing:"ease-out",fill:"forwards"}));clearFx(m)}
-async function turn(d){
+async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터, 기억한 자리로 안 감)
   const p=nextPlace(d),m=$("#main");
   if(!p||turning){clearFx(m);return}
   turning=true;
+  chKeep(st.b,st.c,readSpot());
+  const goP=async()=>{await go(...p);const s=!fresh&&chRecall(...p);if(s)readRestore(s)};
   try{
     navigator.vibrate?.(8);
-    if(!calm.matches&&st.fx==="cover"){await coverTurn(m,d,()=>go(...p));return}
+    if(!calm.matches&&st.fx==="cover"){await coverTurn(m,d,goP);return}
     if(!calm.matches){
       await waitFor(m.animate([{transform:`translateX(${d>0?-70:70}%)`,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"}));
     }
-    await go(...p);
+    await goP();
     if(!calm.matches){
       const a=m.animate([{transform:`translateX(${d>0?55:-55}%)`,opacity:0},{transform:"none",opacity:1}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
       m.getAnimations().forEach(x=>{if(x!==a)x.cancel()});m.style.transform=m.style.opacity="";
