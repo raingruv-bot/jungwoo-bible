@@ -29,6 +29,10 @@ textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{co
 .foot{justify-content:flex-end}.foot>.next-ch{flex:0 1 50%}   /* 다음 장으로 버튼은 오른쪽 반 */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:6}
 nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1}
+/* 검색 = 아래 탭 가운데 52px 네모(2026-12-20 제이쌤, 위 책 박스를 넓히려고 옮김). 마이노트·별·검색에서 들어왔을 땐(유사시) 숨김 */
+nav button#find{flex:0 0 52px;padding:0;display:flex;align-items:center;justify-content:center}
+nav.from-notes button#find{display:none}
+nav.from-notes button[data-tab="read"]{font-size:14px}   /* '성경 계속 읽기'는 조금 작게 */
 nav.from-notes button[data-tab]{flex:1 1 0;min-width:0;padding-inline:6px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
 nav.from-notes button[data-tab="read"]{flex-grow:.8}nav.from-notes button[data-tab="notes"]{flex-grow:1.2}
 nav.from-notes button.on{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:none}   /* 마이노트에서 들어왔을 땐 '지금 탭' 칠하기 없음 */
@@ -39,3 +43,10 @@ nav svg.search-chip{width:16px;height:16px;flex:none;fill:none;stroke:currentCol
 nav.from-notes button[data-tab="read"]{border-color:var(--glow);animation:breatheGlow 4.2s ease-in-out infinite}   /* '성경 계속 읽기': 천천히 숨쉬듯 빛남 */
 @keyframes breatheGlow{0%,100%{box-shadow:0 0 2px 0 var(--glow);border-color:var(--line)}50%{box-shadow:0 0 5px 1px var(--glow),0 0 14px 4px var(--glow);border-color:#d9b35c}}   /* 가장 밝을 때: 처음 시안의 약 75% */
 @media(prefers-reduced-motion:reduce){nav.from-notes button[data-tab="read"]{animation:none;box-shadow:0 0 10px 2px var(--glow)}}
+/* (2026-12-20 제이쌤) 아래 탭 낮추기: 버튼 42→36px, 위아래 여백 8→5.5px(탭 띠 59→48px) */
+nav .wrap{padding-block:5.5px calc(5.5px + env(safe-area-inset-bottom,0px))}
+nav .wrap>button{min-height:36px;height:36px;padding-block:0}
+/* (2026-12-20 제이쌤) 화면 전체 스크롤바는 숨기고, 위 메뉴 밑 ~ 아래 탭 위에만 지나가는 얇은 막대(#vbar, read.js pageBar) */
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+#vbar{position:fixed;right:2px;top:0;width:4px;height:40px;border-radius:2px;background:var(--muted);opacity:0;pointer-events:none;z-index:4;transition:opacity .4s}
+#vbar.show{opacity:.55;transition:opacity .12s}

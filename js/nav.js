@@ -3,8 +3,8 @@
 /* 돌아가기 버튼: 마이노트에서 들어왔을 때 / 검색 결과에서 들어왔을 때 */
 let backTo=null,notesY=0;
 // 마이노트·별 목록에서 들어오면 위 돌아가기 버튼 대신 맨 아래 두 버튼이
-// [성경 계속 읽기(숨쉬듯 빛남)] [↩ M 마이노트로 돌아가기] / [↩ ★ 별 목록으로] / [↩ 🔍 검색 결과로]로 바뀌어요. kind 없으면 원래대로
-const NAV_BACK={notes:["m-chip","M"," 마이노트로 돌아가기"],stars:["star-chip","★"," 별 목록으로"],search:["search-chip",""," 검색 결과로"]};
+// [성경 계속 읽기(숨쉬듯 빛남)] [↩ M 마이노트로](2026-12-20 줄임, 검색 버튼은 숨김) / [↩ ★ 별 목록으로] / [↩ 🔍 검색 결과로]로 바뀌어요. kind 없으면 원래대로
+const NAV_BACK={notes:["m-chip","M"," 마이노트로"],stars:["star-chip","★"," 별 목록으로"],search:["search-chip",""," 검색 결과로"]};
 function notesNav(kind){
   const [r,n]=[$("nav [data-tab=read]"),$("nav [data-tab=notes]")];
   $("nav").classList.toggle("from-notes",!!kind);

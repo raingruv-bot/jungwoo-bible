@@ -498,3 +498,21 @@ function cardPinchGesture(node){
   node.addEventListener("touchend",e=>{if(pinch&&e.touches.length<2){pinch=null;st.cs=cardFontScale;stash("pos",st);layoutCard(false)}},{passive:true});
   node.addEventListener("touchcancel",()=>{pinch=null},{passive:true});
 }
+
+// (2026-12-20 제이쌤) 더 얇은 스크롤 막대: 화면 전체 스크롤바 대신 위 메뉴 밑 ~ 아래 탭 위 사이에만.
+// 스크롤할 때 나타났다가 1초 뒤 사라짐. 위 메뉴·아래 탭이 숨으면 그만큼 길어짐.
+(function pageBar(){
+  const bar=el("div",{id:"vbar"});bar.setAttribute("aria-hidden","true");document.body.append(bar);
+  let hideT=0;
+  const edge=(s,side,def)=>{const e=$(s);if(!e||e.hidden||!e.offsetParent&&getComputedStyle(e).position!=="fixed")return def;const r=e.getBoundingClientRect();return r.height?r[side]:def};
+  function place(){
+    const H=innerHeight,max=document.documentElement.scrollHeight-H;
+    if(max<4){bar.classList.remove("show");return false}
+    const top=Math.max(0,edge("header","bottom",0))+4,bot=Math.min(H,edge("nav","top",H))-4,L=bot-top;
+    if(L<40)return false;
+    const h=Math.max(28,L*H/(max+H)),y=top+(L-h)*Math.min(1,Math.max(0,scrollY/max));
+    bar.style.height=h+"px";bar.style.transform=`translateY(${y}px)`;return true;
+  }
+  addEventListener("scroll",()=>{if(!place())return;bar.classList.add("show");clearTimeout(hideT);hideT=setTimeout(()=>bar.classList.remove("show"),1000)},{passive:true});
+  addEventListener("resize",place);
+})();
