@@ -136,3 +136,5 @@ button.spd-reset{width:100%;min-height:42px;font-weight:700}
 .voice-list{display:flex;flex-direction:column;gap:6px}.voice-list button.opt{min-height:42px;font-size:14px;overflow-wrap:anywhere}
 #pop.ra-top{align-items:flex-start}#pop.ra-top>.wrap{padding-top:var(--ra-top,120px);padding-bottom:16px}   /* 위 버튼 바로 밑(raPopTop) */
 .ra-hd>svg{width:22px;height:22px}.ra-hd #read-auto,.ra-hd .ring{transform:none}   /* 빠르기·목소리 창 제목 왼쪽 아이콘 */
+/* 목소리가 하나뿐일 때 안내(2026-12-20) */
+.voice-one{word-break:keep-all;font-size:14px;line-height:1.6;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.voice-one p{margin:4px 0}

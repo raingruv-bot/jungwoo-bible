@@ -234,8 +234,17 @@ function openTtsSet(){
   const draw=()=>{
     const vs=ttsVoices(lang),cur=st[key]||"";list.textContent="";
     const opt=(label,name)=>el("button",{type:"button",className:"opt"+(cur===name?" on":""),textContent:label,onclick:()=>{st[key]=name;stash("pos",st);draw()}});
+    // 폰이 알려 주는 목소리가 1개 이하면(삼성 폰에 흔해요) '폰 기본'과 같은 목소리라 골라도 안 바뀌어요 → 버튼 대신 폰 설정에서 바꾸는 법(2026-12-20)
+    if(vs.length<=1){
+      if(st[key]){st[key]="";stash("pos",st)}
+      list.append(el("div",{className:"voice-one"},
+        el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
+        el("p",{},"목소리는 ",el("b",{textContent:"폰 설정 → 일반 → 글자 읽어주기"}),"에서 바꿔요. 엔진 옆 ⚙(엔진 설정)에서 다른 목소리를 고르거나 설치하면, 앱도 그 목소리로 읽어요."),
+        el("p",{className:"spd-note",textContent:"폰마다 메뉴 이름이 조금 달라요(예: 텍스트 음성 변환, TTS). 바꾼 뒤에는 앱을 껐다 켜 주세요."})));
+      return;
+    }
     list.append(opt("폰 기본 목소리",""),...vs.map(v=>opt(v.name,v.name)));
-    if(vs.length<2)list.append(el("p",{className:"spd-note",textContent:"고를 목소리가 적으면 폰 설정 → 일반 → 글자 읽어주기(텍스트 음성 변환)에서 엔진·목소리를 바꿔 보세요."}));
+    list.append(el("p",{className:"spd-note",textContent:"고른 목소리로 안 바뀌면, 폰 설정 → 일반 → 글자 읽어주기에서 바꿔 보세요."}));
   };
   draw();
   if("speechSynthesis" in window&&!ttsVoices(lang).length)speechSynthesis.addEventListener("voiceschanged",draw,{once:true});
