@@ -199,6 +199,16 @@ await check("2-5", "최근 검색(검색창 비우면 위에 보임)", async () 
   ok(r.includes("목자"), "최근 검색에 목자가 없음: " + r);
   await click("#search .x-box"); await sleep(300);
 });
+await check("2-6", "오타 안내 '은헤'·'beleive'·'shepard' → 혹시 은혜·believe·shepherd, 거꾸로 쓴 '요 3:18-16' → 3:16-18", async () => {
+  await click("#find"); await sleep(400);
+  const sug = async q => { await search(q); await sleep(1200); return ev(`return document.querySelector("#results .suggest .sh-ex")?.textContent||""`); };
+  ok((await sug("은헤")) === "은혜", "'은헤'에 '혹시 은혜' 안내가 없음");
+  ok((await sug("beleive")) === "believe", "'beleive'에 '혹시 believe' 안내가 없음");
+  ok((await sug("shepard")) === "shepherd", "'shepard'에 '혹시 shepherd' 안내가 없음");
+  await search("요 3:18-16");
+  ok(await ev(`return document.querySelectorAll("#results .hit.jump .jv").length===3&&document.querySelector("#results .hit.jump b").textContent.includes("16-18")`), "거꾸로 쓴 범위를 3:16-18로 못 찾음");
+  await click("#search .x-box"); await sleep(300);
+});
 
 // ── 3·4. 형광펜·메모 (창세기 1장) ──
 await check("3-1", "절 눌러 고르기 → 아래 막대", async () => {

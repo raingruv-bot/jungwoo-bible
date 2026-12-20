@@ -42,6 +42,23 @@ function suggest2(w){
   for(const [k,n] of VOCAB2)if(n>bn&&k!==w&&Math.abs(jamoQ(k).length-j.length)<=1&&dist(jamoQ(k),j)<=1){best=k;bn=n}
   return best;
 }
+// 영어 낱말 오타(2026-12-20, beleive·shepard): 본문에 나오는 낱말 중 글자 차이가 가장 적고(앞뒤 바뀜도 1로), 같으면 많이 나오는 것.
+// 6글자까지는 1글자 차이, 7글자부터는 2글자 차이까지
+let VOCAB_EN=null;
+function suggestEn(w){
+  if(!VOCAB_EN){VOCAB_EN=new Map();for(const x of index.en||[])for(const t of x.s.split(" "))if(/^[a-z]{3,}$/.test(t))VOCAB_EN.set(t,(VOCAB_EN.get(t)||0)+1)}
+  if(VOCAB_EN.has(w))return null;
+  const osa=(a,b)=>{const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let k=1;k<=b.length;k++)d[i][k]=i?Math.min(d[i-1][k]+1,d[i][k-1]+1,d[i-1][k-1]+(a[i-1]===b[k-1]?0:1),i>1&&k>1&&a[i-1]===b[k-2]&&a[i-2]===b[k-1]?d[i-2][k-2]+1:Infinity):k}return d[a.length][b.length]};
+  // 차이가 같으면 앞글자가 더 많이 같은 낱말(오타는 대개 뒤쪽: shepard → shepherd, heard 아님) → 그다음 많이 나오는 낱말
+  const lim=w.length>=7?2:1,pre=k=>{let i=0;while(i<3&&i<k.length&&k[i]===w[i])i++;return i};   // 앞 3글자까지만 봐요(grase → grass보다 많이 나오는 grace)
+  let best=null,bd=lim+1,bp=-1,bn=0;
+  for(const [k,n] of VOCAB_EN){
+    if(Math.abs(k.length-w.length)>lim)continue;
+    const d=osa(w,k);if(d>bd)continue;const p=pre(k);
+    if(d<bd||p>bp||(p===bp&&n>bn)){best=k;bd=d;bp=p;bn=n}
+  }
+  return bd<=lim?best:null;
+}
 /* 검색 기호(2026-12-17): -빼기, +꼭(정확히), "따옴표"(붙은 그대로), / 또는(| · OR도 돼요).
    "하나님의 영 - 영광" → 보통 단어 [하나님의, 영] + 빼기 [영광]. 기호 앞뒤 띄어쓰기는 있어도 없어도 돼요 */
 const SEARCH_OPS=/["“”|/+]|(^|\s)-|\s(OR|AND)\s/i;   // AND·and는 '모두'(그냥 띄어 쓴 것과 같아요), or도 '또는'(2026-12-17)
@@ -135,7 +152,11 @@ function find(lang,q,fuzzy=true){
     scored.sort((p,q)=>q[1]-p[1]||q[2]-p[2]).slice(0,100).forEach(([x])=>add(x,3));
   }
   // 2글자 한글 낱말 하나로 찾았는데 없으면(목짜·사량) 본문에 많이 나오는 비슷한 2글자 낱말을 권해요(2026-12-17)
-  const suggest=!hits.length&&!en&&words.length===1&&!must.length&&!any.length&&words[0].length===2&&/^[가-힣]+$/.test(words[0])?suggest2(words[0]):null;
+  // 2026-12-20: 낱말 사이를 넘어 엉뚱하게 잡힌 절(level 1.5·1.6)뿐이어도("은헤" → "…은 헤…") 안내해요
+  const one=words.length===1&&!must.length&&!any.length;
+  const suggest=one&&!en&&!hits.some(h=>h.level<1.5)&&words[0].length===2&&/^[가-힣]+$/.test(words[0])?suggest2(words[0])
+    // 영어(2026-12-20): 정확히 맞는 절이 없고 비슷한 구절(level 2)뿐이거나 없으면 "혹시 believe를 찾으셨나요?"
+    :one&&en&&!hits.some(h=>h.level<2)&&/^[a-z]{4,}$/.test(words[0])?suggestEn(words[0]):null;
   return {hits,words:[...new Set([...words,...stems,...marks])],suggest};
 }
 function highlighted(text,words){
@@ -191,7 +212,7 @@ function searchHelp(){
   const item=(title,desc,...exs)=>el("div",{className:"sh-item"},el("b",{textContent:title}),el("p",{textContent:desc}),exs.length?el("div",{className:"sh-exs"},...exs.map(ex)):"");
   return el("div",{className:"search-help"},
     el("h3",{textContent:"검색 사용법"}),
-    item("기본","단어를 띄어 쓰면 모든 단어가 들어간 구절을 찾아요. 띄어쓰기가 틀려도 찾고, 3글자 이상 낱말은 글자 하나가 달라도 비슷한 구절을 찾아 줘요. 2글자 낱말이 틀리면 '혹시 ○○를 찾으셨나요?'로 알려 줘요. 단어 사이에 AND를 써도 같아요.","사랑 하나님","목자","사랑 AND 믿음"),
+    item("기본","단어를 띄어 쓰면 모든 단어가 들어간 구절을 찾아요. 띄어쓰기가 틀려도 찾고, 3글자 이상 낱말은 글자 하나가 달라도 비슷한 구절을 찾아 줘요. 2글자 낱말이나 영어 낱말이 틀리면 '혹시 ○○를 찾으셨나요?'로 알려 줘요(은헤 → 은혜, beleive → believe). 단어 사이에 AND를 써도 같아요.","사랑 하나님","목자","사랑 AND 믿음"),
     item("- 빼기","단어 앞에 -를 붙이면 그 단어가 들어간 구절은 빼요. 예를 들어 '영'으로 찾으면 '영광'이 든 구절도 함께 나오는데, 그럴 때 쓰면 좋아요.","하나님의 영 -영광"),
     item("+ 꼭","단어 앞에 +를 붙이면 그 단어가 꼭, 정확히 들어간 구절만 보여 줘요.","사랑 +믿음"),
     item('" " 그대로','따옴표로 묶으면 그 말이 띄어쓰기만 빼고 그대로 붙어 있는 구절만 찾아요.','"하나님의 나라"'),
@@ -297,7 +318,7 @@ async function run(fuzzy=true){
     if(ops){const p=parseQuery(gq),parts=[];   // 어떤 조건으로 찾았는지 한 줄로
       if(p.must.length)parts.push("꼭: "+p.must.join(", "));if(p.any.length)parts.push("또는: "+p.any.map(g=>g.join(" / ")).join(", "));if(p.not.length)parts.push("뺌: "+p.not.join(", "));
       if(parts.length)out.append(el("p",{className:"note search-cond",textContent:parts.join(" · ")}))}
-    if(suggest){const t=suggest;out.append(el("div",{className:"sh-exs suggest"},el("span",{textContent:"혹시 "}),el("button",{className:"sh-ex",type:"button",textContent:t,onclick:()=>{const i=$("#q");if(i)i.value=t;query=t;shown=40;run()}}),el("span",{textContent:((t.charCodeAt(t.length-1)-44032)%28?"을":"를")+" 찾으셨나요?"})))}
+    if(suggest){const t=suggest;out.append(el("div",{className:"sh-exs suggest"},el("span",{textContent:"혹시 "}),el("button",{className:"sh-ex",type:"button",textContent:t,onclick:()=>{const i=$("#q");if(i)i.value=t;query=t;shown=40;run()}}),el("span",{textContent:(/[가-힣]$/.test(t)?((t.charCodeAt(t.length-1)-44032)%28?"을":"를"):/(m|n|l|ng)$/.test(t)?"을":"를")+" 찾으셨나요?"})))}
     const box=el("div"),more=el("button",{textContent:"더 보기",style:"width:100%;margin-top:12px"});
     let n=0,list=hits;
     // 책별 개수 칩(2026-12-17): [전체 120] [시편 40] [요한복음 12] … 많은 책부터. 누르면 그 책 결과만
@@ -377,15 +398,15 @@ function parseRefs(q){
       if((m=item.match(/^(\d+):(\d+)-(\d+):(\d+)$/))){   // 장을 넘는 범위 5:1-7:29
         const c=+m[1]-1,v=+m[2]-1,c2=+m[3]-1,v2=+m[4]-1;
         if(!okC(c)||!okC(c2))return chErr();if(!okV(c,v))return vErr(c);if(!okV(c2,v2))return vErr(c2);
-        if(c2<c||(c2===c&&v2<v))return null;
+        if(c2<c||(c2===c&&v2<v)){out.push(c2===c?{b,c,v:v2,v2:v}:{b,c:c2,v:v2,c2:c,v2:v});ch=c;continue}   // 거꾸로 쓴 범위(7:29-5:1)는 바로잡아요(2026-12-20)
         out.push(c2===c?{b,c,v,v2}:{b,c,v,c2,v2});ch=c2;
       }else if((m=item.match(/^(\d+):(\d+)(?:-(\d+))?$/))){   // 장:절 또는 장:절-절
         const c=+m[1]-1,v=+m[2]-1,v2=m[3]?+m[3]-1:v;
-        if(!okC(c))return chErr();if(!okV(c,v))return vErr(c);if(!okV(c,v2))return vErr(c);if(v2<v)return null;
-        out.push({b,c,v,v2});ch=c;
+        if(!okC(c))return chErr();if(!okV(c,v))return vErr(c);if(!okV(c,v2))return vErr(c);
+        out.push(v2<v?{b,c,v:v2,v2:v}:{b,c,v,v2});ch=c;   // 거꾸로 쓴 범위(3:18-16)는 3:16-18로(2026-12-20)
       }else if((m=item.match(/^(\d+)(?:-(\d+))?$/))){   // 앞에 장이 나왔으면 절(31, 16-18), 아니면 장(시 23)
-        if(ch!==null){const v=+m[1]-1,v2=m[2]?+m[2]-1:v;if(!okV(ch,v)||!okV(ch,v2))return vErr(ch);if(v2<v)return null;out.push({b,c:ch,v,v2})}
-        else{const c=+m[1]-1,c2=m[2]?+m[2]-1:c;if(!okC(c)||!okC(c2))return chErr();if(c2<c)return null;out.push(c2>c?{b,c,v:null,cEnd:c2}:{b,c,v:null});ch=null}   // "창 1-3" → 1장으로 가고 "1-3장"이라고 보여 줘요
+        if(ch!==null){const v=+m[1]-1,v2=m[2]?+m[2]-1:v;if(!okV(ch,v)||!okV(ch,v2))return vErr(ch);out.push(v2<v?{b,c:ch,v:v2,v2:v}:{b,c:ch,v,v2})}
+        else{let c=+m[1]-1,c2=m[2]?+m[2]-1:c;if(!okC(c)||!okC(c2))return chErr();if(c2<c)[c,c2]=[c2,c];out.push(c2>c?{b,c,v:null,cEnd:c2}:{b,c,v:null});ch=null}   // 거꾸로 쓴 장 범위("창 3-1")도 바로잡아요   // "창 1-3" → 1장으로 가고 "1-3장"이라고 보여 줘요
       }else return null;
     }
   }
