@@ -138,3 +138,4 @@ button.spd-reset{width:100%;min-height:42px;font-weight:700}
 .ra-hd>svg{width:22px;height:22px}.ra-hd #read-auto,.ra-hd .ring{transform:none}   /* 빠르기·목소리 창 제목 왼쪽 아이콘 */
 /* 목소리가 하나뿐일 때 안내(2026-12-20) */
 .voice-one{word-break:keep-all;font-size:14px;line-height:1.6;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.voice-one p{margin:4px 0}
+.pitch-val{font-size:20px}.spd-hd+.spd-row{margin-top:4px}

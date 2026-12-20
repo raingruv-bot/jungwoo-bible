@@ -181,7 +181,7 @@ const ttsVoices=lang=>{const want=lang==="en"?"en":"ko",seen=new Set();
   return ("speechSynthesis" in window?speechSynthesis.getVoices():[]).filter(x=>x.lang.replace("_","-").toLowerCase().split("-")[0]===want&&!seen.has(x.name)&&seen.add(x.name))};
 function ttsUtter(text,lang){
   const u=new SpeechSynthesisUtterance(String(text).trim());
-  u.lang=lang==="en"?"en-US":"ko-KR";u.rate=TTS_RATE*(st.ttsSpd||1);
+  u.lang=lang==="en"?"en-US":"ko-KR";u.rate=TTS_RATE*(st.ttsSpd||1);u.pitch=st.ttsPitch||1;   // 높낮이(2026-12-20): 폰 설정의 '목소리 톤'은 브라우저가 안 따라서 앱에서
   const name=lang==="en"?st.ttsVe:st.ttsVk,v=name&&ttsVoices(lang).find(x=>x.name===name);if(v)u.voice=v;
   return u;
 }
@@ -212,6 +212,14 @@ function speedRow(key,onChange){
   show();
   return {row:el("div",{className:"spd-row"},b("−",-.1,"0.1배 느리게"),val,b("+",.1,"0.1배 빠르게")),reset:el("button",{type:"button",className:"spd-reset",textContent:"기본(1배)으로",onclick:()=>set(1)})};
 }
+// 목소리 높낮이 줄(2026-12-20): [−] 보통 [+] — 0.1씩, 0.5~1.5. 삼성 폰은 남자 목소리를 골라도 브라우저가 기본(여자) 목소리로 읽어서, 낮게 하면 차분하게
+function pitchRow(){
+  const val=el("b",{className:"spd-val pitch-val"}),show=()=>{const p=st.ttsPitch||1,n=Math.round((p-1)*10);val.textContent=n?(n<0?"낮게 ":"높게 ")+Math.abs(n):"보통"};
+  const set=x=>{st.ttsPitch=Math.round(Math.min(1.5,Math.max(.5,x))*10)/10;stash("pos",st);show()};
+  const b=(txt,d,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st.ttsPitch||1)+d)});x.setAttribute("aria-label",label);return x};
+  show();
+  return el("div",{className:"spd-row"},b("−",-.1,"목소리 낮게"),val,b("+",.1,"목소리 높게"));
+}
 // 빠르기·목소리 창은 누른 버튼 바로 밑에(2026-12-20 제이쌤: 아래에 뜨면 엄지가 위아래로 많이 움직여야 함). 바탕은 연하게
 function raPopTop(){
   const p=$("#pop");$("#pop .box").classList.add("ra-pop");
@@ -239,8 +247,8 @@ function openTtsSet(){
       if(st[key]){st[key]="";stash("pos",st)}
       list.append(el("div",{className:"voice-one"},
         el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
-        el("p",{},"목소리는 ",el("b",{textContent:"폰 설정 → 일반 → 글자 읽어주기"}),"에서 바꿔요. 엔진 옆 ⚙(엔진 설정)에서 다른 목소리를 고르거나 설치하면, 앱도 그 목소리로 읽어요."),
-        el("p",{className:"spd-note",textContent:"폰마다 메뉴 이름이 조금 달라요(예: 텍스트 음성 변환, TTS). 바꾼 뒤에는 앱을 껐다 켜 주세요."})));
+        el("p",{},"삼성 폰은 폰 설정에서 남자 목소리를 골라도, 앱에서는 기본 목소리로 읽어요. 위 ",el("b",{textContent:"목소리 높낮이"}),"를 낮게 하면 차분하고 굵게 들려요."),
+        el("p",{className:"spd-note",textContent:"구글 음성 엔진(Google 음성 인식 및 합성)을 쓰는 폰은 폰 설정 → 일반 → 글자 읽어주기에서 고른 목소리로 읽기도 해요."})));
       return;
     }
     list.append(opt("폰 기본 목소리",""),...vs.map(v=>opt(v.name,v.name)));
@@ -251,6 +259,7 @@ function openTtsSet(){
   const {row,reset}=speedRow("ttsSpd");
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),xBox(closePop)),
     row,el("div",{className:"spd-btns"},reset,sample),   // 자주 바꾸는 빠르기를 위에 — 자동넘김 창과 같은 자리(2026-12-20 제이쌤)
+    el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(),
     el("b",{className:"spd-hd",textContent:"목소리"}),list);
   raPopTop();
 }
