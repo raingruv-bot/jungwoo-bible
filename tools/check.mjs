@@ -171,6 +171,7 @@ await check("5-1", "마이노트 담기 → 마이노트에 보임 → 빼기", 
   await tap("#main .v:nth-of-type(3)"); await click("#keep"); await sleep(600);
   await click('nav [data-tab="notes"]'); await sleep(900);
   ok((await text("#main")).includes("창세기"), "마이노트에 담은 구절이 없음");
+  ok((await text('nav [data-tab="read"]')).trim()==="성경 읽기" && !(await ev(`return document.querySelector('nav [data-tab="read"]').classList.contains("card-go")`)), "마이노트 탭 왼쪽 버튼이 [성경 읽기]가 아님");
   await clickText("#main .note-acts button", "빼기"); await sleep(600);
   await click('nav [data-tab="read"]'); await sleep(900);
 });
@@ -190,9 +191,10 @@ await check("6-1", "별 탭 목록 → 항목 누르면 이동 → [별 목록�
 // ── 7. 카드성경 ──
 await check("7-1", "카드 열기 → 리본 제목·말씀·n/전체", async () => {
   await goRef("시 23:1");
-  await click("#cardbtn"); await until(`const c=document.querySelector("#cards");return !!c&&!c.hidden&&getComputedStyle(c).display!=="none"`);
+  await click("nav button.card-go"); await until(`const c=document.querySelector("#cards");return !!c&&!c.hidden&&getComputedStyle(c).display!=="none"`);
   await sleep(800);
   ok((await text("#cards .cref")).includes("시편"), "리본 제목에 시편이 없음");
+  ok(!(await visible("#cardbtn")), "위 [카드] 버튼이 아직 있음");
   ok((await text("#cards .cverse-count")).includes("1/6"), "1/6이 아님: " + await text("#cards .cverse-count"));
 });
 await check("7-2", "위로 밀면 다음 절(2/6)", async () => {
@@ -214,7 +216,7 @@ await check("7-5", "◁로 카드 닫기", async () => {
   ok(await ev(`const c=document.querySelector("#cards");return !c||c.hidden||getComputedStyle(c).display==="none"`), "카드가 안 닫힘");
 });
 await check("7-6", "자동읽기: 저절로 다음 절 → 멈춤 → 뒤로 = 돌아갈 구절 고르기", async () => {
-  await click("#cardbtn"); await until(`const c=document.querySelector("#cards");return !!c&&!c.hidden&&getComputedStyle(c).display!=="none"`);
+  await click("nav button.card-go"); await until(`const c=document.querySelector("#cards");return !!c&&!c.hidden&&getComputedStyle(c).display!=="none"`);
   await sleep(800);
   const first = await text("#cards .cverse-count");
   await click("#card-auto"); await sleep(300);

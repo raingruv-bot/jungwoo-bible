@@ -29,8 +29,10 @@ function langTap(l){
 $$("[data-lang]").forEach(x=>x.onclick=()=>langTap(x.dataset.lang));
 
 let raOn=false,raRun=0,raSpinT0=0,raAnims=[];
+let ttsKey=null,ttsRun=0;   // 이 장 읽어 주기(맨 아래)
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
+  if(ttsKey&&ttsKey!==ttsNow())ttsStop();   // 화면을 그릴 때마다: 장·언어·탭이 바뀌었으면 읽어 주기 멈춤
   $$("[data-lang]").forEach(x=>{const on=x.dataset.lang==="ko"?st.mode!=="en":st.mode!=="ko";x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
   $(".lang-split")?.classList.toggle("both",st.mode==="both");   // 둘 다 켜짐: 가운데 이음매 빛 자르기(css/base.css)
   const btn=$("#read-auto");if(!btn)return;
@@ -135,3 +137,31 @@ const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto"))raStop()};
 addEventListener("pointerdown",raInterrupt,true);
 addEventListener("wheel",raInterrupt,{capture:true,passive:true});
 addEventListener("keydown",raInterrupt,true);
+
+// ── (2026-12-20 시험) 이 장 읽어 주기: 폰에 들어 있는 음성(speechSynthesis, 사람 목소리 음원 아님) ──
+// 장 처음부터 한 절씩 읽음. 다시 누르면 멈춤. 장·책·언어·탭이 바뀌거나 카드를 열면 멈춤. 한/Eng면 한글로 읽음.
+const ttsNow=()=>`${tab}|${st.b}|${st.c}|${st.mode==="en"?"en":"ko"}`;
+function ttsStop(){
+  ttsKey=null;ttsRun++;try{speechSynthesis.cancel()}catch{}
+  const b=$("#read-tts");if(b){b.classList.remove("run");b.setAttribute("aria-pressed","false")}
+}
+function ttsStart(){
+  if(!("speechSynthesis" in window)){toast("이 브라우저는 읽어 주기를 못 해요");return}
+  if(tab!=="read")return;
+  const lang=st.mode==="en"?"en":"ko",{b,c}=st,n=$$("#main .v").length;if(!n)return;
+  const id=++ttsRun;ttsKey=ttsNow();
+  const btn=$("#read-tts");btn.classList.add("run");btn.setAttribute("aria-pressed","true");
+  const code=lang==="en"?"en-US":"ko-KR",voice=speechSynthesis.getVoices().find(x=>x.lang.replace("_","-").startsWith(code.slice(0,2)));
+  speechSynthesis.cancel();
+  const say=v=>{
+    if(id!==ttsRun)return;
+    if(v>=n||$("#cards")&&!$("#cards").hidden){ttsStop();return}
+    const t=verse(lang,b,c,v).trim();
+    if(!t||/^\(.*\)$/.test(t)){say(v+1);return}   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 건너뜀
+    const u=new SpeechSynthesisUtterance(t);u.lang=code;if(voice)u.voice=voice;u.rate=1;
+    u.onend=()=>say(v+1);u.onerror=e=>{if(id===ttsRun&&e.error!=="interrupted"&&e.error!=="canceled"){ttsStop();toast("읽어 주기가 안 돼요("+e.error+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요")}};
+    speechSynthesis.speak(u);
+  };
+  say(0);
+}
+$("#read-tts").onclick=()=>{ttsKey?ttsStop():ttsStart()};

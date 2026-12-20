@@ -8,12 +8,20 @@ const NAV_BACK={notes:["m-chip","M"," 마이노트로"],stars:["star-chip","★"
 function notesNav(kind){
   const [r,n]=[$("nav [data-tab=read]"),$("nav [data-tab=notes]")];
   $("nav").classList.toggle("from-notes",!!kind);
-  r.textContent=kind?"성경 계속 읽기":"성경 읽기";
+  paintReadBtn(!!kind);
   n.textContent="";
   if(kind){const [cls,mark,text]=NAV_BACK[kind];const t=document.createElement("template");t.innerHTML='<svg class="ret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';n.append(t.content.firstChild);
     if(mark)n.append(el("b",{className:cls,textContent:mark}));else{t.innerHTML='<svg class="search-chip" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';n.append(t.content.firstChild)}
     n.append(text)}
   else n.append(el("b",{className:"m-chip",textContent:"M"})," 마이노트");
+}
+// 아래 탭 왼쪽 버튼(2026-12-20 제이쌤): 읽기 화면 = [카드로 읽기](비둘기 그림, 누르면 카드성경) / 마이노트 탭 = [성경 읽기] / 유사시 = [성경 계속 읽기]
+let readBtnLock=0;
+function paintReadBtn(from=navBack(backTo)){
+  const r=$("nav [data-tab=read]");if(!r)return;
+  const card=!from&&tab==="read",label=from?"성경 계속 읽기":card?"카드로 읽기":"성경 읽기";
+  if(r.textContent!==label){r.textContent=label;readBtnLock=Date.now()+500}
+  r.classList.toggle("card-go",card);if(card)r.classList.remove("on");
 }
 const navBack=k=>k==="notes"||k==="stars"||k==="search";
 // 돌아갈 곳이 바뀌거나 없어질 때마다 아래 탭을 늘 새로 그려요(예전엔 별→검색으로 바뀔 때 탭이 "별 목록으로"로 남는 일이 있었음)

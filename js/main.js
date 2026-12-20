@@ -2,16 +2,18 @@
    (코드 나누기 4단계, 2026-12-18) index.html이 js 파일을 차례대로 불러요. 앞 파일의 함수·변수를 그대로 써요. */
 /* ───── 버튼 ───── */
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("#book-prev").onclick=()=>stepBook(-1);$("#book-next").onclick=()=>stepBook(1);$("#where").onclick=openBooks;$("#chapter").onclick=()=>openChapters();
-$("#find").onclick=openSearch;$("#cardbtn").onclick=openCards;$("#aa").onclick=openSettings;
+$("#find").onclick=openSearch;$("#aa").onclick=openSettings;
 $("#back").onclick=async()=>{
   if(backTo==="notes"){hideBack();tab="notes";sel.clear();await render();window.scrollTo(0,notesY)}
   else if(backTo==="stars"){hideBack();openBooks("stars-back")}
   else openSearch();
 };
-$$("[data-tab]").forEach(x=>x.onclick=()=>{
+$$("[data-tab]").forEach(x=>x.onclick=e=>{
+  if(x.dataset.tab==="read"&&e.isTrusted&&Date.now()<readBtnLock)return;   // 글자가 막 바뀐 뒤 0.5초는 안 눌림(두 번 누름으로 카드가 열리는 것 막기)
   if(navBack(backTo)){   // 마이노트·별에서 들어온 상태: [성경 계속 읽기]는 지금 자리에서 그대로 읽기, [돌아가기]는 보던 자리로
     if(x.dataset.tab==="read"){hideBack();return}
     $("#back").click();return}
+  if(x.dataset.tab==="read"&&tab==="read"){ttsStop();openCards();return}   // 읽기 화면에선 [카드로 읽기](2026-12-20)
   tab=x.dataset.tab;undo=null;sel.clear();hideBack();window.scrollTo(0,0);render();if(tab==="read")showHint()});
 $("#clear").onclick=()=>{sel.clear();refresh();paintBar()};
 $("#copy").onclick=async()=>{copyText(await verseText(st.b,st.c,[...sel].sort((a,b)=>a-b)))};

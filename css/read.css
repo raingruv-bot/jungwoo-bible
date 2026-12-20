@@ -50,3 +50,7 @@ nav .wrap>button{min-height:36px;height:36px;padding-block:0}
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 #vbar{position:fixed;right:2px;top:0;width:4px;height:40px;border-radius:2px;background:var(--muted);opacity:0;pointer-events:none;z-index:4;transition:opacity .4s}
 #vbar.show{opacity:.55;transition:opacity .12s}
+
+/* (2026-12-20 제이쌤) 읽기 화면 아래 탭 왼쪽 = [카드로 읽기]: 42 누가복음 카드 그림의 비둘기(img/card-dove.webp, 오른쪽은 바탕색으로 스르르)가 왼쪽에 걸림.
+   어두운 화면에서도 카드처럼 밝은 종이 그대로. 그림을 바꾸면 ?v=를 올리고 sw.js도 같이 */
+nav .wrap>button.card-go{background:url(../img/card-dove.webp?v=1) 0 50%/auto 100% no-repeat,#ecd8ae;border-color:#b99b63;color:#4a3412;font-weight:800;padding-left:34px;text-shadow:0 0 3px #fff8e8,0 0 6px #fff8e8;box-shadow:inset 0 1px 0 #fff6,0 2px 3px var(--button-shadow)}

@@ -68,7 +68,7 @@ button:disabled{opacity:.35;cursor:default}
 #chapter-unit{font-size:.55em;font-weight:500}
 #chapter .rib{min-height:8px}
 #prev,#next{flex:0 0 20px;width:20px;padding:0;font-size:17px}
-#cardbtn{flex:0 0 62px;color:#5d431d;border-color:#b99b63;background-color:#ead7ad;background-image:radial-gradient(ellipse at 18% 25%,rgba(255,251,226,.9),transparent 46%),radial-gradient(ellipse at 82% 72%,rgba(139,100,42,.14),transparent 48%),repeating-linear-gradient(0deg,rgba(120,83,30,.035) 0 1px,transparent 1px 3px),linear-gradient(135deg,#f7edcf,#e5ce99)}
+/* (2026-12-20) 위 [카드] 버튼은 없앰 → 아래 탭 [카드로 읽기](css/read.css .card-go) */
 #aa{gap:4px}
 .gear-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .book-label{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;min-width:0}
@@ -126,3 +126,10 @@ button.x-box.x-box.card{border-color:#c9b27c;background:#fffaf0;color:#6a5a3d}
 header .wrap>.row:nth-child(2) button{min-height:36px;height:36px;padding-block:0}
 header .wrap>.row:nth-child(2) button#read-auto{--ra:36px}
 #read-auto svg{width:25px;height:25px}
+/* (2026-12-20 시험) 이 장 읽어 주기 버튼(js/readauto.js TTS) — 예전 [카드] 자리. 읽는 중엔 자동넘김처럼 금색 + 소리 물결이 깜빡 */
+button#read-tts{flex:0 0 46px;padding:0}
+#read-tts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button#read-tts.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
+#read-tts.run .w1{animation:ttsWave 1.2s ease-in-out infinite}#read-tts.run .w2{animation:ttsWave 1.2s ease-in-out .3s infinite}
+@keyframes ttsWave{0%,100%{opacity:1}50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#read-tts.run .w1,#read-tts.run .w2{animation:none}}
