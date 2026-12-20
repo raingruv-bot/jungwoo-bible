@@ -380,7 +380,9 @@ function chapterCard(d){
    손으로 넘기거나(절·장) 책·장 이동을 하면 멈춤. 멈춘 뒤 '뒤로'를 누르면 "어느 구절로 돌아갈까요?"(시작한 구절 / 멈춘 구절) */
 // 한 절 보여 주는 시간(초) = base + 글자 수 × 글자당 초(띄어쓰기는 안 셈), 짧아도 min초. 빠르기를 바꾸려면 여기 숫자만
 const AUTO_READ={base:1.5,ko:.19,en:.06,min:4,hold:2000};   // 한글 .19(.18 빠름 · .2·.21 느림, 제이쌤 2026-12-19), hold = 긴 절 끝 멈춤(ms, 3초 → 2초)
-const autoSecs=(text,lang)=>Math.max(AUTO_READ.min,AUTO_READ.base+String(text||"").replace(/\s/g,"").length*AUTO_READ[lang==="en"?"en":"ko"]);
+const autoSecsBase=(text,lang)=>Math.max(AUTO_READ.min,AUTO_READ.base+String(text||"").replace(/\s/g,"").length*AUTO_READ[lang==="en"?"en":"ko"]);   // 1배 기준
+const raSpeed=()=>st.raSpd||1;   // 읽는 빠르기 배율(자동넘김 버튼 길게 누르기, 2026-12-20) — 읽기 화면 자동넘김·카드 자동읽기 같이
+const autoSecs=(text,lang)=>autoSecsBase(text,lang)/raSpeed();
 let autoOn=false,autoStart=null,autoAnim=null,autoSpinT0=0,autoLock=null,autoBackNode=null;
 function autoIcon(){
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
@@ -421,7 +423,7 @@ function autoPaint(){
       plan={max:body.scrollHeight-body.clientHeight};
       const node=body.querySelector(".cko,.cen");
       if(!body.classList.contains("fits")&&plan.max>2&&node){
-        const per=AUTO_READ[cardMode==="en"?"en":"ko"]*1000,chars=String(verse(cardMode,b,c,v)||"").replace(/\s/g,"").length;
+        const per=AUTO_READ[cardMode==="en"?"en":"ko"]*1000/raSpeed(),chars=String(verse(cardMode,b,c,v)||"").replace(/\s/g,"").length;
         const textH=node.offsetHeight||1,lineH=parseFloat(getComputedStyle(node).lineHeight)||textH;
         const seenH=Math.max(0,body.clientHeight-(node.getBoundingClientRect().top-body.getBoundingClientRect().top)-24);   // 처음 보이는 높이(아래 흐림 24px 빼고)
         const seen=Math.min(chars,chars*seenH/textH),line=chars*lineH/textH;

@@ -94,7 +94,7 @@ const refKo=(b,c,v)=>`${KO[b]} ${c+1}${unit(b)}`+(v===undefined?"":` ${v+1}절`)
 const verse=(l,b,c,v)=>data[l][b]?.[c]?.[v]||(l==="en"?"(BSB 본문에는 없는 절)":"(본문 없음)");
 const verseCount=(b,c)=>Math.max(...["ko",...langs()].map(l=>vCount(l,b,c)));
 let toastTimer;
-function toast(t){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,2200)}
+function toast(t,ms=2200){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,ms)}
 
 /* ── 더있어요 신호(scrollHint, 2026-12-19) ─────────────────────────────────────────────
    스크롤되는 칸에 "위·아래로 뭔가 더 있어요"를 보여 줘요. 흔히 스크롤 그림자(scroll shadow)·

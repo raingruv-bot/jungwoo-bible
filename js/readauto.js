@@ -29,10 +29,10 @@ function langTap(l){
 $$("[data-lang]").forEach(x=>x.onclick=()=>langTap(x.dataset.lang));
 
 let raOn=false,raRun=0,raSpinT0=0,raAnims=[];
-let ttsKey=null,ttsRun=0;   // 이 장 읽어 주기(맨 아래)
+let raVoice=false,raJoin=null,raVoiceRun=0;   // 🔊 읽어 주기 = 자동넘김에 소리 켜기(맨 아래, 2026-12-20)
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
-  if(ttsKey&&ttsKey!==ttsNow())ttsStop();   // 화면을 그릴 때마다: 장·언어·탭이 바뀌었으면 읽어 주기 멈춤
+  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=st.mode==="both";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
   $$("[data-lang]").forEach(x=>{const on=x.dataset.lang==="ko"?st.mode!=="en":st.mode!=="ko";x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
   $(".lang-split")?.classList.toggle("both",st.mode==="both");   // 둘 다 켜짐: 가운데 이음매 빛 자르기(css/base.css)
   const btn=$("#read-auto");if(!btn)return;
@@ -52,30 +52,51 @@ function paintLang(){
   raAnims=[spin,breath];
 }
 $("#read-auto").onclick=()=>{raOn?raStop():raStart()};
-function raStart(){
+function raStart(voice=false){
   if(st.mode==="both"||tab!=="read"||raOn)return;
-  raOn=true;raSpinT0=document.timeline.currentTime;
+  raOn=true;raVoice=voice;raJoin=null;raSpinT0=document.timeline.currentTime;
   sel.clear();refresh();paintBar();   // 고른 구절 막대가 글을 가리지 않게
-  paintLang();autoWake(true);raChapter(false);
+  paintLang();autoWake(true);raChapter(false,voice);
+  if(!st.raHint){st.raHint=1;stash("pos",st);toast("자동넘김·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}   // 처음 한 번만(2026-12-20 제이쌤)
 }
 function raStop(){
   if(!raOn)return;
-  raOn=false;raRun++;paintLang();autoWake(false);
+  raOn=false;raRun++;raVoice=false;raJoin=null;raVoiceRun++;try{speechSynthesis.cancel()}catch{}
+  paintLang();autoWake(false);
 }
 // 한 장 읽기. fromTop = 다음 장으로 막 넘어옴(장 제목 1초 보고 첫 절부터), 아니면 지금 보이는 첫 절부터
-const RA_TITLE=1,RA_CREEP=6,RA_WAIT_AT=1/3;   // RA_CREEP = 처음 아주 천천히 내려가는 빠르기(px/초), RA_WAIT_AT = 처음 기다림이 끝나는 화면 높이(헤더 밑~아래 탭 위 중 위에서 1/3)
-function raChapter(fromTop){
+const RA_TITLE=1,RA_CREEP=6,RA_WAIT_AT=1/3,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)   // RA_CREEP = 처음 아주 천천히 내려가는 빠르기(px/초), RA_WAIT_AT = 처음 기다림이 끝나는 화면 높이(헤더 밑~아래 탭 위 중 위에서 1/3)
+// fromMid = 🔊로 시작: 화면 중간 조금 위(RA_MID)에 걸친 절부터
+function raChapter(fromTop,fromMid=false){
   const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.mode,{b,c}=st;
   if(!n){raStop();return}
-  const secs=rows.map((r,v)=>autoSecs(verse(lang,b,c,v),lang)),T=[0];
+  // 절 시간은 1배 기준(autoSecsBase). 빠르기 배율(st.raSpd)은 아래 frame에서 시간이 흐르는 빠르기로 — 읽는 중에 바꿔도 바로 반영
+  const secs=rows.map((r,v)=>autoSecsBase(verse(lang,b,c,v),lang)),T=[0];
   for(const s of secs)T.push(T[T.length-1]+s);
   const view=()=>{const top=$("header").getBoundingClientRect().bottom,bot=$("nav").getBoundingClientRect().top;return {top,bot}};
   // 시작 절 = 절 번호(빨간 숫자)가 헤더 밑에 온전히 보이는 절 중 맨 위(2026-12-19 제이쌤)
   let s=0;
-  if(!fromTop){s=rows.findIndex(r=>r.querySelector(".n").getBoundingClientRect().top>=view().top);if(s<0)s=n-1}
+  const midV=()=>{const vw=view(),y0=vw.top+(vw.bot-vw.top)*RA_MID,k=rows.findIndex(r=>r.getBoundingClientRect().bottom>y0);return k<0?n-1:k};
+  if(!fromTop){s=fromMid?midV():rows.findIndex(r=>r.querySelector(".n").getBoundingClientRect().top>=view().top);if(s<0)s=n-1}
   // 처음 기다림 = 시작 절을 절반 읽는 시간. 그동안은 아주 천천히(RA_CREEP) 내려가고, 그 뒤로는 읽는 빠르기로
   const wait=T[s]+secs[s]/2;
   let t=fromTop?-RA_TITLE:T[s],last=null,y=scrollY,doneAt=null,anchor=null;
+  // 🔊 목소리: vv = 지금 읽는 절(null = 아직 안 읽음, n = 다 읽음). ratio = 목소리 걸린 시간 ÷ 1배 절 시간(읽을 때마다 배움)
+  let vv=null,ratio=1/(st.ttsSpd||1);
+  const speakAt=v=>{
+    const my=++raVoiceRun;try{speechSynthesis.cancel()}catch{}
+    const say=k=>{
+      if(my!==raVoiceRun||id!==raRun||!raOn||!raVoice)return;
+      while(k<n&&ttsSkip(verse(lang,b,c,k)))k++;   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 건너뜀
+      vv=k;if(k>=n)return;
+      const u=ttsUtter(verse(lang,b,c,k),lang);let t0=null;
+      u.onstart=()=>{t0=performance.now()};
+      u.onend=()=>{if(my!==raVoiceRun)return;if(t0!==null){const d=(performance.now()-t0)/1000;ratio=Math.min(3,Math.max(.33,ratio*.6+.4*d/secs[k]))}say(k+1)};
+      u.onerror=e=>{if(my!==raVoiceRun||e.error==="interrupted"||e.error==="canceled")return;raVoice=false;raVoiceRun++;vv=null;paintLang();toast("읽어 주기가 안 돼요("+e.error+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요")};
+      speechSynthesis.speak(u);
+    };
+    say(v);
+  };
   // 시작 절이 화면 아래쪽에 있으면 먼저 헤더 밑(위에 한 줄쯤 여유)으로 부드럽게 끌어올린 뒤 시작(2026-12-19 제이쌤)
   let align=null;
   if(!fromTop){
@@ -94,7 +115,15 @@ function raChapter(fromTop){
       if(p>=1){align=null;last=now}
       requestAnimationFrame(frame);return;
     }
-    const dt=last===null?0:Math.min(.1,(now-last)/1000);last=now;t+=dt;   // 다른 앱에 갔다 와도 0.1초 넘게 건너뛰지 않음
+    const dt=last===null?0:Math.min(.1,(now-last)/1000);last=now;   // 다른 앱에 갔다 와도 0.1초 넘게 건너뛰지 않음
+    // 🔊 켜짐: 스크롤이 목소리를 따라감 — 읽는 절 안에서만 시간이 흐르고(목소리 빠르기로), 절이 바뀌면 그 절로
+    if(raVoice){
+      if(raJoin){raJoin=null;const j=midV();speakAt(j);if(t<T[j])t=T[j]}   // 자동넘김 중에 🔊: 화면 중간 조금 위 절부터
+      else if(vv===null&&t>=0){let k=0;while(k<n-1&&T[k+1]<=t)k++;speakAt(k)}
+    }else if(vv!==null)vv=null;   // 소리만 끔 → 자동넘김 빠르기로 계속
+    if(raVoice&&vv!==null&&vv<n){t+=dt/ratio;t=Math.max(T[vv],Math.min(t,T[vv+1]-.05))}
+    else if(raVoice&&vv===null)t=Math.min(t+dt,Math.max(t,0));   // 목소리 시작 전(장 제목 1초)
+    else t+=dt*raSpeed();
     // 지금 읽는 자리(문서 안 세로 위치): 그 절 시간만큼 위에서 아래로 고르게 내려감
     let eye;
     if(t<0)eye=rows[0].getBoundingClientRect().top+scrollY;
@@ -133,35 +162,86 @@ async function raPressNext(id){
   raChapter(true);
 }
 // 화면을 만지거나 키를 누르면 멈춤(자동넘김 버튼 자신은 빼고)
-const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto"))raStop()};
+// 🔊 버튼, 길게 눌러 연 빠르기·목소리 창(.ra-pop)과 그 바깥 어두운 곳은 빼요
+const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto,#read-tts")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop")))raStop()};
 addEventListener("pointerdown",raInterrupt,true);
 addEventListener("wheel",raInterrupt,{capture:true,passive:true});
 addEventListener("keydown",raInterrupt,true);
 
-// ── (2026-12-20 시험) 이 장 읽어 주기: 폰에 들어 있는 음성(speechSynthesis, 사람 목소리 음원 아님) ──
-// 장 처음부터 한 절씩 읽음. 다시 누르면 멈춤. 장·책·언어·탭이 바뀌거나 카드를 열면 멈춤. 한/Eng면 한글로 읽음.
-const ttsNow=()=>`${tab}|${st.b}|${st.c}|${st.mode==="en"?"en":"ko"}`;
-function ttsStop(){
-  ttsKey=null;ttsRun++;try{speechSynthesis.cancel()}catch{}
-  const b=$("#read-tts");if(b){b.classList.remove("run");b.setAttribute("aria-pressed","false")}
+// ── 🔊 읽어 주기(2026-12-20 제이쌤: 자동넘김에 종속) ──
+// 폰에 들어 있는 음성(speechSynthesis — 사람 목소리 음원 아님).
+// 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 소리만 끔.
+// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 한/Eng면 흐리게.
+// 길게 누르기: 🔊 = 목소리·빠르기 창(openTtsSet), 자동넘김 = 읽는 빠르기 창(openRaSpeed).
+const TTS_RATE=.83;   // 목소리 1배 = 폰 빠르기 .83(2026-12-20 제이쌤: 폰 기본은 자동넘김보다 약 1.2배 빠름 → 1÷1.2)
+const SPD_MIN=.5,SPD_MAX=2;
+const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\(.*\)$/.test(t)};
+const ttsVoices=lang=>("speechSynthesis" in window?speechSynthesis.getVoices():[]).filter(x=>x.lang.replace("_","-").toLowerCase().startsWith(lang==="en"?"en":"ko"));
+function ttsUtter(text,lang){
+  const u=new SpeechSynthesisUtterance(String(text).trim());
+  u.lang=lang==="en"?"en-US":"ko-KR";u.rate=TTS_RATE*(st.ttsSpd||1);
+  const name=lang==="en"?st.ttsVe:st.ttsVk,v=name&&ttsVoices(lang).find(x=>x.name===name);if(v)u.voice=v;
+  return u;
 }
-function ttsStart(){
+$("#read-tts").onclick=()=>{
   if(!("speechSynthesis" in window)){toast("이 브라우저는 읽어 주기를 못 해요");return}
-  if(tab!=="read")return;
-  const lang=st.mode==="en"?"en":"ko",{b,c}=st,n=$$("#main .v").length;if(!n)return;
-  const id=++ttsRun;ttsKey=ttsNow();
-  const btn=$("#read-tts");btn.classList.add("run");btn.setAttribute("aria-pressed","true");
-  const code=lang==="en"?"en-US":"ko-KR",voice=speechSynthesis.getVoices().find(x=>x.lang.replace("_","-").startsWith(code.slice(0,2)));
-  speechSynthesis.cancel();
-  const say=v=>{
-    if(id!==ttsRun)return;
-    if(v>=n||$("#cards")&&!$("#cards").hidden){ttsStop();return}
-    const t=verse(lang,b,c,v).trim();
-    if(!t||/^\(.*\)$/.test(t)){say(v+1);return}   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 건너뜀
-    const u=new SpeechSynthesisUtterance(t);u.lang=code;if(voice)u.voice=voice;u.rate=1;
-    u.onend=()=>say(v+1);u.onerror=e=>{if(id===ttsRun&&e.error!=="interrupted"&&e.error!=="canceled"){ttsStop();toast("읽어 주기가 안 돼요("+e.error+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요")}};
-    speechSynthesis.speak(u);
-  };
-  say(0);
+  if(!raOn){raStart(true);return}
+  if(raVoice){raVoice=false;raVoiceRun++;try{speechSynthesis.cancel()}catch{}paintLang();return}   // 소리만 끔
+  raVoice=true;raJoin=true;paintLang();   // 자동넘김 중에 소리 붙이기(raChapter가 화면 중간 조금 위 절부터)
+};
+// 길게 누르기(0.55초, 10px 넘게 움직이면 취소). 길게 눌렀으면 뒤따르는 click은 버림
+let holdSwallow=0;
+addEventListener("click",e=>{if(Date.now()<holdSwallow){holdSwallow=0;e.stopPropagation();e.preventDefault()}},true);
+function holdPress(btn,fn){
+  let tm=null,x0=0,y0=0;const cancel=()=>clearTimeout(tm);
+  btn.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;btn._held=false;cancel();tm=setTimeout(()=>{btn._held=true;navigator.vibrate?.(15);fn()},550)});
+  for(const k of ["pointerup","pointercancel","pointerleave"])btn.addEventListener(k,cancel);
+  // 길게 누른 뒤 손을 뗄 때 생기는 click이 방금 뜬 창 바깥(어두운 곳)에 떨어져 창이 바로 닫히던 것 막기
+  btn.addEventListener("pointerup",()=>{if(btn._held)holdSwallow=Date.now()+350});
+  btn.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)cancel()});
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+  btn.addEventListener("click",e=>{if(btn._held){btn._held=false;e.stopImmediatePropagation();e.preventDefault()}},true);
 }
-$("#read-tts").onclick=()=>{ttsKey?ttsStop():ttsStart()};
+// 빠르기 줄: [−] 1.0배 [+] — 0.1배씩, 0.5~2배
+function speedRow(key,onChange){
+  const val=el("b",{className:"spd-val"}),show=()=>{val.textContent=(st[key]||1).toFixed(1)+"배"};
+  const set=x=>{st[key]=Math.round(Math.min(SPD_MAX,Math.max(SPD_MIN,x))*10)/10;stash("pos",st);show();onChange?.()};
+  const b=(txt,d,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st[key]||1)+d)});x.setAttribute("aria-label",label);return x};
+  show();
+  return {row:el("div",{className:"spd-row"},b("−",-.1,"0.1배 느리게"),val,b("+",.1,"0.1배 빠르게")),reset:el("button",{type:"button",className:"spd-reset",textContent:"기본(1배)으로",onclick:()=>set(1)})};
+}
+// 빠르기·목소리 창은 누른 버튼 바로 밑에(2026-12-20 제이쌤: 아래에 뜨면 엄지가 위아래로 많이 움직여야 함). 바탕은 연하게
+function raPopTop(){
+  const p=$("#pop");$("#pop .box").classList.add("ra-pop");
+  p.style.setProperty("--ra-top",Math.round($("header").getBoundingClientRect().bottom+6)+"px");p.classList.add("ra-top");$("#pop-backdrop").classList.add("lite");
+}
+function openRaSpeed(){
+  const {row,reset}=speedRow("raSpd");
+  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},autoIcon(),"자동넘김 빠르기"),xBox(closePop)),
+    row,el("p",{className:"spd-note",textContent:"카드성경 자동읽기도 같은 빠르기예요. 🔊 소리를 켜면 목소리 빠르기를 따라가요."}),reset);
+  raPopTop();
+}
+function openTtsSet(){
+  const lang=st.mode==="en"?"en":"ko",key=lang==="en"?"ttsVe":"ttsVk";
+  const list=el("div",{className:"voice-list"});
+  const playing=()=>raOn&&raVoice;
+  const sample=el("button",{type:"button",className:"spd-reset",textContent:"▶ 미리 듣기",onclick:()=>{
+    if(playing()){toast("읽는 중이에요 — 바꾼 것은 다음 절부터 들려요");return}
+    try{speechSynthesis.cancel();speechSynthesis.speak(ttsUtter(lang==="en"?"In the beginning God created the heavens and the earth.":"태초에 하나님이 천지를 창조하시니라",lang))}catch{}
+  }});
+  const draw=()=>{
+    const vs=ttsVoices(lang),cur=st[key]||"";list.textContent="";
+    const opt=(label,name)=>el("button",{type:"button",className:"opt"+(cur===name?" on":""),textContent:label,onclick:()=>{st[key]=name;stash("pos",st);draw()}});
+    list.append(opt("폰 기본 목소리",""),...vs.map(v=>opt(v.name,v.name)));
+    if(vs.length<2)list.append(el("p",{className:"spd-note",textContent:"고를 목소리가 적으면 폰 설정 → 일반 → 글자 읽어주기(텍스트 음성 변환)에서 엔진·목소리를 바꿔 보세요."}));
+  };
+  draw();
+  if("speechSynthesis" in window&&!ttsVoices(lang).length)speechSynthesis.addEventListener("voiceschanged",draw,{once:true});
+  const {row,reset}=speedRow("ttsSpd");
+  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),xBox(closePop)),
+    row,el("div",{className:"spd-btns"},reset,sample),   // 자주 바꾸는 빠르기를 위에 — 자동넘김 창과 같은 자리(2026-12-20 제이쌤)
+    el("b",{className:"spd-hd",textContent:"목소리"}),list);
+  raPopTop();
+}
+holdPress($("#read-auto"),openRaSpeed);
+holdPress($("#read-tts"),openTtsSet);

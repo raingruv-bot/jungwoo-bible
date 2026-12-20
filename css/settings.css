@@ -125,3 +125,14 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
 .samsung-tip{word-break:keep-all;margin:2px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 .samsung-tip-body{word-break:keep-all;margin:10px 0;font-size:15px;line-height:1.6}
 .samsung-tip-body.small{font-size:13px;color:var(--muted)}
+/* (2026-12-20) 자동넘김 빠르기·읽어 주기 창(js/readauto.js openRaSpeed/openTtsSet) */
+.spd-row{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 8px}
+button.spd-btn{width:56px;height:46px;min-height:46px;padding:0;font:700 24px/1 var(--ui)}
+.spd-val{min-width:84px;text-align:center;font:700 26px/1 var(--ui);font-variant-numeric:tabular-nums}
+.spd-note{margin:6px 2px 12px;font-size:13px;line-height:1.45;color:var(--muted);text-align:center}
+button.spd-reset{width:100%;min-height:42px;font-weight:700}
+.spd-btns{display:flex;gap:8px;margin-top:4px}.spd-btns button{flex:1}
+.spd-hd{display:block;margin:14px 0 6px;font-size:14px;color:var(--muted)}
+.voice-list{display:flex;flex-direction:column;gap:6px}.voice-list button.opt{min-height:42px;font-size:14px;overflow-wrap:anywhere}
+#pop.ra-top{align-items:flex-start}#pop.ra-top>.wrap{padding-top:var(--ra-top,120px);padding-bottom:16px}   /* 위 버튼 바로 밑(raPopTop) */
+.ra-hd>svg{width:22px;height:22px}.ra-hd #read-auto,.ra-hd .ring{transform:none}   /* 빠르기·목소리 창 제목 왼쪽 아이콘 */

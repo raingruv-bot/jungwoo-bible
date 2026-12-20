@@ -13,7 +13,7 @@ $$("[data-tab]").forEach(x=>x.onclick=e=>{
   if(navBack(backTo)){   // 마이노트·별에서 들어온 상태: [성경 계속 읽기]는 지금 자리에서 그대로 읽기, [돌아가기]는 보던 자리로
     if(x.dataset.tab==="read"){hideBack();return}
     $("#back").click();return}
-  if(x.dataset.tab==="read"&&tab==="read"){ttsStop();openCards();return}   // 읽기 화면에선 [카드로 읽기](2026-12-20)
+  if(x.dataset.tab==="read"&&tab==="read"){openCards();return}   // 읽기 화면에선 [카드로 읽기](2026-12-20)
   tab=x.dataset.tab;undo=null;sel.clear();hideBack();window.scrollTo(0,0);render();if(tab==="read")showHint()});
 $("#clear").onclick=()=>{sel.clear();refresh();paintBar()};
 $("#copy").onclick=async()=>{copyText(await verseText(st.b,st.c,[...sel].sort((a,b)=>a-b)))};

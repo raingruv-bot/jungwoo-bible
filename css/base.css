@@ -126,10 +126,18 @@ button.x-box.x-box.card{border-color:#c9b27c;background:#fffaf0;color:#6a5a3d}
 header .wrap>.row:nth-child(2) button{min-height:36px;height:36px;padding-block:0}
 header .wrap>.row:nth-child(2) button#read-auto{--ra:36px}
 #read-auto svg{width:25px;height:25px}
-/* (2026-12-20 시험) 이 장 읽어 주기 버튼(js/readauto.js TTS) — 예전 [카드] 자리. 읽는 중엔 자동넘김처럼 금색 + 소리 물결이 깜빡 */
-button#read-tts{flex:0 0 46px;padding:0}
+/* (2026-12-20) 🔊 읽어 주기 버튼(js/readauto.js, 자동넘김에 소리 켜기) — 예전 [카드] 자리. 소리 켜짐 = 금색 + 소리 물결 깜빡, 한/Eng면 흐리게 */
+/* (2026-12-20 제이쌤 B안) [자동넘김(  🔊] — 자동넘김은 오른쪽으로 뻗은 알약, 오른쪽 끝이 "(" 로 파여(mask) 🔊 동그라미(36px)를 감쌈.
+   파인 원 = 🔊 중심(알약 오른쪽 끝 +4px)에서 반지름 21px(🔊 반지름 18 + 틈 3) */
+.ra-grp{display:flex;align-items:center;flex:none}
+header .wrap>.row:nth-child(2) button#read-auto{width:64px;border-radius:18px 4px 4px 18px;justify-content:flex-start;padding-left:6px;
+  -webkit-mask:radial-gradient(circle at calc(100% + 4px) 50%,transparent 21px,#000 21.5px);mask:radial-gradient(circle at calc(100% + 4px) 50%,transparent 21px,#000 21.5px)}
+button#read-tts{flex:0 0 36px;width:36px;margin-left:-14px;padding:0;border-radius:50%;position:relative;z-index:1}
 #read-tts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button#read-tts.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
 #read-tts.run .w1{animation:ttsWave 1.2s ease-in-out infinite}#read-tts.run .w2{animation:ttsWave 1.2s ease-in-out .3s infinite}
 @keyframes ttsWave{0%,100%{opacity:1}50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){#read-tts.run .w1,#read-tts.run .w2{animation:none}}
+button#read-tts:disabled{opacity:.35}
+#read-auto,#read-tts{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* 길게 누르기(빠르기·목소리 창)에 글자 선택·메뉴가 안 뜨게 */
+

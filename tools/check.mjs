@@ -106,6 +106,28 @@ await check("1-5", "읽기 화면 자동넘김: 켜면 내려가고, 만지면 �
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
+await check("1-6", "자동넘김 길게 누르기 → 빠르기 창(+ = 1.1배), 🔊 = 소리 켜기·끄기", async () => {
+  const [x, y] = await center("#read-auto");
+  await touch("touchStart", x, y); await sleep(900); await touch("touchEnd", x, y); await sleep(400);
+  ok(await visible("#pop .ra-pop"), "길게 눌러도 빠르기 창이 안 뜸");
+  ok(!(await ev(`return raOn`)), "길게 눌렀는데 자동넘김이 켜짐");
+  await click("#pop .spd-btn:last-of-type"); await sleep(200);
+  ok((await text("#pop .spd-val")).startsWith("1.1"), "+를 눌러도 1.1배가 아님");
+  await click("#pop .spd-reset"); await sleep(200);
+  ok((await text("#pop .spd-val")).startsWith("1.0"), "기본(1배)으로가 안 됨");
+  await click("#pop .x-box"); await sleep(300);
+  await ev(`window.scrollTo(0,0);return 1`); await sleep(300);
+  // 시험용 브라우저엔 목소리가 없어서 가짜 목소리(절마다 2초)로
+  await ev(`let tm=null,cu=null;speechSynthesis.speak=u=>{cu=u;setTimeout(()=>u.onstart?.(),0);tm=setTimeout(()=>{cu=null;u.onend?.()},2000)};speechSynthesis.cancel=()=>{clearTimeout(tm);if(cu){const x=cu;cu=null;x.onerror?.({error:"interrupted"})}};return 1`);
+  await tap("#read-tts"); await sleep(400);
+  ok(await ev(`return raOn&&raVoice&&document.querySelector("#read-tts").classList.contains("run")`), "🔊를 눌러도 자동넘김+소리가 안 켜짐");
+  await tap("#read-tts"); await sleep(300);
+  ok(await ev(`return raOn&&!raVoice`), "🔊를 다시 눌렀을 때 소리만 꺼지지 않음");
+  await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);
+  ok(!(await ev(`return raOn`)), "만져도 안 멈춤");
+  await ev(`window.scrollTo(0,0);return 1`);
+});
+
 // ── 2. 검색 ──
 await check("2-1", "낱말 검색 '목자' → 99개, 책별 칩", async () => {
   await click("#find"); await until(`return !document.querySelector("#search").hidden`);
