@@ -72,8 +72,17 @@ function openBooks(start){   // start: "stars"면 별 탭으로, "stars-back"이
 function openChapters(b=st.b){
   const s=$("#sheet"),w=el("div",{className:"wrap"});s.textContent="";s.append(w);s.hidden=false;s.scrollTop=0;
   scrollHint(s,{down:false,top:false});   // 장 고르기는 머리 선이 없어 신호 없음(책 고르기에서 붙인 그림자를 떼요)
-  const g=el("div",{className:"grid num"});
-  for(let c=0;c<chCount(b);c++)g.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c))));
-  w.append(el("div",{className:"row",style:"padding-top:10px"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks})),el("h2",{className:"book-heading"},bookLabel(b)),g);
+  // 장 번호는 10장씩 한 묶음(.ch-grp) — 11–20·31–40…은 회색 띠가 화면 끝까지(오른쪽·왼쪽 번갈아), 2026-12-21 제이쌤
+  const g=el("div",{className:"ch-grid"});let grp;
+  for(let c=0;c<chCount(b);c++){
+    if(c%10===0)g.append(grp=el("div",{className:"grid num ch-grp"}));
+    grp.append(el("button",{className:b===st.b&&c===st.c?"on":"",onclick:()=>{s.hidden=true;go(b,c)}},String(c+1),ribbons(colorSet(d=>d.b===b&&d.c===c))));
+  }
+  // 제목 D안: [‹ 책 다시 고르기] + "구약 · 01 / 66" 알약 / 함렛 큰 제목 / 기울인 영어 이름 / 짧은 금색 막대
+  const head=el("div",{className:"ch-head"},
+    el("div",{className:"ch-top"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks}),
+      el("span",{className:"ch-pill",textContent:`${b<39?"구약":"신약"} · ${String(b+1).padStart(2,"0")} / 66`})),
+    el("h2",{className:"ch-title",textContent:KO[b]}),el("div",{className:"ch-en",textContent:EN[b]}),el("i",{className:"ch-bar"}));
+  w.append(head,g);
   sheetSwipe(w,()=>{s.hidden=true});   // 책 목록처럼 왼쪽으로 밀면 닫혀요
 }
