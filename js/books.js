@@ -81,7 +81,7 @@ function openChapters(b=st.b){
   const head=el("div",{className:"ch-head"},
     el("div",{className:"ch-top"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks}),
       el("span",{className:"ch-pill",textContent:b===st.b?`현재 ${st.c+1} / ${chCount(b)} 장`:`전체 ${chCount(b)} 장`})),   // 2026-12-21 제이쌤: 책 순서(01/66)는 장으로 오해돼서 바꿈
-    el("h2",{className:"ch-title"},el("span",{className:"ch-tm",textContent:(b<39?"구약":"신약")+" ·"}),KO[b]),el("div",{className:"ch-en",textContent:EN[b]}),el("i",{className:"ch-bar"}));
+    el("h2",{className:"ch-title"},el("span",{className:"ch-tm"+(b<39?"":" nt"),textContent:b<39?"구약 ·":"· 신약"}),KO[b]),el("div",{className:"ch-en",textContent:EN[b]}),el("i",{className:"ch-bar"}));
   w.append(head,g);
   scrollHint(s,{head,down:false});   // 제목은 위에 고정(sticky), 장 번호가 그 밑으로 지나가면 제목 밑 그림자(2026-12-21 제이쌤)
   sheetSwipe(w,()=>{s.hidden=true});   // 책 목록처럼 왼쪽으로 밀면 닫혀요

@@ -55,3 +55,4 @@ button.star-tab.on .tw{fill:#ffd24d}
 .ch-grp>button:not(.on){--bb:color-mix(in srgb,var(--button-border) 72%,var(--ink));border-color:color-mix(in srgb,var(--bb) 55%,#fff) color-mix(in srgb,var(--bb) 86%,#000) color-mix(in srgb,var(--bb) 86%,#000) color-mix(in srgb,var(--bb) 55%,#fff)}
 :root[data-skin="navy"] .ch-grp>button:not(.on),:root[data-skin="ink"] .ch-grp>button:not(.on),:root[data-skin="espresso"] .ch-grp>button:not(.on){--bb:color-mix(in srgb,var(--button-border) 88%,var(--ink));border-color:color-mix(in srgb,var(--bb) 86%,#fff) color-mix(in srgb,var(--bb) 78%,#000) color-mix(in srgb,var(--bb) 78%,#000) color-mix(in srgb,var(--bb) 86%,#fff)}
 .ch-tm{position:absolute;right:calc(100% + 7px);bottom:.42em;font:700 11.5px/1 var(--ui);color:var(--accent);letter-spacing:.04em;white-space:nowrap}   /* "구약 ·" 제목 왼쪽에 작게(제목은 가운데 그대로) */
+.ch-tm.nt{right:auto;left:calc(100% + 7px)}   /* "· 신약"은 제목 오른쪽(구약 왼쪽·신약 오른쪽, 2026-12-21 제이쌤) */
