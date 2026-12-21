@@ -29,12 +29,16 @@ button.book-tab.on{position:relative;z-index:1}
 .book-tabs{box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg)}
 /* 고른 탭의 글로우가 탭 줄 양옆 밖으로 번지면 금색 선 높이에서 네모로 잘린 모서리가 선 없는 여백에 드러나요 → 탭 줄 양옆 끝에서 잘라요(위쪽 빛은 그대로) */
 .book-tabs{overflow-x:clip;overflow-clip-margin:1px}   /* 1px = 고른 탭 테두리 빛(링)은 남기고 */
+/* (2026-12-21 고침) 크롬은 overflow-clip-margin을 양쪽 다 clip일 때만 써서 위 1px이 안 먹고, 오른쪽 끝 별 탭 테두리·빛이 잘렸어요.
+   → 양쪽 다 clip + 여유 16px(= 화면 양옆 여백), 탭 밑 선은 화면 양끝까지 늘려(border-image outset) 빛 모서리가 선 위에 얹히게 */
+.book-tabs{--tl:var(--accent);overflow:clip;overflow-clip-margin:16px;border-image:linear-gradient(var(--tl),var(--tl)) 1 / 0 0 3px 0 / 0 16px}
+.book-tabs.hint-head::before,.book-tabs::after{left:-16px;right:-16px}
 button.star-tab{position:relative;overflow:visible}
 .star-tab .tw{position:absolute;fill:#f2b730;pointer-events:none;filter:drop-shadow(0 0 2.5px rgba(255,196,50,.95)) drop-shadow(0 0 6px rgba(255,196,50,.6));animation:tw-float 2.6s ease-in-out infinite}
 .star-tab .tw1{top:6px;right:7px;width:13px;height:13px}
 .star-tab .tw2{top:22px;right:5px;width:7px;height:7px;animation-delay:-1.3s}
 button.star-tab.on .tw{fill:#ffd24d}
-:root[data-skin="navy"] button.star-tab.on .tw,:root[data-skin="ink"] button.star-tab.on .tw,:root[data-skin="espresso"] button.star-tab.on .tw{fill:#fffdf3;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(255,255,255,.8))}
+:root[data-skin="navy"] button.star-tab.on .tw,:root[data-skin="ink"] button.star-tab.on .tw,:root[data-skin="espresso"] button.star-tab.on .tw{fill:#ffd24d;filter:drop-shadow(0 0 3px rgba(255,205,70,.95)) drop-shadow(0 0 7px rgba(255,196,50,.7))}   /* 어두운 화면 고른 별 탭 반짝이 = 골드(2026-12-21 제이쌤, 탭 테두리·선은 화이트) */
 @keyframes tw-float{0%,100%{transform:translateY(0) scale(1);opacity:.85}50%{transform:translateY(-2.5px) scale(1.12);opacity:1}}
 @media (prefers-reduced-motion:reduce){.star-tab .tw{animation:none}}
 
@@ -65,7 +69,7 @@ button.star-tab.on .tw{fill:#ffd24d}
 :root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--gold-t:#e4c171;--plat-t:#c6d7ee;--plat-line:#b9cbe3}
 .book-tabs.ot>button.book-tab.on{background:var(--gold-fill);color:var(--gold-ink);border-color:var(--gold-line);box-shadow:0 0 0 1px var(--gold-line),0 0 12px 1px var(--gold-glow)}
 .book-tabs.nt>button.book-tab.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 12px 1px var(--plat-glow)}
-.book-tabs.ot{border-bottom-color:var(--gold-line)}.book-tabs.nt{border-bottom-color:var(--plat-line)}
+.book-tabs.ot{--tl:var(--gold-line);border-bottom-color:var(--gold-line)}.book-tabs.nt{--tl:var(--plat-line);border-bottom-color:var(--plat-line)}
 .ch-tm{color:var(--gold-t)}.ch-tm.nt{color:var(--plat-t)}
 .ch-head .ch-bar{background:var(--gold-fill)}.ch-head.nt .ch-bar{background:var(--plat-fill);box-shadow:0 0 0 .5px var(--plat-line)}
 .ch-head .ch-pill{color:var(--gold-t);border-color:color-mix(in srgb,var(--gold-line) 60%,transparent);background:color-mix(in srgb,var(--gold-line) 12%,transparent)}
@@ -95,7 +99,21 @@ button.star-tab.on .tw{fill:#ffd24d}
    별 탭을 고르면 목록 바탕도 흰색/검정, 탭 밑 선은 금색 + 은은한 금빛 */
 .book-tabs>button.star-tab,.book-tabs>button.star-tab.on{background:#fff;color:#1a1a1a}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.star-tab{background:#000;color:#f4ecd4}
-.book-tabs>button.star-tab.on{border-color:#e2b43c;box-shadow:0 0 0 1px #e2b43c,0 0 12px 2px rgba(240,190,60,.65)}
+.book-tabs>button.star-tab:not(.on){border-color:var(--button-border)}   /* 안 고르면 구약·신약과 같은 테두리 */
+/* 고른 별 탭 = 샤이니 골드 C안(2026-12-21 제이쌤): 안쪽 하얀 테 + 바깥 금테 + 두 겹 금빛 — 구약 금색보다 밝은 '빛의 골드' */
+.book-tabs>button.star-tab.on{border-color:#ffe27a;box-shadow:inset 0 0 0 1px rgba(255,248,210,.9),0 0 0 1.5px #f5b82e,0 0 8px 2px rgba(255,236,150,.95),0 0 20px 5px rgba(255,196,40,.6)}
+/* 안 고른 구약·신약 탭 글씨 = 탁한 골드 / 탁한 플래티넘(2026-12-21 제이쌤, 튀지 않게) */
+.book-tabs>button.book-tab:not(.on):not(.star-tab):nth-child(1){color:#9c7c3c}
+.book-tabs>button.book-tab:not(.on):not(.star-tab):nth-child(2){color:#677d99}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.book-tab:not(.on):not(.star-tab):nth-child(1){color:#c4a666}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.book-tab:not(.on):not(.star-tab):nth-child(2){color:#a6b6cb}
 #sheet:has(.book-tabs.st){--bg:#fff;background:#fff}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) #sheet:has(.book-tabs.st){--bg:#000;background:#000}
-.book-tabs.st{border-bottom-color:var(--gold-line);box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg),0 3px 7px -2px var(--gold-glow)}
+.book-tabs.st{--tl:#ffcc47;border-bottom-color:#ffcc47;box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg),0 3px 7px -2px rgba(255,200,50,.6)}   /* 별 탭 밑 선 = 샤이니 골드 금테와 같은 색(2026-12-21) */
+/* 어두운 화면 탭 밑 '더있어요' 그림자 = 탭 색 글로우(2026-12-21 제이쌤): 검은 그림자는 어두운 바탕에 안 보여서
+   구약 = 골든 글로우, 신약 = 플래티넘 글로우, 별 = 화이트 글로우. 별 탭은 고른 탭 테두리·탭 밑 선·글로우도 모두 화이트 계열 */
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.hint-head::before{height:12px;background:linear-gradient(to bottom,var(--tab-glow),color-mix(in srgb,var(--tab-glow) 30%,transparent) 45%,transparent)}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.ot{--tab-glow:rgba(240,190,60,.42)}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.nt{--tab-glow:rgba(190,215,245,.42)}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.st{--tab-glow:rgba(255,255,255,.38);--tl:#f4f4f4;border-bottom-color:#f4f4f4;box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg),0 3px 7px -2px rgba(255,255,255,.5)}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.star-tab.on{border-color:#f4f4f4;box-shadow:0 0 0 1px #f4f4f4,0 0 12px 2px rgba(255,255,255,.55)}

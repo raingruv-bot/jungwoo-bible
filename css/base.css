@@ -40,6 +40,7 @@ header .wrap{padding-block:8px;display:flex;flex-direction:column;gap:7px}
 button,input,textarea,.btn{font:inherit;color:inherit}
 button:not(.memo),.btn{min-height:42px;border:1px solid var(--button-border);background:var(--button-bg);border-radius:10px;padding:6px 10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:inset 0 1px 0 var(--button-highlight),0 2px 3px var(--button-shadow);transition:transform .08s ease,box-shadow .08s ease,filter .08s ease}
 button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,.v:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.location-control button:focus-visible{outline-offset:-3px;border-radius:8px}   /* 책·장 상자 안 ‹ › 버튼은 상자가 바깥을 잘라서 테두리를 안쪽에(2026-12-21, 키보드 하이라이트) */
 button.on{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700;box-shadow:0 0 0 1px var(--accent),0 0 12px 1px var(--glow)}
 button:active:not(:disabled):not(.memo),.btn:active{transform:translateY(1px);filter:brightness(.94);box-shadow:inset 0 2px 4px var(--button-inset)}
 button.on:active:not(:disabled){filter:brightness(.92);box-shadow:inset 0 2px 5px #0004,0 0 0 1px var(--accent),0 0 12px 1px var(--glow)}

@@ -335,6 +335,27 @@ await check("8-2", "화면 설정: [적용]은 흐림→바꾸면 켜짐, 적용
   ok(await size() === s0, "원래 크기로 못 돌려 둠");
 });
 
+// ── 10. 블루투스 키보드 ──
+const KC = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
+const key = async (k, shift) => { const p = { key: k, code: k, windowsVirtualKeyCode: KC[k], modifiers: shift ? 8 : 0 }; await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...p }); if (k === "Enter") await send("Input.dispatchKeyEvent", { type: "char", text: "\r", ...p }); await send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); await sleep(400); };
+const act = () => ev(`const a=document.activeElement;return (a.className||a.id||a.tagName)+"|"+(a.querySelector?.(".n")?.textContent||a.textContent.trim().slice(0,12))`);
+await check("10-1", "키보드: 책 상자 Enter → 화살표로 책 고르기 → Esc, Tab으로 본문 → ↓ 다음 절 → Enter 고르기 → Esc → → 다음 장", async () => {
+  await ev(`document.querySelector("#where").focus();return 1`);
+  await key("Enter"); await until(`return !document.querySelector("#sheet").hidden`);
+  ok((await act()).startsWith("book-option on"), "책 창이 열렸는데 지금 책에 안 들어감: " + await act());
+  await key("ArrowDown"); ok(/^book-option\|/.test(await act()), "↓로 다른 책에 안 감: " + await act());
+  await key("Escape"); ok(await ev(`return document.querySelector("#sheet").hidden`), "Esc로 책 창이 안 닫힘");
+  for (let i = 0; i < 20 && !(await act()).startsWith("v|"); i++) await key("Tab");
+  const a = await act(); ok(a.startsWith("v|"), "Tab으로 본문에 못 들어감: " + a);
+  await key("ArrowDown"); const b = await act(); ok(b.startsWith("v|") && +b.split("|")[1] === +a.split("|")[1] + 1, "↓로 다음 절에 안 감: " + a + " → " + b);
+  await key("Enter"); ok(await ev(`return document.activeElement.classList.contains("sel")`), "Enter로 절이 안 골라짐");
+  await key("Escape"); ok(!(await ev(`return document.querySelector("#main .v.sel")`)), "Esc로 선택이 안 풀림");
+  const h = await text("#main h1"); await key("ArrowRight"); await sleep(600);
+  ok((await text("#main h1")) !== h, "→로 장이 안 넘어감");
+  ok((await act()).startsWith("v|"), "장을 넘긴 뒤 본문에 하이라이트가 안 남음: " + await act());
+  await key("ArrowLeft"); await sleep(600);
+});
+
 // ── 9. 폰 ◁ ──
 // 9-2는 9-1(창이 하나도 없어야 함)보다 먼저 해요
 await check("9-2", "신약 탭 → 책 → [책 다시 고르기]·◁ 둘 다 신약 책 목록으로", async () => {

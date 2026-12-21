@@ -57,6 +57,8 @@ window.addEventListener("popstate",event=>{
   keep();
 });
 document.addEventListener("keydown",e=>{
+  // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식
+  if(e.key==="Escape"&&cardV===null&&!wheelNode&&!autoBackNode&&!e.target.closest(".memo-field,textarea")){if(closeTopLayer())e.preventDefault();return}
   if(e.target.closest("input,textarea")||!$("#pop").hidden||!$("#sheet").hidden||!$("#search").hidden)return;
   const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0,u=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
   if(e.key==="Escape"&&wheelNode)closeWheel();

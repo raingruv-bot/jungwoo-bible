@@ -156,3 +156,91 @@ function xBox(onclick,label="닫기",kind=""){
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   return b;
 }
+
+/* ── 키보드로 움직이기(2026-12-21 제이쌤: 블루투스 키보드를 연결해도 '먹통'이 안 되게 — 표준 방식, 자세한 건 태블릿 버전 때) ──
+   Tab = 버튼·탭·목록 사이를 하나씩, 목록 안에서는 화살표, Enter = 고르기, Esc = 맨 위 창 닫기(main.js).
+   - 목록(ROVE)은 Tab 자리를 하나만 남겨요(roving tabindex): Tab 한 번에 목록 안으로, 다음 Tab이면 목록 밖으로.
+     grid:true = 칸이 여러 줄(↑↓ 위아래 칸, ←→ 앞뒤 칸), false = 한 줄 목록(↑↓만, ←→는 그대로 — 읽기 본문은 장 넘기기)
+   - 창(LAYERS)이 열려 있으면 Tab이 그 창 안에서만 돌아요(밑에 깔린 화면으로 안 빠지게), 창이 열리면 창 안으로 들어가요.
+   - 터치만 쓰는 폰은 아무것도 안 바뀌어요: 키보드(Tab·화살표)를 처음 누른 순간부터 켜져요(kbOn).
+   새 목록·창을 만들면 ROVE·LAYERS에 한 줄씩. 하이라이트 모양은 css/base.css의 :focus-visible(지금은 2px --accent 테두리) */
+const ROVE=[
+  {box:"#main",item:".v",grid:false},                                    // 읽기 본문: ↑↓ 한 절씩
+  {box:"#sheet .grid.books",item:"button.book-option",grid:true},        // 책 고르기
+  {box:"#sheet .ch-grid",item:".grid.num button",grid:true},             // 장 고르기
+  {box:".stars-pane",item:".star-row",grid:false},                       // 별 목록
+  {box:".seven-sheet",item:".seven-ghead,.seven-item",grid:false}];      // '성서 속의 7'
+const LAYERS=[".ask-box",".fpk",".seven-sheet","#auto-back","#wheel","#pop:not([hidden])","#search:not([hidden])","#sheet:not([hidden])","#cards:not([hidden])"];
+let kbOn=false,kbQ=0,kbLost=null;
+const kbSeen=x=>x&&x.isConnected&&x.getClientRects().length>0&&!x.disabled;
+const kbLayer=()=>{for(const s of LAYERS){const n=document.querySelector(s);if(kbSeen(n))return n}return null};
+const roveOf=n=>{if(!n?.closest)return null;for(const r of ROVE){const b=n.closest(r.box);if(b&&n.matches(r.item))return {r,b}}return null};
+const roveItems=(r,b)=>[...b.querySelectorAll(r.item)].filter(kbSeen);
+function roveCur(r,b){   // 이 목록에서 Tab이 들어갈 자리
+  const xs=roveItems(r,b);if(!xs.length)return null;
+  if(b._rc&&xs.includes(b._rc))return b._rc;
+  if(r.box==="#main"){const top=($("header")?.getBoundingClientRect().bottom||0)+4;return xs.find(x=>x.getBoundingClientRect().bottom>top+24)||xs[0]}   // 화면에 보이는 첫 절
+  return xs.find(x=>x.classList.contains("on"))||xs[0];
+}
+function roveAll(){
+  if(!kbOn)return;
+  for(const r of ROVE)for(const b of document.querySelectorAll(r.box)){
+    if(r.box==="#main"&&!b.contains(document.activeElement))b._rc=null;   // 본문은 늘 '지금 보이는 첫 절'부터
+    const cur=roveCur(r,b);b.querySelectorAll(r.item).forEach(x=>x.tabIndex=x===cur?0:-1);
+  }
+  const L=kbLayer(),a=document.activeElement;
+  if(kbLost&&!kbSeen(kbLost)&&(a===document.body||!a)){   // 보던 칸이 사라짐(장 넘김·창 닫힘) → 그 자리의 목록으로 이어서
+    kbLost=null;const hit=ROVE.flatMap(r=>[...document.querySelectorAll(r.box)].map(b=>({r,b}))).find(({b})=>kbSeen(b)&&(!L||L.contains(b)));
+    const to=hit&&roveCur(hit.r,hit.b);if(to)to.focus({preventScroll:true});
+  }
+  if(L&&!L.contains(document.activeElement)){   // 창이 새로 열렸으면 창 안으로(목록이 있으면 그 자리, 없으면 첫 버튼)
+    const hit=ROVE.map(r=>{const b=L.matches(r.box)?L:L.querySelector(r.box);return b&&kbSeen(b)?{r,b}:null}).find(Boolean);
+    const to=(hit&&roveCur(hit.r,hit.b))||kbTabbables(L)[0];if(to)to.focus({preventScroll:true});
+  }
+}
+const kbSoon=()=>{if(!kbQ)kbQ=requestAnimationFrame(()=>{kbQ=0;roveAll()})};
+function kbStart(){if(kbOn)return;kbOn=true;new MutationObserver(kbSoon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});addEventListener("scroll",kbSoon,{passive:true});roveAll()}
+const kbTabbables=L=>[...L.querySelectorAll('button,[href],input,textarea,select,[tabindex]')].filter(x=>x.tabIndex>=0&&kbSeen(x)&&!x.closest("[hidden],[inert]"));
+function roveShow(x){   // 고른 칸이 위 머리·아래 띠에 가리지 않게 스크롤
+  const sc=x.closest("#sheet,.seven-sheet"),r=x.getBoundingClientRect();
+  if(sc?.matches(".seven-sheet")){x.scrollIntoView({block:"nearest"});return}
+  const head=sc?sc.querySelector(".book-tabs,.ch-head"):$("header"),foot=sc?sc.querySelector(".stars-sevenbar"):$("nav");
+  const top=(kbSeen(head)?head.getBoundingClientRect().bottom:0)+8,bot=(kbSeen(foot)?foot.getBoundingClientRect().top:innerHeight)-8;
+  const dy=r.top<top||r.height>bot-top?r.top-top:r.bottom>bot?r.bottom-bot:0;
+  if(dy)(sc||window).scrollBy(0,dy);
+}
+document.addEventListener("focusin",e=>{const h=roveOf(e.target);if(!h)return;h.b._rc=e.target;h.b.querySelectorAll(h.r.item).forEach(x=>x.tabIndex=x===e.target?0:-1)});
+document.addEventListener("focusout",e=>{if(roveOf(e.target)&&!e.relatedTarget){kbLost=e.target;kbSoon()}});
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const nav=e.key==="Tab"||e.key.startsWith("Arrow")||e.key==="Home"||e.key==="End";
+  if(e.target.closest?.("input,textarea,select"))return;
+  if(!kbOn&&(nav||e.key==="Enter"))kbStart();   // 키보드를 처음 쓴 순간부터 켜요(Enter로 시작해도)
+  if(!nav)return;
+  if(e.key==="Tab"){   // 창이 열려 있으면 Tab이 창 안에서만 돌아요
+    roveAll();const L=kbLayer();if(!L)return;
+    const xs=kbTabbables(L);if(!xs.length)return;
+    const i=xs.indexOf(document.activeElement),n=xs.length;
+    if(i<0||(e.shiftKey?i===0:i===n-1)){e.preventDefault();xs[i<0?0:e.shiftKey?n-1:0].focus()}
+    return;
+  }
+  if(e.shiftKey)return;
+  const h=roveOf(e.target);if(!h)return;
+  if(h.r.box==="#main"&&(typeof cardV!=="undefined"&&cardV!==null))return;   // 카드성경이 열려 있으면 카드 키(main.js)
+  const xs=roveItems(h.r,h.b),i=xs.indexOf(e.target);if(i<0)return;
+  let to=null;
+  if(e.key==="Home")to=xs[0];else if(e.key==="End")to=xs[n1(xs)];
+  else{
+    const dv=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0,dh=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
+    if(dh&&!h.r.grid)return;   // 한 줄 목록의 ←→는 그대로(읽기 본문 = 장 넘기기)
+    if(dh||!h.r.grid)to=xs[i+(dh||dv)];
+    else{   // 여러 줄 칸: 위·아래 줄에서 가장 가까운 칸(같은 세로줄 우선)
+      const c=x=>{const q=x.getBoundingClientRect();return [(q.left+q.right)/2,(q.top+q.bottom)/2]},[tx,ty]=c(e.target);let bs=1e9;
+      for(const x of xs){if(x===e.target)continue;const [px,py]=c(x),d=(py-ty)*dv;if(d<4)continue;const s=d+Math.abs(px-tx)*3;if(s<bs){bs=s;to=x}}
+    }
+  }
+  if(!to)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  to.focus({preventScroll:true});roveShow(to);
+});
+const n1=a=>a.length-1;
