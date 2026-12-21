@@ -75,7 +75,7 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121541;
+const APP_VERSION=2026121542;
 const APP_JS=["core","saved","read","marks","books","search","notes","cards","readauto","settings","nav","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
@@ -97,14 +97,60 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121541">
-<link rel="stylesheet" href="css/read.css?v=2026121541">
-<link rel="stylesheet" href="css/notes.css?v=2026121541">
-<link rel="stylesheet" href="css/marks.css?v=2026121541">
-<link rel="stylesheet" href="css/books.css?v=2026121541">
-<link rel="stylesheet" href="css/search.css?v=2026121541">
-<link rel="stylesheet" href="css/settings.css?v=2026121541">
-<link rel="stylesheet" href="css/cards.css?v=2026121541">
+<link rel="stylesheet" href="css/base.css?v=2026121542">
+<link rel="stylesheet" href="css/read.css?v=2026121542">
+<link rel="stylesheet" href="css/notes.css?v=2026121542">
+<link rel="stylesheet" href="css/marks.css?v=2026121542">
+<link rel="stylesheet" href="css/books.css?v=2026121542">
+<link rel="stylesheet" href="css/search.css?v=2026121542">
+<link rel="stylesheet" href="css/settings.css?v=2026121542">
+<link rel="stylesheet" href="css/cards.css?v=2026121542">
+<!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] 두 버튼.
+     성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
+     통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
+     시작 화면은 이 파일(index.html)에만 있어요. tong.html에는 없음 -->
+<style>
+#start{position:fixed;inset:0;z-index:9990;background:#7d7568;color:#fbf6ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#start .st-title{font:700 26px/1.2 Hahmlet,var(--ko),serif;letter-spacing:.02em;margin:0;text-align:center;text-shadow:0 1px 3px #0004}
+#start .st-byeol{position:relative;display:inline-block}
+#start .st-star{position:absolute;z-index:-1;left:-.42em;top:-.5em;width:1.12em;height:1.12em;transform:rotate(-12deg);filter:drop-shadow(0 0 4px #f5c84aaa) drop-shadow(0 1px 1px #0005);pointer-events:none}
+#start .st-bar{width:96px;height:3px;border-radius:2px;background:#f0cf7a;margin:8px 0}   /* 제목과 [성경읽기] 사이 한가운데 */
+#start button.st-go{position:relative;overflow:hidden;width:min(270px,80vw);min-height:78px;border-radius:18px;font:700 22px/1.2 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 16px;touch-action:none;-webkit-touch-callout:none}
+#start button.st-read{background:#f0d58f;border-color:#f6e2ac;color:#3a2e18;box-shadow:0 0 0 1px #f6e2ac,0 0 14px 1px #f0d58f88}
+#start button.st-tong{font-size:19px;background:#ffffff1c;border-color:#ffffff55;color:#fbf6ea;box-shadow:0 2px 4px #0002}
+#start button.st-tong>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+/* 꾹 누르는 동안 왼쪽부터 3초 동안 채워짐(.hold). 떼면 빨리 비워짐 */
+#start .st-fill{position:absolute;inset:0;background:#f0d58f;opacity:.4;transform:scaleX(0);transform-origin:left center;transition:transform .25s ease}
+#start button.st-tong.hold .st-fill{transform:scaleX(1);transition:transform 3s linear}
+#start button.st-tong.hold{transform:none}
+</style>
+<div id="start" role="dialog" aria-label="시작 화면">
+  <h1 class="st-title">나의 <span class="st-byeol">별<svg class="st-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="st-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#f5c84a"/><stop offset="1" stop-color="#c8901c"/></linearGradient></defs><path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" fill="url(#st-gold)" stroke="#a8761a" stroke-width=".6"/></svg></span>난 오늘성경</h1>
+  <div class="st-bar"></div>
+  <button type="button" class="st-go st-read">성경읽기</button>
+  <button type="button" class="st-go st-tong" aria-label="통독모드(개발중)"><i class="st-fill"></i><span>통독모드(개발중)</span></button>
+</div>
+<script>
+(()=>{
+  const box=document.getElementById("start");
+  if(window.__framed||window.__oldBrowser){box.remove();return}   // 컴퓨터 틀 바깥 창·옛 브라우저는 시작 화면 없음(틀 안쪽 창에 뜸)
+  const HOLD_MS=3000;   // 통독모드: 이만큼 꾹 눌러야 들어가요
+  const read=box.querySelector(".st-read"),tong=box.querySelector(".st-tong");
+  read.onclick=()=>{box.remove();
+    if(typeof hideHint==="function"){hideHint();showHint()}};   // 읽기 화면 안내(#hint)는 시작 화면이 걷힌 뒤 처음부터 다시 보여 줘요
+  let timer=0,who=null;
+  const start=k=>{if(timer)return;who=k;tong.classList.add("hold");timer=setTimeout(()=>{timer=0;
+    navigator.vibrate?.(30);location.href="tong.html"+location.search},HOLD_MS)};
+  const stop=()=>{clearTimeout(timer);timer=0;who=null;tong.classList.remove("hold")};
+  tong.addEventListener("pointerdown",e=>{tong.setPointerCapture?.(e.pointerId);start("p")});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>tong.addEventListener(t,()=>{if(who==="p")stop()}));
+  tong.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat){e.preventDefault();start("k")}});   // 키보드도 Enter·스페이스 꾹
+  tong.addEventListener("keyup",e=>{if(who==="k"&&(e.key==="Enter"||e.key===" "))stop()});
+  tong.addEventListener("blur",()=>{if(who==="k")stop()});
+  box.addEventListener("contextmenu",e=>e.preventDefault());   // 길게 누를 때 폰 메뉴가 뜨지 않게
+  addEventListener("pageshow",e=>{if(e.persisted)stop()});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
+})();
+</script>
 
 <header><div class="wrap">
   <div class="row location-row">
@@ -152,7 +198,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121541"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121542"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));

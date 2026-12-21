@@ -41,6 +41,7 @@ function fitCardTitle(){
   const range=document.createRange();range.selectNodeContents(text);
   const width=range.getBoundingClientRect().width,room=parseFloat(getComputedStyle(ref,"::before").width)*.6;
   if(width>room&&room>0)ref.style.fontSize=(parseFloat(getComputedStyle(ref).fontSize)*room/width).toFixed(2)+"px";
+  sizeCardFlags();   // 제목 크기가 바뀌면 깃발 길이도 다시(카드 형광펜)
 }
 function positionCardTitle(){
   const box=$("#cards"),reference=box.querySelector(".cref");
@@ -275,7 +276,8 @@ async function captureCard(){
   if(cardNone(st.b,st.c,cardV)){toast(cardMode==="en"?"This verse has no text to capture":"이 절은 본문이 없어서 캡처하지 않아요");return}
   const button=$("#card-capture");button.disabled=true;
   try{
-    const file=await cardImageFile();
+    const sm=$("#cards .cref small"),smLeft=sm?.style.left||"";if(sm)sm.style.left="";   // 깃발 때문에 옮긴 작은 글씨는 캡처에선 가운데로(카드 형광펜)
+    let file;try{file=await cardImageFile()}finally{if(sm)sm.style.left=smLeft}
     if(navigator.share&&navigator.canShare?.({files:[file]})){
       try{await navigator.share({files:[file],title:"말씀 카드"})}
       catch(error){if(error.name==="AbortError")return;if(error.name!=="NotAllowedError")throw error;downloadCard(file);toast("말씀 카드를 이미지로 저장했어요")}
@@ -343,6 +345,7 @@ async function drawCard(dir){
   const enTitle=`${EN[b]} ${c+1}:${v+1}${span}`,koTitle=refKo(b,c,v).replace(/절$/,"")+span+"절";
   reference.classList.toggle("en",cardMode==="en");
   reference.replaceChildren(el("span",{className:"ct",textContent:cardMode==="en"?enTitle:koTitle}),el("small",{textContent:cardMode==="en"?koTitle:enTitle}));
+  cardFlags();   // 형광펜·M 깃발(아래 '카드 형광펜')
   const backButton=el("button",{id:"card-back",className:"card-action",title:"읽기 화면으로 돌아가기",onclick:()=>cardBack()},cardIcon("back"));
   backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
   // 설정(톱니): 아래쪽 판(언어·글자 크기). 책·장은 리본 제목을 누르면(2026-12-17 나눔)
@@ -690,3 +693,69 @@ function openWheel(keep){
   document.body.append(wheelNode);
   if(keep)setTesta(testa,keep.b,keep.c);else setTesta(testa);
 }
+
+/* ───── 카드 형광펜(2026-12-21 제이쌤) ─────
+   말씀을 길게 누르면(0.55초, 10px 넘게 움직이면 취소, 두 손가락이면 취소) 형광펜 창: 빨주노초파보 · [색 지우기] · [M 구절 담기/빼기] · [복사].
+   자동읽기 중이면 멈춰요. 카드에선 말씀 글자를 칠하지 않고, 리본 제목(.ct) 오른쪽 밑에 작은 색 깃발 + 담았으면 청록 M 깃발(cardFlags).
+   저장은 읽기 화면과 같은 saved(change) — 읽기 화면·마이노트에도 그대로 보여요. 캡처(cardImageFile)에는 깃발을 그리지 않아요 */
+function cardFlags(){
+  const ct=$("#cards .cref .ct");if(!ct||cardV===null)return;
+  ct.querySelector(".cflags")?.remove();
+  const d=info(id(st.b,st.c,cardV));if(!d)return;
+  const kids=[];
+  if(hasColor(d))kids.push(el("i",{style:`background:var(--r${d.color})`}));
+  if(isKept(d))kids.push(el("i",{className:"m",textContent:"M"}));
+  if(kids.length){const f=el("span",{className:"cflags"},...kids);f.setAttribute("aria-hidden","true");ct.append(f);requestAnimationFrame(sizeCardFlags)}
+}
+// 깃발 끝 = 리본 밑 영어(한글) 작은 글씨의 밑단(글자 바닥선)에 딱 맞춤(2026-12-21 제이쌤). 글꼴·크기가 바뀌어도 화면에서 재서 맞춰요
+function sizeCardFlags(){
+  const f=$("#cards .cref .cflags"),sm=$("#cards .cref small");if(!f||!sm)return;
+  // 자리 정하기(2026-12-21 가장 긴 제목들로 시험): ① 깃발 오른쪽 끝은 리본 오른쪽 꼬리(말린 곳) 앞까지만 — 넘으면 꼬리 뒤에 숨어 안 보였음
+  // ② 밑 작은 글씨(아가 "Song of Solomon 8:14", Eng 카드의 한글 등)가 길면 깃발을 글씨 끝 4px 오른쪽으로(①까지) 비키고,
+  //    그래도 자리가 모자라면 작은 글씨를 그만큼 왼쪽으로 옮겨요(캡처 때는 captureCard가 잠깐 가운데로 되돌려요)
+  const ref=$("#cards .cref");f.style.right="";sm.style.left="";
+  const rw=parseFloat(getComputedStyle(ref,"::before").width)||ref.offsetWidth,rr=ref.getBoundingClientRect();
+  const limit=rr.left+rr.width/2-rw*.0033+rw*.235,r=document.createRange();r.selectNodeContents(sm);
+  const smRight=r.getBoundingClientRect().right,fr=f.getBoundingClientRect();
+  let dx=Math.max(0,fr.right-limit);   // 왼쪽으로 옮길 만큼(①)
+  const clash=smRight+4-(fr.left-dx);
+  if(clash>0){const right=Math.min(clash,limit-(fr.right-dx));dx-=right;const rest=clash-right;
+    if(rest>0){sm.style.position="relative";sm.style.left=`-${rest.toFixed(1)}px`}}
+  if(dx)f.style.right=`calc(.5em + ${dx.toFixed(1)}px)`;
+  const probe=el("i",{style:"display:inline-block;width:0;height:0;vertical-align:baseline"});sm.append(probe);
+  const base=probe.getBoundingClientRect().bottom;probe.remove();
+  const h=base-f.getBoundingClientRect().top;if(h>8)f.style.setProperty("--fh",h.toFixed(1)+"px");
+}
+function openCardMarks(){
+  if(cardV===null||cardNone(st.b,st.c,cardV)||!canEdit())return;
+  if(autoOn)stopAuto();   // 자동읽기 중이면 멈춤
+  const {b,c}=st,v=cardV,end=cardEnd(b,c,v),en=cardMode==="en";
+  const d=info(id(b,c,v)),now=d&&hasColor(d)?d.color:null,kept=!!d&&isKept(d);
+  const done=job=>{closePop();Promise.resolve(job).then(()=>{cardFlags();refresh()})};
+  const title=en?`${EN[b]} ${c+1}:${v+1}${end>v?"–"+(end+1):""}`:refKo(b,c,v).replace(/절$/,"")+(end>v?"–"+(end+1):"")+"절";
+  const pal=el("div",{className:"pal"},...COLORS.map(([short,name],i)=>{const x=el("button",{textContent:short,className:now===i?"on":"",style:`background-color:var(--h${i});--hline:var(--l${i})`,onclick:()=>done(change(b,c,v,{color:i}))});x.setAttribute("aria-label",name+" 형광펜");return x}));
+  const keep=el("button",{className:"cm-keep",onclick:()=>done(change(b,c,v,{n:!kept}).then(ok=>{if(ok)toast(kept?"마이노트에서 뺐어요":"마이노트에 담았어요")}))},el("b",{className:"m-chip",textContent:"M"}),kept?" 구절 빼기":" 구절 담기");
+  const copy=el("button",{onclick:async()=>{closePop();const L=en?"en":"ko";await book(L,b);
+    const vs=[];for(let x=v;x<=end;x++)vs.push(x);
+    copyText(`${en?EN[b]:KO[b]} ${c+1}:${v+1}${end>v?"-"+(end+1):""}\n${vs.map(x=>data[L][b][c][x]||"").filter(Boolean).join(" ")}\n(${en?"BSB":"개역한글"})`)}},"복사");
+  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:title,style:"font-family:var(--ko)"})),xBox(closePop)),pal,
+    el("div",{className:"row card-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep,copy));
+}
+(function cardHold(node){
+  let tm=0,x0=0,y0=0,ids=new Set(),held=false;
+  const cancel=()=>{clearTimeout(tm);tm=0};
+  // 창이 뜬 뒤에도 손가락은 아직 화면에 있어서, 폰이 그 밑 글자(창 제목 '장' 등)를 길게 누르기 '글자 선택'으로 잡았음(2026-12-21 제이쌤)
+  // → 창이 뜬 때부터 손을 뗄 때까지 글자 선택을 막고, 떼면 혹시 잡힌 선택도 지워요
+  const unselect=()=>{try{getSelection()?.removeAllRanges()}catch{}};
+  document.addEventListener("selectstart",e=>{if(held)e.preventDefault()},true);
+  document.addEventListener("contextmenu",e=>{if(held)e.preventDefault()},true);
+  node.addEventListener("pointerdown",e=>{
+    ids.add(e.pointerId);cancel();
+    if(ids.size!==1||cardV===null||!e.target.closest(".cbody")||e.target.closest("button"))return;
+    x0=e.clientX;y0=e.clientY;
+    tm=setTimeout(()=>{tm=0;held=true;unselect();navigator.vibrate?.(15);holdSwallow=Date.now()+600;openCardMarks()},550);
+  });
+  node.addEventListener("pointermove",e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)cancel()});
+  for(const k of ["pointerup","pointercancel"])addEventListener(k,e=>{ids.delete(e.pointerId);cancel();if(held){held=false;unselect();setTimeout(unselect,50)}},true);   // 창 위에서 떼도 잡히게 window에서
+  node.addEventListener("contextmenu",e=>{if(e.target.closest(".cbody"))e.preventDefault()});   // 길게 누를 때 폰 메뉴·글자 선택이 뜨지 않게
+})($("#cards"));

@@ -1,0 +1,59 @@
+/* 검색: 검색창·사용법·결과·칩·최근 검색 — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
+#search{animation:drop .22s ease-out}
+#search{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px) + var(--kb,0px))}   /* 키보드가 덮은 높이만큼 아래 빈자리(2026-12-17): 마지막 결과까지 키보드 위로 스크롤돼요 */
+/* 검색 사용법(빈 화면, 2026-12-17) */
+.search-help{margin-top:14px;padding:14px 14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.search-help h3{margin:0 0 10px;font-size:16px}
+.sh-item{padding:10px 0;border-top:1px solid var(--line)}
+.sh-item b{display:block;font-size:15px;color:var(--accent)}
+.sh-item p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
+.sh-exs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button.sh-ex{min-height:32px;height:auto;padding:4px 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;font-size:14px;font-weight:600}
+.search-help>.note{margin:10px 0 8px}
+.search-cond{margin-top:-4px}
+.sh-exs.suggest{align-items:center;gap:4px;margin:6px 0 4px;font-size:15px}
+@keyframes drop{from{transform:translateY(-24px);opacity:.3}to{transform:none;opacity:1}}
+input[type=search],textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;font-size:16px}
+input[type=search]{min-height:46px;flex:1;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+/* 마이노트 구절 글자는 읽기 화면 설정(Aa 글자 크기, 영어 글자 크기)을 그대로 따라요 */
+.card>p{margin:6px 0 8px;font:var(--rkw,400) var(--size)/1.64 var(--rko,var(--ko));word-break:keep-all;border-radius:6px;padding:2px 4px}
+.card>p.en{font-family:var(--ren,var(--en));font-weight:var(--rew,400);line-height:calc(1.65 / var(--efs,1));word-break:normal}
+.card>p.en{font-size:calc(var(--size) * var(--efs,1))}
+.card>p.ko~p.en{font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));opacity:.72;padding-left:calc(5.5px + var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}   /* 한/Eng: 영어 크기 설정, 한글 줄과 왼쪽 끝 맞추기 */
+.card b{color:var(--accent)}
+button.hit{display:block;width:100%;text-align:left;margin-top:10px;border-radius:12px;padding:12px}
+button.hit b{color:var(--accent)}
+/* 장절 바로 가기 칸(2026-12-17): 구절 본문을 절 번호와 함께 */
+.hit.jump .jref{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.hit.jump .jv{display:block;margin-top:6px;font:400 16px/1.7 var(--ko);word-break:keep-all}
+.hit.jump .jv i{font-style:normal;font-size:.75em;font-weight:700;color:var(--accent);margin-right:5px}
+.hit.jump .jv.more{font-size:13px;color:var(--muted)}
+.range-mark{position:absolute;z-index:5;pointer-events:none;border:3px solid var(--accent);border-radius:10px}button.hit span{display:block;margin-top:4px;font:400 17px/1.75 var(--ko);word-break:keep-all}
+mark{background:var(--h2);color:inherit;border-bottom:2px solid var(--r2)}
+/* 검색 결과 책별 칩·최근 검색·본문의 찾은 낱말 표시(2026-12-17) */
+.book-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 8px 10px;margin:-4px -8px -2px;scrollbar-width:none}   /* 고른 칩 빛이 네모로 잘리지 않게 안쪽 여백 */
+.book-chips::-webkit-scrollbar{display:none}
+button.bchip{flex:0 0 auto;min-height:32px;height:32px;padding:0 11px;border-radius:16px;font-size:13.5px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+button.bchip b{font-size:12px;font-weight:700;color:var(--accent);line-height:1}
+button.bchip.on{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.bchip.on b{color:var(--on)}
+.recent-q{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.rq-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.rq-head b{font-size:15px}
+button.rq-clear{min-height:28px;height:28px;padding:0 10px;font-size:12.5px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center}
+.rq-list{display:flex;flex-wrap:wrap;gap:6px}
+.rq{display:inline-flex;align-items:stretch;border:1px solid var(--button-border);border-radius:16px;background:var(--button-bg);overflow:hidden;max-width:100%}
+button.rq-go,button.rq-x{min-height:32px;height:32px;border:0;border-radius:0;box-shadow:none;background:transparent;display:inline-flex;align-items:center;justify-content:center}
+button.rq-go{padding:0 4px 0 12px;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:32px;max-width:220px}
+button.rq-x{padding:0 10px 0 6px;font-size:17px;color:var(--muted)}
+#main mark.find-mark{background:color-mix(in srgb,var(--h2) 55%,transparent);border-bottom:0;border-radius:3px}
+/* 어두운 화면(navy·ink·espresso, 2026-12-18): 위 색은 0.09 정도로 너무 옅어 회색처럼 보였어요 → 조금 진한 노랑 + 노란 밑줄.
+   진짜 형광펜(절 전체를 칠함)과 헷갈리지 않게 낱말에만, 밑줄로 구분해요 */
+:root[data-skin="navy"] #main mark.find-mark,:root[data-skin="ink"] #main mark.find-mark,:root[data-skin="espresso"] #main mark.find-mark{background:rgba(232,201,74,.2);box-shadow:inset 0 -2px 0 rgba(232,201,74,.6)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips.nw{flex-wrap:nowrap;overflow-x:auto}.chips.nw button{flex:none;padding-inline:11px;white-space:nowrap}.chips.nw .push{margin-left:auto}
+.chips.ribs{flex-wrap:nowrap}.ribs button{flex:1;min-width:0;padding:0;min-height:46px}
+.ribs i{width:14px;height:19px;clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}   /* 12×22 → 14×19(2026-12-20, 납작하게의 반만) */
+.ribs button.on{background:var(--panel);border:2px solid var(--ink);box-shadow:0 0 12px 1px var(--glow)}
+.row.nw{flex-wrap:nowrap}.row.nw button{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}

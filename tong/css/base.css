@@ -1,0 +1,164 @@
+/* 기본: 색 변수·화면 색(스킨)·버튼·맨 위(헤더) — 예전 index.html 안의 <style>에서 옮김(2026-12-18). 순서가 중요: index.html의 <link> 순서대로 읽음 */
+/* 처음 화면 기본값(예전 index.html 1번 줄) */
+:root{color-scheme:only light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* 레이아웃: 위 = 위치·검색·언어, 가운데 = 본문(좌우로 넘김), 아래 = 읽기/마이노트. 카드성경은 전체 화면 */
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2333;--muted:#667089;--line:#dde1ea;--accent:#2f4a8a;--on:#fff;--sel:#2f4a8a14;--num:#a8324a;--m-mark:#16877f;--size:19px;--glow:rgba(168,130,50,.45);
+--button-bg:#edf0f5;--button-border:#c7ced9;--button-highlight:#fff;--button-shadow:rgba(28,35,51,.18);--button-inset:rgba(28,35,51,.2);
+--h0:color-mix(in srgb,rgb(240,120,110) 35%,#fff);--h1:color-mix(in srgb,rgb(245,165,90) 35%,#fff);--h2:color-mix(in srgb,rgb(245,212,70) 35%,#fff);--h3:color-mix(in srgb,rgb(130,195,110) 35%,#fff);--h4:color-mix(in srgb,rgb(100,175,225) 35%,#fff);--h5:color-mix(in srgb,rgb(160,135,220) 35%,#fff);--l0:transparent;--l1:transparent;--l2:transparent;--l3:transparent;--l4:transparent;--l5:transparent;
+--r0:#bc5f58;--r1:#ca8852;--r2:#c1a443;--r3:#699863;--r4:#548caf;--r5:#7a67a6;   /* 깃발 색: 예전 빛바랜 색과 또렷한 색의 딱 중간(2026-12-20 제이쌤 — 너무 쨍하면 촌스러워서) */
+--m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;
+--ui:"Noto Sans KR",system-ui,sans-serif;--ko:"Gowun Batang","Noto Serif KR",serif;--en:"Literata",Georgia,serif;--card:"Noto Serif KR","Gowun Batang",serif;--hand:"Nanum Pen Script","Gowun Batang",cursive}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--panel:#1b202b;--ink:#e6e9f1;--muted:#99a2b8;--line:#2d3444;--accent:#8fabee;--on:#10131b;--sel:#8fabee24;--num:#f08ba0;--m-mark:#59c3b8;
+--button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
+--h0:color-mix(in srgb,rgb(255,105,105) 22%,#000);--h1:color-mix(in srgb,rgb(255,155,70) 22%,#000);--h2:color-mix(in srgb,rgb(255,214,50) 22%,#000);--h3:color-mix(in srgb,rgb(95,205,115) 22%,#000);--h4:color-mix(in srgb,rgb(75,170,250) 22%,#000);--h5:color-mix(in srgb,rgb(165,125,255) 22%,#000);--l0:rgb(255,105,105);--l1:rgb(255,155,70);--l2:rgb(255,214,50);--l3:rgb(95,205,115);--l4:rgb(75,170,250);--l5:rgb(165,125,255);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151d;--panel:#1b202b;--ink:#e6e9f1;--muted:#99a2b8;--line:#2d3444;--accent:#8fabee;--on:#10131b;--sel:#8fabee24;--num:#f08ba0;--m-mark:#59c3b8;
+--button-bg:#242b38;--button-border:#3a465a;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.4);--button-inset:rgba(0,0,0,.35);
+--h0:color-mix(in srgb,rgb(255,105,105) 22%,#000);--h1:color-mix(in srgb,rgb(255,155,70) 22%,#000);--h2:color-mix(in srgb,rgb(255,214,50) 22%,#000);--h3:color-mix(in srgb,rgb(95,205,115) 22%,#000);--h4:color-mix(in srgb,rgb(75,170,250) 22%,#000);--h5:color-mix(in srgb,rgb(165,125,255) 22%,#000);--l0:rgb(255,105,105);--l1:rgb(255,155,70);--l2:rgb(255,214,50);--l3:rgb(95,205,115);--l4:rgb(75,170,250);--l5:rgb(165,125,255);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;color-scheme:dark}
+/* 화면 색: 설정(Aa) → 화면 색. 밝은 3 + 어두운 3, 고른 버튼은 금색 글로우 */
+:root[data-skin="ivory"],:root[data-skin="snow"],:root[data-skin="sage"]{--on:#fff;--num:#a8324a;--h0:color-mix(in srgb,rgb(240,120,110) 35%,#fff);--h1:color-mix(in srgb,rgb(245,165,90) 35%,#fff);--h2:color-mix(in srgb,rgb(245,212,70) 35%,#fff);--h3:color-mix(in srgb,rgb(130,195,110) 35%,#fff);--h4:color-mix(in srgb,rgb(100,175,225) 35%,#fff);--h5:color-mix(in srgb,rgb(160,135,220) 35%,#fff);--l0:transparent;--l1:transparent;--l2:transparent;--l3:transparent;--l4:transparent;--l5:transparent;--m0:#a53f49;--m1:#2f5c97;--m2:#3d7350;--glow:rgba(184,145,58,.6);color-scheme:only light}   /* only light: 브라우저가 밝은 화면을 멋대로 어둡게 바꾸지 않게(2026-12-18) */
+:root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--num:#f08ba0;--m-mark:#59c3b8;--h0:color-mix(in srgb,rgb(255,105,105) 22%,#000);--h1:color-mix(in srgb,rgb(255,155,70) 22%,#000);--h2:color-mix(in srgb,rgb(255,214,50) 22%,#000);--h3:color-mix(in srgb,rgb(95,205,115) 22%,#000);--h4:color-mix(in srgb,rgb(75,170,250) 22%,#000);--h5:color-mix(in srgb,rgb(165,125,255) 22%,#000);--l0:rgb(255,105,105);--l1:rgb(255,155,70);--l2:rgb(255,214,50);--l3:rgb(95,205,115);--l4:rgb(75,170,250);--l5:rgb(165,125,255);--m0:#f09aa2;--m1:#92bbf2;--m2:#93cfa5;--glow:rgba(226,196,125,.55);color-scheme:dark}
+:root[data-skin="ivory"]{--bg:#f7f1e1;--panel:#fffbf0;--ink:#2b2f36;--muted:#6b7280;--line:#e3d7b8;--accent:#1f3a5f;--sel:#b8913a24}
+:root[data-skin="snow"]{--bg:#f4f6fa;--panel:#fff;--ink:#2b2f36;--muted:#6b7280;--line:#dde1e8;--accent:#1f3a5f;--sel:#b8913a1f}
+:root[data-skin="sage"]{--bg:#f1f4ee;--panel:#fbfdf9;--ink:#263029;--muted:#667267;--line:#d9e1d3;--accent:#4a6b52;--sel:#4a6b5218}
+:root[data-skin="navy"]{--bg:#121a2b;--panel:#1a2540;--ink:#f1e9d6;--muted:#a9b0c2;--line:#2c3a5c;--accent:#d9bd7c;--on:#14203a;--sel:#d9bd7c26}
+:root[data-skin="ink"]{--bg:#14151a;--panel:#1e2026;--ink:#ece8df;--muted:#a3a39f;--line:#33363f;--accent:#d9bd7c;--on:#14151a;--sel:#d9bd7c26}
+:root[data-skin="espresso"]{--bg:#1b1612;--panel:#28201a;--ink:#f0e6d2;--muted:#b3a58d;--line:#3d3226;--accent:#d6b06a;--on:#1b1612;--sel:#d6b06a26}
+:root[data-skin="ivory"]{--button-bg:#eee7d5;--button-border:#d5c9aa;--button-highlight:#fffaf0;--button-shadow:rgba(43,47,54,.16);--button-inset:rgba(43,47,54,.2)}
+:root[data-skin="snow"]{--button-bg:#e9edf4;--button-border:#cbd2df;--button-highlight:#fff;--button-shadow:rgba(28,35,51,.16);--button-inset:rgba(28,35,51,.2)}
+:root[data-skin="sage"]{--button-bg:#e6ebe2;--button-border:#cad5c4;--button-highlight:#fbfdf9;--button-shadow:rgba(38,48,41,.16);--button-inset:rgba(38,48,41,.2)}
+:root[data-skin="navy"]{--button-bg:#202d45;--button-border:#3d4d69;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.42);--button-inset:rgba(0,0,0,.35)}
+:root[data-skin="ink"]{--button-bg:#24262e;--button-border:#3b3e47;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.42);--button-inset:rgba(0,0,0,.35)}
+:root[data-skin="espresso"]{--button-bg:#30271f;--button-border:#4a3b2b;--button-highlight:rgba(255,255,255,.12);--button-shadow:rgba(0,0,0,.42);--button-inset:rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+/* 테스트 앱 표시(2026-12-18): 화면 맨 위 가운데 작은 빨간 "테스트". 누르기를 막지 않아요 */
+:root[data-env="test"] body::after{content:"테스트";position:fixed;z-index:9999;left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);padding:1px 8px 2px;border-radius:0 0 7px 7px;background:#d33a3a;color:#fff;font:700 10px/1.3 var(--ui);letter-spacing:.05em;pointer-events:none;opacity:.9}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+.wrap{width:100%;max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+/* (2026-12-21) 스크롤 중 위 메뉴가 1~2px 흔들려도 밑 글씨가 안 비치게 위쪽 4px을 메뉴 색으로 덮음(자동넘김은 readauto.js raScroll로 기기 픽셀 단위 스크롤). will-change는 안 씀 — 메뉴 안 fixed 창 자리가 바뀜 */
+header{box-shadow:0 -4px 0 var(--panel)}
+header .wrap{padding-block:8px;display:flex;flex-direction:column;gap:7px}
+button,input,textarea,.btn{font:inherit;color:inherit}
+button:not(.memo),.btn{min-height:42px;border:1px solid var(--button-border);background:var(--button-bg);border-radius:10px;padding:6px 10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:inset 0 1px 0 var(--button-highlight),0 2px 3px var(--button-shadow);transition:transform .08s ease,box-shadow .08s ease,filter .08s ease}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,.v:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.location-control button:focus-visible{outline-offset:-3px;border-radius:8px}   /* 책·장 상자 안 ‹ › 버튼은 상자가 바깥을 잘라서 테두리를 안쪽에(2026-12-21, 키보드 하이라이트) */
+button.on{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700;box-shadow:0 0 0 1px var(--accent),0 0 12px 1px var(--glow)}
+button:active:not(:disabled):not(.memo),.btn:active{transform:translateY(1px);filter:brightness(.94);box-shadow:inset 0 2px 4px var(--button-inset)}
+button.on:active:not(:disabled){filter:brightness(.92);box-shadow:inset 0 2px 5px #0004,0 0 0 1px var(--accent),0 0 12px 1px var(--glow)}
+button:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:6px;align-items:center}
+.location-row{gap:4px;flex-wrap:nowrap;min-width:0}
+.location-control{display:flex;align-items:center;min-width:0;overflow:hidden;border:1px solid var(--button-border);border-radius:10px;background:var(--button-bg);box-shadow:inset 0 1px 0 var(--button-highlight),0 2px 3px var(--button-shadow)}
+.book-control{flex:1 1 0}
+.chapter-control{flex:0 0 auto}
+.location-control>button{min-height:46px;border:0;border-radius:0;background:transparent;padding:2px;box-shadow:none}
+.location-control>button:active:not(:disabled){transform:translateY(1px);background:var(--button-border);box-shadow:inset 0 2px 4px var(--button-inset)}
+#where{flex:1;min-width:0;min-height:46px;text-align:center;padding:2px}
+#title{min-width:0}
+#where .book-label{align-items:center;max-width:100%;text-align:center}
+#where .book-ko{font:700 18px/1.05 var(--ko)}
+#where .book-en{font:400 9px/1.1 var(--en)}
+#where .book-label>span{max-width:none;white-space:nowrap;overflow-wrap:normal;text-align:center}
+#where .book-ko-long{font-size:clamp(13px,4.3vw,16px);word-break:keep-all;overflow-wrap:normal}
+#where .book-ko-extra-long{font-size:clamp(11px,3.8vw,15px);word-break:keep-all;overflow-wrap:normal}
+#where .book-ko-very-long{font-size:clamp(11px,4.3vw,18px);word-break:keep-all;overflow-wrap:normal}
+#where .book-en-long{font-size:clamp(8px,2.5vw,9px);word-break:normal;overflow-wrap:normal}
+#book-prev,#book-next{flex:0 0 20px;width:20px;font-size:17px}
+#chapter{flex:0 0 52px;min-height:46px;flex-direction:column;gap:2px;padding:2px}
+#chapter-title{display:inline-flex;align-items:baseline;gap:0;font:500 26px/1.1 var(--ui);white-space:nowrap}
+#chapter-number{font-size:1em;font-weight:700}
+#chapter-unit{font-size:.55em;font-weight:500}
+#chapter .rib{min-height:8px}
+#prev,#next{flex:0 0 20px;width:20px;padding:0;font-size:17px}
+/* (2026-12-20) 위 [카드] 버튼은 없앰 → 아래 탭 [카드로 읽기](css/read.css .card-go) */
+#aa{gap:4px}
+.gear-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.book-label{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;min-width:0}
+.book-ko{font:700 12px/1.1 var(--ko)}
+.book-en{font:400 9px/1.1 var(--en);color:var(--muted)}
+button.on .book-en{color:var(--on);opacity:.75}   /* 고른 책 버튼(금색/남색 바탕)에서는 영어 이름도 버튼 글자색으로 */
+.book-option{white-space:normal;text-align:center}
+.book-option .book-label{width:100%}
+.book-heading{display:flex;justify-content:center}
+#sheet .book-heading .book-ko{font-size:24px;line-height:1.15}
+#sheet .book-heading .book-en{font-size:18px;line-height:1.2}
+/* 검색 버튼은 아래 탭 가운데로(2026-12-20, css/read.css nav #find) */
+.rib{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.rib:empty{display:none}
+.rib i{width:5px;height:8px;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+.seg{flex:1;display:flex;gap:4px;min-width:0}.seg button{flex:1;padding-inline:2px;white-space:nowrap}
+/* 읽기 화면 언어 줄(2026-12-19): [자동넘김 A] + [한글|Eng] 붙은 버튼(양쪽 따로 눌림, 둘 다 켜면 한/Eng 보기) */
+.lang-row{gap:6px}
+.lang-split{flex:1;display:flex;min-width:0}
+.lang-split button{flex:1;min-width:0;margin:0}
+.lang-split button:first-child{border-radius:12px 0 0 12px;border-right-width:.5px}
+.lang-split button:last-child{border-radius:0 12px 12px 0;border-left-width:.5px}
+.lang-split button.on{position:relative;z-index:1}
+.lang-split.both button:first-child{clip-path:inset(-24px 0 -24px -24px)}.lang-split.both button:last-child{clip-path:inset(-24px -24px -24px 0)}   /* 둘 다 켜졌을 때 가운데 이음매에 빛이 겹쳐 그림자처럼 보이지 않게 */
+button#read-auto{flex:none;width:var(--ra,42px);height:var(--ra,42px);min-height:0;align-self:center;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}   /* 동그라미(2026-12-19 제이쌤) */
+#read-auto svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#read-auto .ring{transform-origin:12px 12px;transform-box:view-box}
+button#read-auto:disabled{opacity:.35}
+button#read-auto.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
+.foot .next-ch.auto-press{filter:brightness(.9);transform:translateY(1px);box-shadow:inset 0 2px 5px #0004,0 0 0 2px var(--accent),0 0 14px 2px var(--glow)}
+.mode-label{display:inline-flex;align-items:baseline;gap:1px}
+.mode-han{font:700 1.15em/1 var(--ko)}
+main{padding-block:16px 180px;min-height:70vh;touch-action:pan-y;overflow-x:clip}
+/* ── 더있어요 신호(scrollHint, 2026-12-19, js/core.js) ── 위로 숨은 게 있으면 머리 선 밑 그림자(또는 맨 위 흐림), 아래에 더 있으면 맨 아래 흐림 */
+.hint-scroll{scrollbar-width:none}.hint-scroll::-webkit-scrollbar{display:none}
+.hint-head::before{content:"";position:absolute;left:0;right:0;top:calc(100% + var(--hint-line,0px));height:10px;pointer-events:none;z-index:3;opacity:0;
+  background:linear-gradient(to bottom,rgba(40,30,10,.16),transparent)}
+:root[data-skin="navy"] .hint-head::before,:root[data-skin="ink"] .hint-head::before,:root[data-skin="espresso"] .hint-head::before{background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent)}   /* 어두운 화면은 검은 그림자 */
+.hint-head.scrolled::before{opacity:var(--hint-u,1)}   /* 스크롤 위치에 바로 묶음(시간 지연 없이 손가락을 따라감) */
+/* foot: 아래에 고정된 띠(위에 선) — 아래로 숨은 게 있으면 그 선 위로 그림자, 맨 끝 12px 안에서 손가락을 따라 옅어짐 */
+.hint-foot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + var(--hint-fline,0px));height:10px;pointer-events:none;opacity:0;
+  background:linear-gradient(to top,rgba(40,30,10,.16),transparent)}
+:root[data-skin="navy"] .hint-foot::before,:root[data-skin="ink"] .hint-foot::before,:root[data-skin="espresso"] .hint-foot::before{background:linear-gradient(to top,rgba(0,0,0,.5),transparent)}
+.hint-foot.more::before{opacity:var(--hint-d,1)}
+.hint-edge{position:sticky;display:block;flex:none;height:0;z-index:4;pointer-events:none}
+.hint-edge::after{content:"";position:absolute;left:var(--hint-x,0px);right:var(--hint-xr,0px);height:44px;opacity:0}
+.hint-edge.top{top:0}.hint-edge.top::after{top:var(--hint-pt,0px);height:28px;background:linear-gradient(to bottom,var(--hint-bg),transparent)}
+.hint-edge.bot{bottom:0}.hint-edge.bot::after{bottom:var(--hint-pb,0px);background:linear-gradient(to top,var(--hint-bg),transparent)}
+.hint-edge.top.on::after{opacity:var(--hint-u,1)}.hint-edge.bot.on::after{opacity:var(--hint-d,1)}
+/* 닫기 X 상자(xBox, 2026-12-19 앱 공통) — 크기·모양·자리 하나로. 제목 줄(flex) 오른쪽 끝에 붙음 */
+button.x-box.x-box{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;padding:0;margin:0 0 0 auto;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+button.x-box svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+button.x-box.x-box.card{border-color:#c9b27c;background:#fffaf0;color:#6a5a3d}
+.x-head{display:flex;align-items:center;gap:8px}.x-head>:first-child{min-width:0;margin:0}
+/* (2026-12-20 제이쌤) 위 두 번째 줄 버튼 낮추기 42→36px(제이쌤 폰에서 약 8mm — 손가락으로 누르기 충분) */
+header .wrap>.row:nth-child(3) button{min-height:36px;height:36px;padding-block:0}
+header .wrap>.row:nth-child(3) button#read-auto{--ra:36px}
+#read-auto svg{width:25px;height:25px}
+/* (2026-12-20) 🔊 읽어 주기 버튼(js/readauto.js, 자동넘김에 소리 켜기) — 예전 [카드] 자리. 소리 켜짐 = 금색 + 소리 물결 깜빡, 한/Eng면 흐리게 */
+/* (2026-12-20 제이쌤 B안) [자동넘김(  🔊] — 자동넘김은 오른쪽으로 뻗은 알약, 오른쪽 끝이 "(" 로 파여(mask) 🔊 동그라미(36px)를 감쌈.
+   파인 원 = 🔊 중심(알약 오른쪽 끝 +4px)에서 반지름 21px(🔊 반지름 18 + 틈 3) */
+.ra-grp{display:flex;align-items:center;flex:none}
+header .wrap>.row:nth-child(3) button#read-auto{width:57px;border-radius:18px 4px 4px 18px;justify-content:flex-start;padding-left:6px;   /* 두 아이콘 간격 = 카드와 같은 비율(높이의 약 1.08배, 2026-12-20: 64px·겹침 14 → 57px·겹침 18) */
+  -webkit-mask:radial-gradient(circle at 100% 50%,transparent 20.5px,#000 21px);mask:radial-gradient(circle at 100% 50%,transparent 20.5px,#000 21px)}
+button#read-tts{flex:0 0 36px;width:36px;margin-left:-18px;padding:0;border-radius:50%;position:relative;z-index:1}
+#read-tts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button#read-tts.run{background:#d9b25a;border-color:#b08a3c;color:#3b2a0a;box-shadow:0 0 0 1px #b08a3c,0 0 12px 1px rgba(224,169,46,.55)}
+#read-tts.run .w1{animation:ttsWave 1.2s ease-in-out infinite}#read-tts.run .w2{animation:ttsWave 1.2s ease-in-out .3s infinite}
+@keyframes ttsWave{0%,100%{opacity:1}50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#read-tts.run .w1,#read-tts.run .w2{animation:none}}
+button#read-tts:disabled{opacity:.35}
+#read-auto,#read-tts{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* 길게 누르기(빠르기·목소리 창)에 글자 선택·메뉴가 안 뜨게 */
+/* 버튼을 빨리 여러 번 눌러도(−·+ 등) 글자가 파랗게 선택되지 않게(2026-12-20) */
+button{-webkit-user-select:none;user-select:none}
+/* ★ 통독모드 전용(2026-12-21) ★ 왼쪽 위 구석 작은 '통' 표시 — 지금 통독모드인지 헷갈리지 않게. 누르기를 막지 않아요 */
+#tong-mark{position:fixed;z-index:9998;left:0;top:env(safe-area-inset-top,0px);width:17px;height:17px;display:flex;align-items:center;justify-content:center;border-radius:0 0 7px 0;background:#2f8f7e;color:#fff;font:700 10.5px/1 var(--ui);pointer-events:none;opacity:.92}
+/* 통독모드의 [카드로 읽기] = d/t(disabled·transparent): 누를 수 없고 반투명. 살릴지는 나중에(tong/js/nav.js paintReadBtn) */
+nav .wrap>button.card-go:disabled{opacity:.4;cursor:default;filter:saturate(.6)}
+/* 통독모드 위 메뉴(2026-12-21 제이쌤, tong/js/plan.js): [시작 책·장] (지금 읽는 구절 / 막대 안 '오늘 N%') [끝 책·장]
+   막대 줄은 아래 버튼 줄과 간격을 줄임(margin-bottom -3px). 아래 줄 상자(.tg-cur) = 예전 [한글|Eng] 자리, 새 기능 넣을 곳 */
+.tg-hide{display:none!important}
+header .wrap>.tg-row{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 2px 0 8px;margin:-1px 0 -3px}
+.tg-lab{font:700 13px/1.15 var(--ui);color:var(--ink);white-space:nowrap;text-align:center}
+.tg-lab small{display:block;font-size:10.5px;font-weight:500;color:var(--muted)}
+.tg-mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tg-at{max-width:100%;font:800 14px/1.1 var(--ui);color:var(--ink);white-space:nowrap;overflow:hidden}
+.tg-track{position:relative;align-self:stretch;height:18px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.15);overflow:hidden}
+.tg-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:9px;background:var(--gold-fill);box-shadow:0 0 8px var(--gold-glow)}
+.tg-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 11px/1 var(--ui);color:var(--ink)}
+.tg-pct.on{color:var(--gold-ink);clip-path:inset(0 calc(100% - var(--p,0%)) 0 0)}   /* 같은 글자를 한 번 더: 금색이 찬 부분만 보임 → 막대 위·바탕 위 둘 다 또렷(어두운 화면도) */
+.tg-cur{flex:1;display:flex;align-items:center;justify-content:center;height:36px;min-width:0;padding:0 6px;border:1px dashed var(--button-border);border-radius:12px;background:transparent;font:500 12px var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;opacity:.7}

@@ -69,7 +69,11 @@ await until(`return document.querySelectorAll("#main .v").length>20`, 15000, "�
 await sleep(800);
 
 // ── 1. 읽기 ──
-await check("1-1", "앱이 열리고 창세기 1장 31절이 보여요", async () => {
+await check("1-1", "시작 화면 → [성경읽기] 한 번 → 창세기 1장 31절", async () => {
+  ok(await visible("#start .st-read") && await visible("#start .st-tong"), "시작 화면 두 버튼이 안 보임");
+  await tap("#start .st-read"); await sleep(300);
+  ok(!(await ev(`return !!document.querySelector("#start")`)), "[성경읽기]를 눌렀는데 시작 화면이 남음");
+  await dismissHint();
   ok((await text("#main h1")).includes("창세기"), "제목에 창세기가 없음");
   ok(await ev(`return document.querySelectorAll("#main .v").length`) === 31, "절 수가 31이 아님");
 });
@@ -301,6 +305,21 @@ await check("7-6", "자동읽기: 저절로 다음 절 → 멈춤 → 뒤로 = �
   await clickText("#auto-back button", "자동넘김을 시작한 구절"); await sleep(600);
   ok(await ev(`const c=document.querySelector("#cards");return !c||c.hidden||getComputedStyle(c).display==="none"`), "고른 뒤 카드가 안 닫힘");
 });
+await check("7-7", "카드 형광펜: 말씀 길게 → 창(색·구절 담기·복사), 자동읽기 멈춤 → 노랑·담기 = 리본 밑 깃발, 지우면 사라짐", async () => {
+  await click("nav button.card-go"); await until(`return !!document.querySelector("#cards .cko")`, 6000); await sleep(1200);
+  await click("#card-auto"); await sleep(300);
+  const hold = async () => { const [x, y] = await ev(`const b=document.querySelector("#cards .cko").getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]`); await touch("touchStart", x, y); await sleep(800); await touch("touchEnd", x, y); await sleep(500); };
+  await hold();
+  ok(await visible("#pop .pal") && (await text("#pop")).includes("구절 담기") && (await text("#pop")).includes("복사"), "길게 눌러도 형광펜 창이 안 뜸");
+  ok(await ev(`return !document.querySelector("#card-auto.on")`), "자동읽기가 안 멈춤");
+  await ev(`document.querySelectorAll("#pop .pal button")[2].click();return 1`); await sleep(500);
+  await hold(); await click("#pop .cm-keep"); await sleep(700);
+  ok(await ev(`const f=document.querySelector("#cards .cref .ct .cflags");return !!f&&f.children.length===2&&!!f.querySelector("i.m")`), "리본 밑 색·M 깃발이 안 보임");
+  await hold(); await clickText("#pop button", "색 지우기"); await sleep(500);
+  await hold(); await click("#pop .cm-keep"); await sleep(700);
+  ok(await ev(`return !document.querySelector("#cards .cflags")`), "지웠는데 깃발이 남음");
+  await back(); await sleep(600);
+});
 
 // ── 8. 화면 설정 ──
 await check("8-1", "화면 설정: 수동 누를 때마다 다크↔브라이트, 자동으로 되돌리기", async () => {
@@ -377,6 +396,26 @@ await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'",
   const wait = new Promise(r => { const h = e => { const m = JSON.parse(e.data); if (m.method === "Page.javascriptDialogOpening") { asked = m.params.message; send("Page.handleJavaScriptDialog", { accept: false }); r(); } }; ws.addEventListener("message", h); setTimeout(r, 2500); });
   await back(); await wait;
   ok(asked.includes("종료"), "종료 물음이 안 뜸");
+});
+
+// ── 통독모드(시작 화면에서 꾹 누르기) — 다른 페이지로 가니 맨 마지막에 ──
+await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → '통' 표시·카드 버튼 d/t", async () => {
+  await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
+  const [x, y] = await center("#start .st-tong");
+  await touch("touchStart", x, y); await sleep(1200);
+  ok(await ev(`return document.querySelector("#start .st-tong").classList.contains("hold")`), "누르는 동안 채워지는 표시가 없음");
+  await touch("touchEnd", x, y); await sleep(2500);
+  ok(await ev(`return !location.pathname.includes("tong")&&!!document.querySelector("#start")&&!document.querySelector("#start .st-tong").classList.contains("hold")`), "1.2초에 뗐는데 취소가 안 됨");
+  await touch("touchStart", x, y); await sleep(3500); await touch("touchEnd", x, y);
+  await until(`return location.pathname.endsWith("tong.html")&&document.querySelectorAll("#main .v").length>5`, 10000, "통독모드 화면");
+  ok((await text("#tong-mark")) === "통" && await visible("#tong-mark"), "'통' 표시가 없음");
+  ok(await ev(`const b=document.querySelector("nav button.card-go");return !!b&&b.disabled&&getComputedStyle(b).opacity<.6`), "카드 버튼이 d/t(누를 수 없음·반투명)가 아님");
+  ok(!(await ev(`return !!document.querySelector("#start")`)), "통독모드에 시작 화면이 뜸");
+  // 읽던 자리·설정은 따로(tong:pos), 메모 등(saved)은 같이
+  await click("#next"); await sleep(1200);
+  ok(await ev(`return !!localStorage["tong:pos"]&&localStorage["tong:pos"]!==localStorage["pos"]`), "통독모드 자리가 따로 저장 안 됨(tong:pos)");
+  await back(); await sleep(1500);
+  ok(await ev(`return !location.pathname.endsWith("tong.html")&&!!document.querySelector("#start .st-read")`), "◁가 시작 화면으로 바로 안 감");
 });
 
 // 결과

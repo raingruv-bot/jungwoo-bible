@@ -182,3 +182,11 @@
 .wheel-actions button{flex:1;background:#fffaf0cc;border-color:#c9b27c;color:#4a3a1c}
 .wheel-actions button.on{background:#8d713a;border-color:#8d713a;color:#fffaf0}
 .wheel-title .wheel-testa+.x-box{margin-left:0}   /* 원통 창: [구약/신약][X] 나란히(2026-12-19) */
+
+/* 카드 형광펜 깃발(2026-12-21): 리본 띠 바로 밑에 작게. 색 = 장 박스 밑 깃발과 같은 --r0..r5, M = 청록 */
+.cref .ct .cflags{position:absolute;right:.5em;transform:translateX(50%);top:calc(50% + var(--rw)*.0816 - 7px);z-index:-2;display:flex;gap:2px;-webkit-text-stroke:0;pointer-events:none;line-height:1;opacity:.8}   /* 리본 띠 뒤에서 내려온 것처럼: 윗부분 7px은 리본 그림(z-index:-1) 뒤에 숨음. '절' 글자 밑 가운데(Eng 카드는 마지막 글자 밑), 투명도 20%(2026-12-21 제이쌤) */
+.cref .ct .cflags i{display:block;width:8px;height:var(--fh,20px);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);filter:drop-shadow(0 1px 1px #0005)}
+.cref .ct .cflags i.m{width:11px;height:var(--fh,20px);background:#1f8f80;color:#fff;font:800 7.5px/1 var(--ui);text-align:center;font-style:normal;padding-top:8.5px;box-sizing:border-box}
+#cards .cbody{-webkit-touch-callout:none}
+#pop .box:has(.card-mark-row){-webkit-user-select:none;user-select:none}   /* 카드 형광펜 창 글자는 선택 안 됨 */
+.card-mark-row{display:flex;gap:6px;margin-top:10px}.card-mark-row>button{flex:1;white-space:nowrap;padding:6px 4px}.card-mark-row>button.cm-keep{flex:1.25}
