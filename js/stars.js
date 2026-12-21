@@ -33,7 +33,7 @@ button.star-row.plain{height:56px;padding:0 20px}
 .star-name-sub{font-size:.82em}
 .star-sub{font-size:12.5px;line-height:1.4;color:var(--muted);white-space:nowrap}
 .stars-sevenbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--bg);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
-button.seven-open{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;max-width:648px;margin:0 auto;height:68px;padding:0 16px;border:0;border-radius:16px;background:#1f2a44;color:#faf6ec;box-shadow:none;text-align:left;font-weight:400}
+button.seven-open{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;max-width:648px;margin:0 auto;height:68px;padding:0 16px;border:0;border-radius:16px;background:#3c5080;color:#faf6ec;box-shadow:none;text-align:left;font-weight:400}
 button.seven-open img{flex:none;width:88px;height:39px;max-width:none}
 .seven-open-txt{display:flex;flex-direction:column;flex:1;min-width:0}
 .seven-open-txt b{font:700 17px/1.35 "Hahmlet","Noto Serif KR",serif}

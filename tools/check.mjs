@@ -336,6 +336,20 @@ await check("8-2", "화면 설정: [적용]은 흐림→바꾸면 켜짐, 적용
 });
 
 // ── 9. 폰 ◁ ──
+// 9-2는 9-1(창이 하나도 없어야 함)보다 먼저 해요
+await check("9-2", "신약 탭 → 책 → [책 다시 고르기]·◁ 둘 다 신약 책 목록으로", async () => {
+  const tab = `return [...document.querySelectorAll(".book-tabs .book-tab")].find(x=>x.classList.contains("on"))?.textContent.replace(/[^가-힣]/g,"")`;
+  await click("#where"); await until(`return !document.querySelector("#sheet").hidden`);
+  await clickText("#sheet .book-tab", "신약"); await sleep(400);
+  await clickText("#sheet .book-option", "요한복음"); await sleep(500);
+  await click("#sheet button.rebook"); await sleep(500);
+  ok(await ev(tab) === "신약", "[책 다시 고르기]가 신약으로 안 돌아감: " + await ev(tab));
+  await clickText("#sheet .book-option", "로마서"); await sleep(500);
+  await back(); await sleep(600);
+  ok(!(await ev(`return document.querySelector("#sheet").hidden`)) && await ev(tab) === "신약", "◁가 신약 책 목록으로 안 돌아감");
+  await back(); await sleep(600);
+  ok(await ev(`return document.querySelector("#sheet").hidden`), "책 목록에서 ◁ 했는데 창이 안 닫힘");
+});
 await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'", async () => {
   let asked = "";
   await send("Page.enable");

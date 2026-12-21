@@ -47,7 +47,7 @@ function closeTopLayer(){
     if(typed&&!window.confirm("쓰던 메모를 저장하지 않고 닫을까요?"))return true;
     closePop();return true}
   if(!$("#search").hidden){const s=$("#search");s.hidden=true;s.textContent="";if(backTo==="search")hideBack();return true}   // 검색 창
-  if(!$("#sheet").hidden){$("#sheet").hidden=true;return true}           // 책·장 고르기, 별 목록
+  if(!$("#sheet").hidden){const s=$("#sheet");if(s._backToBooks&&s.querySelector(".ch-head")){s._backToBooks=false;openBooks();return true}s.hidden=true;return true}   // 책·장 고르기, 별 목록 — 장 고르기를 책 목록에서 왔으면 ◁ = 책 다시 고르기
   if(tab==="read"&&sel.size){sel.clear();refresh();paintBar();return true}   // 고른 구절이 있으면 선택부터 풀기
   if(backTo&&(navBack(backTo)||!$("#back").hidden)){$("#back").click();return true}          // 마이노트·검색·별에서 들어온 읽기 화면 → 돌아가기
   if(tab==="notes"){$("[data-tab=read]").click();return true}             // 마이노트 → 성경 읽기

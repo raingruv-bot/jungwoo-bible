@@ -5,7 +5,8 @@
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid.num{grid-template-columns:repeat(5,minmax(0,1fr))}
 .grid.num>button{font-weight:700}   /* 장 번호 굵게(2026-12-19) */
 .grid button{padding-inline:2px;line-height:1.25;flex-direction:column;gap:3px;min-height:48px}
-.grid.books{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.grid.books{display:block}   /* 책은 분류 묶음(.bk-grp) 안의 .bk-in이 두 칸 격자(2026-12-21) */
+.bk-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .grid.books button.book-option{min-height:48px;padding:4px 6px;gap:2px;line-height:1.1;white-space:nowrap}
 .book-option .book-label{gap:2px;white-space:nowrap}
 .book-option .book-label>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -73,3 +74,28 @@ button.star-tab.on .tw{fill:#ffd24d}
 :root[data-skin="navy"] .grid.books.nt button.on .book-en,:root[data-skin="ink"] .grid.books.nt button.on .book-en,:root[data-skin="espresso"] .grid.books.nt button.on .book-en{color:var(--plat-ink)}
 :root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) :is(.grid.books,.ch-grid) button.on,:root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) .grid.books button.on .book-en{color:#e9c977}
 :root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) :is(.grid.books.nt,.ch-grid.nt) button.on,:root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) .grid.books.nt button.on .book-en{color:#d9e7f7}
+/* 책 분류 묶음(2026-12-21 제이쌤, js/books.js BOOK_GROUPS): 이름표 한 줄 "모세오경 5권"(함렛 15px) + 얇은 선.
+   첫 책 옆 빈칸(.bk-cell)의 이름표는 칸 위쪽에 붙고, 선은 옆 책 상자 뒤로 숨음(.bk-in>button z-index).
+   두 번째·네 번째 묶음 = 회색 띠(오른쪽 화면 끝까지) + 이름표 오른쪽(.r, "──── 12권 역사서") → 좌우좌우좌 */
+.bk-grp{padding:7px 0 10px}
+.bk-in>button{position:relative;z-index:1}
+.bk-grp .lab{display:flex;align-items:center;gap:7px;color:var(--gold-t);white-space:nowrap}
+.grid.books.nt .lab{color:var(--plat-t)}
+.bk-grp .lab b{font:700 15px/1.2 "Hahmlet","Noto Serif KR",serif;letter-spacing:.01em}
+.bk-grp .lab small{font:600 11.5px/1.2 var(--ui);opacity:.8}
+.bk-grp .lab::after{content:"";flex:1;min-width:10px;height:1px;background:currentColor;opacity:.35}
+.bk-grp .r .lab{flex-direction:row-reverse}
+.bk-name{margin:0 2px 6px}
+.bk-cell{min-width:0;padding:7px 0 0 2px}
+.bk-cell .lab{width:calc(100% + 30px)}
+.bk-cell.r{padding:7px 2px 0 0}
+.bk-cell.r .lab{margin-left:-30px}
+.bk-grp:nth-child(even){background:color-mix(in srgb,var(--ink) 11%,transparent);margin:0 calc((100% - 100vw) / 2) 0 -6px;padding-right:calc((100vw - 100%) / 2);padding-left:6px;border-radius:14px 0 0 14px}
+/* 별 탭(2026-12-21 제이쌤): 버튼 바탕 = 밝은 화면 퓨어 화이트 / 어두운 화면 퓨어 블랙, 고르면 테두리만 금빛 글로우.
+   별 탭을 고르면 목록 바탕도 흰색/검정, 탭 밑 선은 금색 + 은은한 금빛 */
+.book-tabs>button.star-tab,.book-tabs>button.star-tab.on{background:#fff;color:#1a1a1a}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.star-tab{background:#000;color:#f4ecd4}
+.book-tabs>button.star-tab.on{border-color:#e2b43c;box-shadow:0 0 0 1px #e2b43c,0 0 12px 2px rgba(240,190,60,.65)}
+#sheet:has(.book-tabs.st){--bg:#fff;background:#fff}
+:root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) #sheet:has(.book-tabs.st){--bg:#000;background:#000}
+.book-tabs.st{border-bottom-color:var(--gold-line);box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg),0 3px 7px -2px var(--gold-glow)}
