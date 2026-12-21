@@ -38,13 +38,15 @@ button.star-tab.on .tw{fill:#ffd24d}
 @media (prefers-reduced-motion:reduce){.star-tab .tw{animation:none}}
 
 /* 장 고르기(2026-12-21 제이쌤): 제목 D안 + 10장마다 지그재그 회색 띠 + '빛 아주 살짝' 테두리(왼쪽 위 밝게, 오른쪽 아래 어둡게) */
-.ch-head{margin:10px 0 6px}
+.ch-head{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0 8px}   /* 제목 고정: 장 번호·회색 띠가 밑으로 지나감 */
+.ch-head::after{content:"";position:absolute;z-index:-1;top:-10px;bottom:0;left:calc((100% - 100vw) / 2);right:calc((100% - 100vw) / 2);background:var(--bg)}   /* 양옆 여백까지 바탕색(화면 끝까지 닿는 회색 띠를 덮음) */
+.ch-head.hint-head::before{left:calc((100% - 100vw) / 2);right:calc((100% - 100vw) / 2)}   /* 더있어요 그림자도 화면 폭 전체 */
 .ch-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ch-pill{font:700 11.5px/1 var(--ui);padding:6px 10px;border-radius:99px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);letter-spacing:.04em;white-space:nowrap}
 #sheet h2.ch-title{text-align:center;font:700 30px/1.15 "Hahmlet","Noto Serif KR",serif;color:var(--ink);margin:12px 0 0}
 .ch-en{text-align:center;font:italic 400 16px/1.5 "EB Garamond",serif;color:var(--muted)}
 .ch-bar{display:block;width:36px;height:3px;border-radius:2px;background:var(--accent);margin:8px auto 0}
-.ch-grid{margin-top:6px}
+.ch-grid{margin-top:0}
 .ch-grp{padding:6px 0}
 .ch-grp:nth-child(even){background:color-mix(in srgb,var(--ink) 11%,transparent)}
 /* 11–20·51–60…은 오른쪽 화면 끝까지, 31–40·71–80…은 왼쪽 화면 끝까지(% = 칸 폭이라 화면 끝까지 거리 = (100vw-100%)/2) */
