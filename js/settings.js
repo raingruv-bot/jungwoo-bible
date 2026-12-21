@@ -179,18 +179,37 @@ function openSettings(){
   sync();
 }
 
-/* 안내 팝업: 읽기 화면에 들어오면 아래쪽에 떠 있다가, 화면을 터치하면 천천히 사라져요 */
+/* 안내 팝업(2026-12-21 제이쌤): 읽기 화면에 들어오면 아래쪽에 뜨고 10초(HINT_STAY) 뒤 3초(HINT_FADE) 동안 사라져요.
+   - 상자를 누르고 있으면(사라지는 중이어도) 다시 또렷하게, 손을 떼면 1초(HINT_FADE_UP) 동안 사라짐
+   - 상자 밖을 누르면 바로 꺼지고, 그 터치로는 구절이 선택되지 않아요(hintTap) */
+const HINT_STAY=10000,HINT_FADE=3000,HINT_FADE_UP=1000;
+let hintTimer=0,hintHeld=false;
+function hintFade(ms){
+  const h=$("#hint");clearTimeout(hintTimer);
+  h.style.transition=`opacity ${ms}ms ease,visibility 0s linear ${ms}ms`;h.classList.add("fading");h.classList.remove("show");
+  hintTimer=setTimeout(hideHint,ms);
+}
+function hideHint(){
+  const h=$("#hint");clearTimeout(hintTimer);hintTimer=0;hintHeld=false;
+  if(!h.classList.contains("show")&&!h.classList.contains("fading"))return;   // 이미 꺼져 있으면 할 일 없음
+  h.classList.remove("show","fading");h.style.transition="";h.classList.add("now");void h.offsetWidth;h.classList.remove("now");
+}
 function showHint(){
   if(tab!=="read"||sel.size||cardV!==null)return;
-  $("#hint").classList.remove("slow");
-  $("#hint").classList.add("show");
+  const h=$("#hint");clearTimeout(hintTimer);h.style.transition="";h.classList.remove("fading");
+  h.classList.add("show");hintTimer=setTimeout(()=>hintFade(HINT_FADE),HINT_STAY);
 }
-// 안내가 떠 있을 때 화면을 누르면 안내는 바로 꺼지고, 그 터치로는 구절이 선택되지 않아요(hintTap, 2026-12-17)
 let hintTap=false;
-document.addEventListener("pointerdown",()=>{
-  const h=$("#hint");hintTap=h.classList.contains("show");if(!hintTap)return;
-  h.classList.remove("slow","show");h.classList.add("now");void h.offsetWidth;h.classList.remove("now");
+document.addEventListener("pointerdown",e=>{
+  const h=$("#hint");hintTap=h.classList.contains("show")||h.classList.contains("fading");if(!hintTap)return;
+  if(h.contains(e.target)){   // 상자를 누름 → 다시 또렷하게(바로), 떼면 1초 동안 사라짐
+    clearTimeout(hintTimer);hintHeld=true;h.style.transition="none";h.classList.remove("fading");h.classList.add("show");return;
+  }
+  hideHint();
 },{capture:true,passive:true});
+const hintLetGo=()=>{if(hintHeld){hintHeld=false;hintFade(HINT_FADE_UP)}};
+document.addEventListener("pointerup",hintLetGo,{capture:true,passive:true});
+document.addEventListener("pointercancel",hintLetGo,{capture:true,passive:true});
 
 /* 삼성 인터넷 '어둡게 보기' 안내(2026-12-18): 이 기능은 앱이 그린 어두운 화면 위에 한 번 더 어둡게 칠해요(color-scheme 알림도 안 들어요).
    앱은 그 메뉴가 켜졌는지 알 수 없어서, 삼성 인터넷 + 어두운 화면일 때 한 번만 알려 줘요. 화면 설정 '화면 색' 아래에도 늘 한 줄 있어요 */

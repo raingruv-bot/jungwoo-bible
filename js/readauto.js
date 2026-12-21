@@ -7,6 +7,13 @@
    - 장 끝까지 읽으면 2초(AUTO_READ.hold) 멈췄다가 [다음 장으로 ›]가 저절로 눌리며 넘김 효과와 함께 다음 장 → 이어서 계속.
    - 화면을 만지거나(스크롤·버튼 등) 키를 누르면 멈춤. 다시 누르면 지금 보이는 자리부터. */
 
+// 자동넘김 스크롤은 폰 화면 점(기기 픽셀) 단위로만 — 0.3px처럼 소수점으로 내리면 위 메뉴(sticky)가 글자와 다르게 반올림돼
+// 1~2px 흔들리며 밑 글씨가 살짝 비쳤음(2026-12-21 제이쌤 폰, DPR 3.375). 속으로 쓰는 y는 그대로 소수점
+function raScroll(y){
+  const d=devicePixelRatio||1,s=Math.round(y*d)/d;
+  if(Math.abs(s-scrollY)*d>=1)window.scrollTo(0,s);
+}
+
 // 언어 바꾸기: 바꾸기 전 화면 맨 위에 보이던 절을 기억했다가, 바꾼 뒤 그 절이 같은 높이에 오게(2026-12-17, main.js에서 옮김)
 async function setMode(m){
   if(st.mode===m)return;
@@ -121,7 +128,7 @@ function raChapter(fromTop,fromMid=false){
     if(align){   // 끌어올리기(0.7초, 천천히 출발·멈춤). 그동안 읽기 시간은 안 감
       if(align.t0===null)align.t0=now;
       const p=Math.min(1,(now-align.t0)/700),e=p<.5?2*p*p:1-2*(1-p)*(1-p);
-      y=align.from+(align.to-align.from)*e;window.scrollTo(0,y);
+      y=align.from+(align.to-align.from)*e;raScroll(y);
       if(p>=1){align=null;last=now}
       requestAnimationFrame(frame);return;
     }
@@ -158,7 +165,7 @@ function raChapter(fromTop,fromMid=false){
       const target=Math.min(max,doneAt!==null?eye-(view().bot-16):eye-anchor);
       if(target>y)y+=(target-y)*Math.min(1,dt/.8);
     }
-    if(Math.abs(y-scrollY)>=.5)window.scrollTo(0,y);
+    raScroll(y);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

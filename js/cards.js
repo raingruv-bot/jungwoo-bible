@@ -293,7 +293,7 @@ function openCards(){
   cardV=hand?hand.v:sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
   cardMenuOpen=false;cardMode=hand?hand.lang:"ko";cardHintEn=false;autoOn=false;autoVoice=false;autoStart=null;stopDragSelection();
   if(hand){autoOn=true;autoVoice=hand.voice;autoStart={b:st.b,c:st.c,v:cardHead(st.b,st.c,cardV)};autoSpinT0=document.timeline.currentTime;autoWake(true);autoFonts()}
-  $("#hint").classList.remove("show");
+  hideHint();
   const box=$("#cards");box.hidden=false;document.documentElement.style.overflow="hidden";
   box.innerHTML=CORNERS;
   const refNode=el("div",{className:"cref",role:"button",tabIndex:0,title:"책·장 고르기",onclick:openWheel,onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openWheel()}}});
@@ -303,19 +303,17 @@ function openCards(){
   drawCard();
   showCardHint();
 }
-/* 카드 가운데에 4초 동안 뜨는 좌우(장)·상하(절) 안내. Eng 버튼을 누르면 영어로 다시 떠요 */
-// 영어는 "Change / chapter" 두 줄로(한 줄이면 화면 폭을 꽉 채워서, 2026-12-17)
-const hintText=lines=>el("small",{},...lines.flatMap((t,i)=>i?[el("br"),t]:[t]));
+/* 카드 아래쪽에 6초 동안 뜨는 좌우(장)·상하(절) 안내. Eng 버튼을 누르면 영어로 다시 떠요
+   (2026-12-21 제이쌤 나안) 가로 두 칸 = [금 동그라미 아이콘][굵은 결과 / 작은 방법], 아이콘은 손가락 동작 흉내(css/settings.css g-lr·g-ud) */
 function showCardHint(){
   const box=$("#cards"),en=cardMode==="en";
   if(en)cardHintEn=true;
   clearTimeout(cardHintTimer);box.querySelector(".card-gesture-hint")?.remove();
   const hint=el("div",{className:"card-gesture-hint"},
-    el("div",{},cardIcon("h2"),hintText(en?["Change","chapter"]:["장 이동"])),
-    el("div",{},cardIcon("v2"),hintText(en?["Change","verse"]:["절 이동"])));
-  hint.querySelector("svg").classList.add("a-x");hint.querySelectorAll("svg")[1].classList.add("a-y");
+    el("div",{},el("i",{className:"g-lr"},cardIcon("h2")),el("em",{},el("b",{},en?"Chapter":"장 이동"),el("small",{},en?"swipe sideways":"좌우로 쓸기"))),
+    el("div",{},el("i",{className:"g-ud"},cardIcon("v2")),el("em",{},el("b",{},en?"Verse":"절 이동"),el("small",{},en?"swipe up/down":"위아래로 쓸기"))));
   hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
-  box.append(hint);cardHintTimer=setTimeout(()=>{hint.remove();cardHintTimer=0},4000);
+  box.append(hint);cardHintTimer=setTimeout(()=>{hint.remove();cardHintTimer=0},6000);   // 2026-12-21 4 → 5 → 6초(또렷한 시간 +1초씩)
 }
 function closeCards(fromHistory=false){
   if(cardV===null)return;

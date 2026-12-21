@@ -31,7 +31,7 @@ function paintBar(){
     :"none";
   const label=mixed?"여러 형광펜 색":hasSelectionColor?COLORS[colors[0]][1]+" 형광펜":"형광펜 색 선택";
   button.title=label;button.setAttribute("aria-label",label);
-  if(sel.size||tab!=="read")$("#hint").classList.remove("show");
+  if(sel.size||tab!=="read")hideHint();
   positionSelectionBar();
 }
 /* 선택 막대가 다음 절 첫 줄을 가리지 않게, 막대가 붙은 절 아래에 막대 높이만큼 빈자리를 둬요(2026-12-17).
