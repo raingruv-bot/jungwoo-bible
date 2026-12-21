@@ -56,3 +56,20 @@ button.star-tab.on .tw{fill:#ffd24d}
 :root[data-skin="navy"] .ch-grp>button:not(.on),:root[data-skin="ink"] .ch-grp>button:not(.on),:root[data-skin="espresso"] .ch-grp>button:not(.on){--bb:color-mix(in srgb,var(--button-border) 88%,var(--ink));border-color:color-mix(in srgb,var(--bb) 86%,#fff) color-mix(in srgb,var(--bb) 78%,#000) color-mix(in srgb,var(--bb) 78%,#000) color-mix(in srgb,var(--bb) 86%,#fff)}
 .ch-tm{position:absolute;right:calc(100% + 7px);bottom:.42em;font:700 11.5px/1 var(--ui);color:var(--accent);letter-spacing:.04em;white-space:nowrap}   /* "구약 ·" 제목 왼쪽에 작게(제목은 가운데 그대로) */
 .ch-tm.nt{right:auto;left:calc(100% + 7px)}   /* "· 신약"은 제목 오른쪽(구약 왼쪽·신약 오른쪽, 2026-12-21 제이쌤) */
+
+/* 구약 = 금빛(Goldy), 신약 = 플래티넘 화이트블루(2026-12-21 제이쌤): 책 탭·탭 밑 선, 장 고르기 제목 옆 표시·막대·알약,
+   고른 칸 — 어두운 화면 신약은 고른 책·장 칸도 플래티넘, 밝은 화면은 고른 칸(남색) 글자를 구약 금색·신약 화이트블루로 */
+:root{--gold-fill:linear-gradient(180deg,#f5de9a,#d0a74c);--gold-ink:#3b2a07;--gold-glow:rgba(226,190,100,.55);--gold-line:#d3ab52;--gold-t:#a87b22;
+ --plat-fill:linear-gradient(180deg,#fdfeff,#cbd8e9);--plat-ink:#1d3352;--plat-glow:rgba(176,203,238,.6);--plat-line:#93abc9;--plat-t:#5c7899}
+:root[data-skin="navy"],:root[data-skin="ink"],:root[data-skin="espresso"]{--gold-t:#e4c171;--plat-t:#c6d7ee;--plat-line:#b9cbe3}
+.book-tabs.ot>button.book-tab.on{background:var(--gold-fill);color:var(--gold-ink);border-color:var(--gold-line);box-shadow:0 0 0 1px var(--gold-line),0 0 12px 1px var(--gold-glow)}
+.book-tabs.nt>button.book-tab.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 12px 1px var(--plat-glow)}
+.book-tabs.ot{border-bottom-color:var(--gold-line)}.book-tabs.nt{border-bottom-color:var(--plat-line)}
+.ch-tm{color:var(--gold-t)}.ch-tm.nt{color:var(--plat-t)}
+.ch-head .ch-bar{background:var(--gold-fill)}.ch-head.nt .ch-bar{background:var(--plat-fill);box-shadow:0 0 0 .5px var(--plat-line)}
+.ch-head .ch-pill{color:var(--gold-t);border-color:color-mix(in srgb,var(--gold-line) 60%,transparent);background:color-mix(in srgb,var(--gold-line) 12%,transparent)}
+.ch-head.nt .ch-pill{color:var(--plat-t);border-color:color-mix(in srgb,var(--plat-line) 70%,transparent);background:color-mix(in srgb,var(--plat-line) 14%,transparent)}
+:root[data-skin="navy"] :is(.grid.books.nt,.ch-grid.nt) button.on,:root[data-skin="ink"] :is(.grid.books.nt,.ch-grid.nt) button.on,:root[data-skin="espresso"] :is(.grid.books.nt,.ch-grid.nt) button.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 12px 1px var(--plat-glow)}
+:root[data-skin="navy"] .grid.books.nt button.on .book-en,:root[data-skin="ink"] .grid.books.nt button.on .book-en,:root[data-skin="espresso"] .grid.books.nt button.on .book-en{color:var(--plat-ink)}
+:root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) :is(.grid.books,.ch-grid) button.on,:root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) .grid.books button.on .book-en{color:#e9c977}
+:root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) :is(.grid.books.nt,.ch-grid.nt) button.on,:root:is([data-skin="ivory"],[data-skin="snow"],[data-skin="sage"]) .grid.books.nt button.on .book-en{color:#d9e7f7}

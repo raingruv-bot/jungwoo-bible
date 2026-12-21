@@ -10,30 +10,30 @@ const APP_SHELL = [
   "./icon-512.png",
   "./card-ribbon.webp?v=3",   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(css/cards.css·js/cards.js 두 곳도 같이)
   // 화면 모양(CSS) 파일 — 인터넷 없이도 열리게 미리 저장(2026-12-18). v 숫자 = APP_VERSION(tools/bump_version.py가 같이 올려요)
-  "./css/base.css?v=2026121535",
-  "./css/read.css?v=2026121535",
-  "./css/notes.css?v=2026121535",
-  "./css/marks.css?v=2026121535",
-  "./css/books.css?v=2026121535",
-  "./css/search.css?v=2026121535",
-  "./css/settings.css?v=2026121535",
-  "./css/cards.css?v=2026121535",
+  "./css/base.css?v=2026121536",
+  "./css/read.css?v=2026121536",
+  "./css/notes.css?v=2026121536",
+  "./css/marks.css?v=2026121536",
+  "./css/books.css?v=2026121536",
+  "./css/search.css?v=2026121536",
+  "./css/settings.css?v=2026121536",
+  "./css/cards.css?v=2026121536",
   // 성경 장·절 수(작은 파일). 본문을 받기 전에도 장 넘기기·책 고르기를 해요(2026-12-18)
-  "./data/bible/counts.js?v=2026121535",
+  "./data/bible/counts.js?v=2026121536",
   // 앱 코드(js) 파일 — 기능별로 나뉘어 있어요(2026-12-18). index.html의 목록과 같게
-  "./js/core.js?v=2026121535",
-  "./js/saved.js?v=2026121535",
-  "./js/read.js?v=2026121535",
-  "./js/marks.js?v=2026121535",
-  "./js/books.js?v=2026121535",
-  "./js/search.js?v=2026121535",
-  "./js/notes.js?v=2026121535",
-  "./js/cards.js?v=2026121535",
+  "./js/core.js?v=2026121536",
+  "./js/saved.js?v=2026121536",
+  "./js/read.js?v=2026121536",
+  "./js/marks.js?v=2026121536",
+  "./js/books.js?v=2026121536",
+  "./js/search.js?v=2026121536",
+  "./js/notes.js?v=2026121536",
+  "./js/cards.js?v=2026121536",
   "./img/card-dove.webp?v=1",
-  "./js/readauto.js?v=2026121535",
-  "./js/settings.js?v=2026121535",
-  "./js/nav.js?v=2026121535",
-  "./js/main.js?v=2026121535"
+  "./js/readauto.js?v=2026121536",
+  "./js/settings.js?v=2026121536",
+  "./js/nav.js?v=2026121536",
+  "./js/main.js?v=2026121536"
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 
