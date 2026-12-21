@@ -43,7 +43,7 @@ button.star-tab.on .tw{fill:#ffd24d}
 .ch-head.hint-head::before{left:calc((100% - 100vw) / 2);right:calc((100% - 100vw) / 2)}   /* 더있어요 그림자도 화면 폭 전체 */
 .ch-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ch-pill{font:700 11.5px/1 var(--ui);padding:6px 10px;border-radius:99px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);letter-spacing:.04em;white-space:nowrap}
-#sheet h2.ch-title{text-align:center;font:700 30px/1.15 "Hahmlet","Noto Serif KR",serif;color:var(--ink);margin:12px 0 0}
+#sheet h2.ch-title{position:relative;width:max-content;margin-inline:auto!important;font:700 30px/1.15 "Hahmlet","Noto Serif KR",serif;color:var(--ink);margin:12px 0 0}
 .ch-en{text-align:center;font:italic 400 16px/1.5 "EB Garamond",serif;color:var(--muted)}
 .ch-bar{display:block;width:36px;height:3px;border-radius:2px;background:var(--accent);margin:8px auto 0}
 .ch-grid{margin-top:0}
@@ -54,3 +54,4 @@ button.star-tab.on .tw{fill:#ffd24d}
 .ch-grp:nth-child(4n){margin:0 -6px 0 calc((100% - 100vw) / 2);padding-left:calc((100vw - 100%) / 2);padding-right:6px;border-radius:0 14px 14px 0}
 .ch-grp>button:not(.on){--bb:color-mix(in srgb,var(--button-border) 72%,var(--ink));border-color:color-mix(in srgb,var(--bb) 55%,#fff) color-mix(in srgb,var(--bb) 86%,#000) color-mix(in srgb,var(--bb) 86%,#000) color-mix(in srgb,var(--bb) 55%,#fff)}
 :root[data-skin="navy"] .ch-grp>button:not(.on),:root[data-skin="ink"] .ch-grp>button:not(.on),:root[data-skin="espresso"] .ch-grp>button:not(.on){--bb:color-mix(in srgb,var(--button-border) 88%,var(--ink));border-color:color-mix(in srgb,var(--bb) 86%,#fff) color-mix(in srgb,var(--bb) 78%,#000) color-mix(in srgb,var(--bb) 78%,#000) color-mix(in srgb,var(--bb) 86%,#fff)}
+.ch-tm{position:absolute;right:calc(100% + 7px);bottom:.42em;font:700 11.5px/1 var(--ui);color:var(--accent);letter-spacing:.04em;white-space:nowrap}   /* "구약 ·" 제목 왼쪽에 작게(제목은 가운데 그대로) */
