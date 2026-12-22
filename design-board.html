@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>꾸미기판 · 정우의 성경 통독모드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
+<!--
+  ★ 꾸미기판(design-board.html, 2026-12-22 제이쌤) ★
+  통독모드(tong.html)를 틀 안에 '진짜 그대로' 띄우고, 그 위에서 요소를 끌고·늘리고·숨겨 보며 배치를 정하는 도구예요.
+  앱 파일은 하나도 안 고쳐요. 여기서 옮긴 건 꾸미기판 안에서만 보이는 '시험 배치'예요.
+  (진짜 앱에 반영하려면 [배치 복사] → Claude에게 붙여 주기)
+  - 배치는 이 PC 브라우저에 자동 저장(localStorage "designBoard:v1"). 통독모드의 읽던 자리·설정은 건드리지 않아요.
+  - 버튼을 더하고 싶으면 아래 ELEMENTS(폰 화면 요소)·WIDGETS(에셋 서랍) 맨 끝에 한 줄. 앞 이름(key)으로 저장하니
+    이미 해 둔 배치는 그대로 남고 새 것만 처음 자리로 나와요. key는 한 번 정하면 바꾸지 말 것.
+-->
+<style>
+:root{--b-bg:#1b1e25;--b-panel:#252932;--b-panel2:#2d323d;--b-line:#3b414e;--b-ink:#ebe7de;--b-mut:#9aa1ae;--b-acc:#e0bc68;--b-sel:#3fa9f5;--b-guide:#ff3d8b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--b-bg);color:var(--b-ink);font:13px/1.4 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+body{display:grid;grid-template-rows:auto 1fr;grid-template-columns:280px 1fr;height:100vh;overflow:hidden}
+/* 위 도구 줄 */
+#tb{grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--b-panel);border-bottom:1px solid var(--b-line)}
+#tb .sep{width:1px;align-self:stretch;background:var(--b-line);margin:0 4px}
+#tb h1{margin:0 8px 0 2px;font-size:15px;font-weight:700;color:var(--b-acc);white-space:nowrap}
+button.b{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:0 9px;border:1px solid var(--b-line);border-radius:8px;background:var(--b-panel2);color:var(--b-ink);font:inherit;line-height:1;text-align:center;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button.b:hover:not(:disabled){border-color:#596172}
+button.b:active:not(:disabled){transform:translateY(1px)}
+button.b.on{background:var(--b-acc);border-color:var(--b-acc);color:#2a2112;font-weight:700}
+button.b:disabled{opacity:.38;cursor:default}
+button.b.warn{color:#ffb4a8}
+select,input{height:32px;border:1px solid var(--b-line);border-radius:8px;background:#1f232b;color:var(--b-ink);font:inherit;padding:0 8px}
+input[type=number]{width:100%;text-align:center}
+.lab{display:inline-flex;align-items:center;gap:5px;color:var(--b-mut);white-space:nowrap}
+#gsize{width:62px}
+/* 왼쪽 판 */
+#side{overflow:auto;border-right:1px solid var(--b-line);background:var(--b-panel);padding:10px 10px 30px}
+#side h2{margin:14px 0 6px;font-size:12px;font-weight:700;color:var(--b-acc);letter-spacing:.02em}
+#side h2:first-child{margin-top:0}
+#insp .none{color:var(--b-mut);padding:10px 4px;text-align:center}
+#insp .nm{width:100%;margin-bottom:4px;text-align:left}
+#insp .selr{color:var(--b-mut);font-size:11px;margin:0 2px 8px;word-break:break-all}
+#insp .g4{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#insp .g4 label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--b-mut);text-align:center}
+#insp .opr{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--b-mut)}
+#insp .opr input{flex:1;height:auto;padding:0;border:0;background:none;accent-color:var(--b-acc)}
+#insp .opr b{min-width:36px;text-align:center;color:var(--b-ink)}
+#insp .opr button.b{min-height:26px;padding:0 6px;font-size:11px}
+#insp .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#list .sec{margin:8px 0 3px;font-size:11px;color:var(--b-mut)}
+#list .row{display:flex;align-items:center;gap:4px;margin:2px 0}
+#list .row button.pick{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--b-ink);font:inherit;font-size:12px;cursor:pointer;text-align:left}
+#list .row button.pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .row button.pick small{color:var(--b-mut);font-size:10.5px;white-space:nowrap}
+#list .row button.pick:hover{background:#ffffff0d}
+#list .row.on button.pick{border-color:var(--b-sel);background:#3fa9f51c}
+#list .row.hid button.pick span{opacity:.45;text-decoration:line-through}
+#list .row button.eye{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid var(--b-line);border-radius:6px;background:var(--b-panel2);color:var(--b-ink);cursor:pointer;font-size:13px;padding:0}
+#lib .tabs{display:flex;gap:4px;margin-bottom:6px}
+#lib .tabs button{flex:1}
+#lib .wgs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#lib .wgs button{min-height:34px;padding:4px 6px;font-size:12px;white-space:normal;line-height:1.25}
+#lib .imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#lib .imgs button{height:74px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--b-line);border-radius:8px;background:#ffffff0a;color:var(--b-mut);font-size:9.5px;cursor:pointer;overflow:hidden}
+#lib .imgs img{max-width:100%;max-height:52px;object-fit:contain;pointer-events:none}
+#lib .imgs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lib .hint,.tip{color:var(--b-mut);font-size:11px;margin:4px 2px}
+/* 가운데 무대 */
+#view{position:relative;overflow:auto}
+#stageWrap{position:relative;margin:34px 30px 30px}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.box{position:absolute}
+.box>.cap{position:absolute;bottom:100%;left:0;margin-bottom:calc(6px * var(--iz,1));font-size:calc(13px * var(--iz,1));color:var(--b-mut);white-space:nowrap}
+.box>.cap b{color:var(--b-ink)}
+.box iframe{display:block;border:0;width:100%;height:100%;background:#fff}
+#phoneBox{box-shadow:0 0 0 calc(1px * var(--iz,1)) #000,0 10px 40px #0009}
+#wsBox{box-shadow:0 0 0 calc(1.5px * var(--iz,1)) #4b5263}
+.grid{position:absolute;inset:0;pointer-events:none;display:none;
+  background-image:linear-gradient(to right,rgba(63,169,245,.28) calc(1px * var(--iz,1)),transparent 0),linear-gradient(to bottom,rgba(63,169,245,.28) calc(1px * var(--iz,1)),transparent 0);
+  background-size:var(--g,8px) var(--g,8px)}
+body.grid-on .grid{display:block}
+#ov{position:absolute;inset:0;touch-action:none;cursor:default}
+body.touchapp #ov{pointer-events:none}
+.ob{position:absolute;pointer-events:none}
+#hov{border:calc(1px * var(--iz,1)) dashed rgba(63,169,245,.8)}
+#sel{border:calc(1.5px * var(--iz,1)) solid var(--b-sel)}
+#sel.hidd{border-style:dashed;background:rgba(63,169,245,.07)}
+#sel.ghost{border-style:dashed;background:rgba(63,169,245,.15)}
+#sel i{position:absolute;width:calc(10px * var(--iz,1));height:calc(10px * var(--iz,1));margin:calc(-5px * var(--iz,1)) 0 0 calc(-5px * var(--iz,1));background:#fff;border:calc(1.5px * var(--iz,1)) solid var(--b-sel);border-radius:calc(2px * var(--iz,1))}
+#sel .tag{position:absolute;left:calc(-1.5px * var(--iz,1));bottom:100%;margin-bottom:calc(4px * var(--iz,1));padding:calc(2px * var(--iz,1)) calc(6px * var(--iz,1));border-radius:calc(4px * var(--iz,1));background:var(--b-sel);color:#fff;font:700 calc(11px * var(--iz,1))/1.3 "Malgun Gothic",sans-serif;white-space:nowrap}
+.gd{position:absolute;background:var(--b-guide);pointer-events:none}
+#loading[hidden]{display:none!important}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--b-mut);font-size:15px;pointer-events:none}
+/* 확대 조절바 */
+.zoomc{display:inline-flex;align-items:center;gap:6px;color:var(--b-mut)}
+.zoomc input[type=range]{width:130px;height:auto;padding:0;accent-color:var(--b-acc);border:0;background:none}
+.zoomc b{min-width:44px;text-align:center;color:var(--b-ink)}
+/* 글자 팝업바(글자가 든 요소를 고르면 위에 뜸) */
+#tbar{position:fixed;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:min(780px,calc(100vw - 20px));padding:6px;border:1px solid #4c5466;border-radius:12px;background:#2b303bf2;box-shadow:0 8px 28px #000a;backdrop-filter:blur(6px)}
+#tbar[hidden]{display:none}
+#tbar .tl{font-size:11px;color:var(--b-acc);font-weight:700;padding:0 2px 0 4px}
+#tbar select{height:30px;font-size:12px;padding:0 4px}
+#tbar #t-ff{width:150px}
+#tbar input{height:30px;width:54px;text-align:center;padding:0 2px}
+#tbar button.b{min-height:30px;min-width:30px;padding:0 7px}
+#tbar .seg{display:inline-flex}
+#tbar .seg button.b{border-radius:0;margin-left:-1px}
+#tbar .seg button.b:first-child{border-radius:8px 0 0 8px;margin-left:0}
+#tbar .seg button.b:last-child{border-radius:0 8px 8px 0}
+#tbar .ic{display:block;width:16px;height:12px}
+#tbar .lab2{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--b-mut)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:#000c;color:#fff;font-size:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}
+</style>
+</head><body>
+
+<div id="tb">
+  <h1>꾸미기판</h1>
+  <select id="dev" title="화면 크기"></select>
+  <button class="b" id="skin" title="밝은/어두운 모드 바꾸기"></button>
+  <button class="b" id="gridBtn" title="모눈 격자 켜기/끄기">▦ 모눈</button>
+  <label class="lab" title="모눈 한 칸 크기">칸 <input id="gsize" type="number" min="2" max="200" step="1"> px</label>
+  <span class="zoomc" title="폰 창 확대 (Ctrl+마우스 휠로도)">🔍<button class="b" id="zout">−</button><input type="range" id="zoom" min="25" max="300" step="5"><button class="b" id="zin">+</button><b id="zval">100%</b><button class="b" id="z100" title="100%로">100%</button><button class="b" id="zfit" title="한눈에 다 보이게">맞춤</button></span>
+  <button class="b" id="touch" title="켜면 진짜 앱처럼 누르고 스크롤할 수 있어요(배치는 안 바뀜)">✋ 앱 만지기</button>
+  <span class="sep"></span>
+  <button class="b" id="undo" title="되돌리기 (Ctrl+Z)">↶ 되돌리기</button>
+  <button class="b" id="redo" title="다시 하기 (Ctrl+Y)">↷</button>
+  <button class="b" id="dup" title="복제 (Ctrl+D)">⧉ 복제</button>
+  <button class="b" id="hide" title="숨기기/보이기 (H)">◐ 숨기기</button>
+  <button class="b" id="move" title="폰 ↔ 작업공간">⇄ 빼두기</button>
+  <button class="b" id="del" title="복사본·에셋 지우기 (Delete)">🗑 지우기</button>
+  <button class="b warn" id="reset" title="모든 배치를 처음으로">⟲ 처음으로</button>
+  <span class="sep"></span>
+  <button class="b" id="copy" title="모든 요소의 이름과 숫자를 글로 복사">📋 배치 복사</button>
+</div>
+
+<div id="side">
+  <h2>선택한 요소</h2>
+  <div id="insp"></div>
+  <h2>요소 목록</h2>
+  <div id="list"></div>
+  <h2>에셋 서랍 <span style="color:var(--b-mut);font-weight:400">— 누르면 작업공간에 놓여요</span></h2>
+  <div id="lib"></div>
+  <p class="tip">끌기 = 옮기기 · 모서리·변 = 크기 · 방향키 1px(Shift 10px) · Delete 지우기 · Esc 선택 풀기 · 폰 위에서 마우스 휠 = 앱 스크롤</p>
+</div>
+
+<div id="view">
+  <div id="stageWrap"><div id="stage">
+    <div class="box" id="phoneBox"><div class="cap" id="phoneCap"></div><iframe id="app" title="통독모드 화면"></iframe><div class="grid"></div></div>
+    <div class="box" id="wsBox"><div class="cap"><b>작업공간</b> — 안 쓰는 것을 빼두는 곳</div><iframe id="ws" title="작업공간"></iframe><div class="grid"></div></div>
+    <div id="ov">
+      <div class="ob" id="hov" hidden></div>
+      <div class="ob" id="sel" hidden><b class="tag"></b></div>
+      <div id="guides"></div>
+    </div>
+    <div id="loading">통독모드 화면을 불러오는 중…</div>
+  </div></div>
+</div>
+<div id="toast"></div>
+<div id="tbar" hidden>
+  <span class="tl">가 글자</span>
+  <select id="t-ff" title="글꼴(앱에서 쓰는 것만)"></select>
+  <button class="b" id="t-dn" title="작게">−</button><input type="number" id="t-fs" step="0.5" min="4" max="120" title="글자 크기(px)"><button class="b" id="t-up" title="크게">+</button>
+  <select id="t-fw" title="굵기"></select>
+  <span class="seg"><button class="b" data-al="left" title="왼쪽 정렬"><svg class="ic" viewBox="0 0 16 12"><path d="M1 1h14M1 4.5h9M1 8h14M1 11.5h9" stroke="currentColor" stroke-width="1.6"/></svg></button><button class="b" data-al="center" title="가운데 정렬"><svg class="ic" viewBox="0 0 16 12"><path d="M1 1h14M3.5 4.5h9M1 8h14M3.5 11.5h9" stroke="currentColor" stroke-width="1.6"/></svg></button><button class="b" data-al="right" title="오른쪽 정렬"><svg class="ic" viewBox="0 0 16 12"><path d="M1 1h14M6 4.5h9M1 8h14M6 11.5h9" stroke="currentColor" stroke-width="1.6"/></svg></button></span>
+  <label class="lab2" title="글자 사이 간격(px)">자간<input type="number" id="t-ls" step="0.1" min="-5" max="20"></label>
+  <select id="t-col" title="글자 색(앱 색)"></select>
+  <button class="b" id="t-reset" title="글자 모양을 원래대로">↺ 원래대로</button>
+</div>
+
+<script>
+"use strict";
+/* ══════════ 바꿔 쓰는 값(변수) ══════════ */
+// 화면 크기: 여기 숫자만 고치거나 한 줄 더하면 위 고르기 칸에 나와요(CSS px, 상태바·버튼바 뺀 앱 화면)
+const DEVICES=[
+  {id:"jw",  name:"정우 S24 울트라 (기본 화면)", w:320,  h:617},
+  {id:"s24", name:"갤럭시 S24 울트라",           w:384,  h:740},
+  {id:"tabL",name:"태블릿 가로",                 w:1067, h:607},
+  {id:"tabP",name:"태블릿 세로",                 w:667,  h:1007},
+];
+const APP_URL="tong.html?noframe&board";   // 틀 안에 띄우는 화면(지금 통독모드)
+const WS_W=520;                             // 작업공간 폭
+const SNAP_PX=5;                            // 안내선에 달라붙는 거리(화면에서 보이는 px)
+const GRID_DEFAULT=8;                       // 모눈 한 칸 처음 크기
+const CAP=0,GAP=56;                         // 폰과 작업공간 사이 간격
+/* 폰 화면에서 고르고 옮길 수 있는 앱 요소 [key, 이름, CSS 선택자]
+   ★ 새 요소는 맨 끝에 한 줄 더하기. key는 저장 이름이라 바꾸지 말 것 */
+const ELEMENTS=[
+  ["mark",  "통 표시",               "#tong-mark"],
+  ["header","위 메뉴 판",            "header"],
+  ["tgrow", "오늘 통독 줄",          "header .tg-row"],
+  ["from",  "시작 책",               "#tg-from"],
+  ["at",    "지금 읽는 구절",        "#tg-at"],
+  ["track", "진행 막대",             "header .tg-track"],
+  ["to",    "끝 책",                 "#tg-to"],
+  ["cur",   "새 기능 자리",          "#tg-cur"],
+  ["ragrp", "자동넘김·🔊 묶음",      "header .ra-grp"],
+  ["auto",  "자동넘김",              "#read-auto"],
+  ["tts",   "읽어 주기 🔊",          "#read-tts"],
+  ["aa",    "화면 설정(톱니 Aa)",    "#aa"],
+  ["main",  "본문",                  "#main"],
+  ["nav",   "아래 탭 판",            "nav"],
+  ["read",  "카드로 읽기",           "nav [data-tab=read]"],
+  ["find",  "검색",                  "#find"],
+  ["notes", "마이노트",              "nav [data-tab=notes]"],
+];
+/* 에셋 서랍 — 앱 코드에 있는 버튼을 그 모양 그대로 떠 와요.
+   sel = 앱 안에서 찾을 것, unhide = 잠깐 보이게 할 것(숨겨 둔 버튼), make = 앱 함수로 새로 만들기
+   ★ 새 에셋은 맨 끝에 한 줄. key 바꾸지 말 것 */
+const WIDGETS=[
+  {key:"book",  name:"책 상자 ‹ 창세기 ›",     sel:".book-control",   unhide:[".location-row"]},
+  {key:"chap",  name:"장 상자 ‹ 1장 ›",        sel:".chapter-control",unhide:[".location-row"]},
+  {key:"loc",   name:"책·장 줄 통째로",        sel:".location-row",   unhide:[".location-row"]},
+  {key:"lang",  name:"[한글|Eng] 버튼",        sel:".lang-split",     unhide:[".lang-split"]},
+  {key:"ragrp", name:"자동넘김 + 🔊",          sel:"header .ra-grp"},
+  {key:"auto",  name:"자동넘김 동그라미",      sel:"#read-auto"},
+  {key:"tts",   name:"🔊 읽어 주기",           sel:"#read-tts"},
+  {key:"aa",    name:"화면 설정(톱니 Aa)",     sel:"#aa"},
+  {key:"track", name:"진행 막대",              sel:"header .tg-track"},
+  {key:"cur",   name:"새 기능 자리(점선)",     sel:"#tg-cur"},
+  {key:"mark",  name:"통 표시",                sel:"#tong-mark"},
+  {key:"read",  name:"카드로 읽기(비둘기)",    sel:"nav [data-tab=read]"},
+  {key:"find",  name:"검색 🔍",                sel:"#find"},
+  {key:"notes", name:"M 마이노트 탭",          sel:"nav [data-tab=notes]"},
+  {key:"mchip", name:"청록 M 칩",              sel:"nav .m-chip"},
+  {key:"bar",   name:"구절 선택 막대",         sel:"#bar .wrap>div",  unhide:["#bar"]},
+  {key:"copy",  name:"복사 버튼",              sel:"#copy",           unhide:["#bar"]},
+  {key:"keep",  name:"마이노트 담기 버튼",     sel:"#keep",           unhide:["#bar"]},
+  {key:"memo",  name:"메모(연필) 버튼",        sel:"#memo",           unhide:["#bar"]},
+  {key:"hl",    name:"형광펜 버튼",            sel:"#highlight",      unhide:["#bar"]},
+  {key:"xbox",  name:"닫기 X 상자",            make:w=>w.xBox(()=>{},"닫기")},
+  {key:"xcard", name:"카드용 X 상자",          make:w=>w.xBox(()=>{},"닫기","card")},
+  // (2026-12-22 제이쌤) 🔊 둥근 버튼과 똑같은 크기·모양 + '귀에 소리가 들려오는' 그림. 진짜 🔊 옆에 잠깐 복제해서 모양을 떠 와요
+  {key:"ear",   name:"👂 귀 소리 버튼(새로)",   make:w=>{const o=w.document.querySelector("#read-tts");if(!o)return null;const b=o.cloneNode(true);
+    b.classList.remove("run");b.setAttribute("aria-label","소리 듣기");b.removeAttribute("title");b.querySelector("svg").innerHTML=EAR_SVG;o.after(b);return b}},
+  // (2026-12-22 제이쌤) 통독 체크 동그라미: 구약 = 금색 고리(다안) / 신약 = 플래티넘 고리(가안), 체크는 둘 다 세이지 초록. 모서리를 당기면 그림도 같이 커짐
+  {key:"chkOT", name:"✅ 체크 동그라미(구약 금색)", op:.5, make:w=>checkIcon(w,"#c9a54e","#d9bd7c")},
+  {key:"chkNT", name:"✅ 체크 동그라미(신약 플래티넘)", op:.5, make:w=>checkIcon(w,"#7b9dc0","#8fb0d6")},
+  // (2026-12-22 제이쌤) '3초 꾹' 안내(다안 고침): 폭 52 네모 + 위 말풍선 꼬리, [손가락] 3초 꾹 ●●● ↓ 다음/절.
+  // 세 동그라미는 지금 '꺼진 신호등'. 진짜 앱에선 누르는 동안 1초마다 하나씩 흰색으로 켜짐(F1 스타트 신호등처럼)
+  {key:"hold",  name:"💬 3초 꾹 안내(다음 절)",  make:w=>holdHint(w)},
+];
+const LD=(l,d)=>`light-dark(${l},${d})`;
+function holdHint(w){
+  const d=w.document.createElement("div"),ink=LD("#4f6f98","#b9cbe2"),line=LD("#c9d6e6","#3d4d69"),bg=LD("#fffbf0","#1a2540");
+  d.style.cssText=`position:relative;width:52px;box-sizing:border-box;padding:10px 0 11px;border-radius:14px;background:${bg};border:1.5px solid ${line};box-shadow:0 6px 18px rgba(31,58,95,.16);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-family:var(--ui);color:${LD("#2b2f36","#f1e9d6")}`;
+  const tri=(t,m,b,c)=>`<i style="position:absolute;top:${t}px;left:50%;margin-left:${m}px;width:0;height:0;border:${-m}px solid transparent;border-top:0;border-bottom:${b}px solid ${c}"></i>`;
+  const dot=`<i style="display:block;width:9px;height:9px;border-radius:50%;box-sizing:border-box;background:${LD("#d5dde8","#2c3a5c")};border:1.5px solid ${LD("#9fb6d3","#5c7899")}"></i>`;
+  d.innerHTML=tri(-8,-7,8,line)+tri(-6,-6,7,bg)+
+    `<svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:none;stroke:${ink};stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3"/><path d="M12.2 9.6a1.6 1.6 0 0 1 3.2 0v1.2"/><path d="M15.4 10.2a1.6 1.6 0 0 1 3.2 0v4.3a6 6 0 0 1-6 6h-.8a5.5 5.5 0 0 1-4.4-2.2l-2.6-3.6a1.5 1.5 0 0 1 2.3-1.9L9 14.6"/><path d="M6.4 3.6 5 2.2M14.8 3.6 16.2 2.2M10.6 1.6V.4" stroke-width="1.3"/></svg>`+
+    `<div style="font:800 24px/1 var(--ui);color:${ink};margin-top:1px">3<small style="font-size:12px">초</small></div>`+
+    `<div style="font:800 15px/1 var(--ui);color:${ink};margin-top:-2px">꾹</div>`+
+    `<div style="display:flex;flex-direction:column;gap:5px;margin-top:1px">${dot+dot+dot}</div>`+
+    `<div style="font:700 15px/1 var(--ui);color:${LD("#7fb38b","#8cc39a")};margin-top:3px">↓</div>`+
+    `<div style="font:700 13px/1.1 var(--ui);margin-top:1px">다음</div><div style="font:800 19px/1 var(--ui);margin-top:-2px">절</div>`;
+  return d;
+}
+// 체크 동그라미: 오른쪽 위가 열린 고리 + 그 틈으로 끝이 나가는 체크. 색은 밝은/어두운 화면에 따라(light-dark)
+function checkIcon(w,ringL,ringD){
+  const d=w.document.createElement("div");d.style.cssText="width:56px;height:56px;display:flex;align-items:center;justify-content:center";
+  d.innerHTML=`<svg viewBox="0 0 24 24" style="width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round"><path style="stroke:light-dark(${ringL},${ringD})" stroke-width="2.2" d="M19.79 8.87A8.6 8.6 0 1 1 14.23 4.19"/><path style="stroke:light-dark(#7fb38b,#8cc39a)" stroke-width="3.1" d="M7.8 12.6l3.3 3.3 8.6-10"/></svg>`;
+  return d;
+}
+// 귀 + 소리 파형(2026-12-22 제이쌤 확정 '너안' + 파형 '카안'): 왼쪽에서 지그재그 소리 선이 귓구멍으로 들어옴.
+// 귀 = 바깥 귓바퀴 + 안쪽 선은 좌우 뒤집은 물음표(⸮), 둘 다 🔊와 같은 2px(#read-tts svg 스타일을 받음).
+// 파형 = 1px, 밝은 화면 #3c72ae / 어두운 화면 #a3c3ea(light-dark: 앱의 color-scheme을 따름). 파형 w1은 🔊처럼 켜지면 출렁이는 자리
+const EAR_SVG='<path d="M11.3 8.7a5.6 5.6 0 0 1 11.2 0c0 3.2-1.7 4.6-3 5.8-1.2 1.1-1.7 2-1.8 3.6a3.3 3.3 0 0 1-6.1 1.6"/><path d="M19.7 10.2a2.9 2.9 0 0 0-5.5-1.2c-.4 1.4.3 2.4 1.3 3 .8.5 1 1.2.9 2.2"/><path class="w1" stroke-width="1" style="stroke:light-dark(#3c72ae,#a3c3ea)" d="M.8 13.2h2.4l.8-2.6 1.1 5.8 1.3-9.6 1.2 7.8.8-1.4h3.6"/>';
+// 그림 에셋(앱 폴더 안 그림). 카드 배경 66장은 앱의 CARD_BACKGROUNDS에서 읽어 와요
+const IMAGES=[
+  ["카드 비둘기","img/card-dove.webp?v=1"],["카드 리본","card-ribbon.webp?v=3"],["촛대 전체","img/stars/menorah_full.webp"],["촛대 윗부분","img/stars/menorah_top.webp"],
+  ["일곱 교회","img/stars/seven_churches.webp"],["일곱 말씀(십자가)","img/stars/seven_cross.webp"],["나는 …이다","img/stars/seven_iam.webp"],["참회시","img/stars/seven_penitential.webp"],
+  ...["01","02","03","06","07","09","11","14","15","16","19","20","21","23","26","28","30","32","34","36","39","40","42","43","45","48","50","51","54","56","57","59","60","61"].map(n=>["별 "+n,`img/stars/star${n}.webp`]),
+  ["앱 아이콘","apple-touch-icon.png"],
+];
+
+/* ══════════ 저장 ══════════ */
+const SKEY="designBoard:v1";
+const fresh=()=>({v:1,device:"jw",skin:"light",grid:{on:false,size:GRID_DEFAULT},zoom:1,seq:1,phone:{},ws:[]});
+let S=(()=>{try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.v===1)return Object.assign(fresh(),s)}catch{}return fresh()})();
+if(!DEVICES.some(d=>d.id===S.device))S.device=DEVICES[0].id;
+if(!S.zoomV){S.zoom=1;S.zoomV=1}   // 확대 조절바(2026-12-22): 기본 100%
+let saveT=0;
+const saveNow=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch{}};
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,150)};
+addEventListener("beforeunload",saveNow);
+
+const $=s=>document.querySelector(s);
+const EL=Object.fromEntries(ELEMENTS.map(([key,name,sel])=>[key,{key,name,sel}]));
+const WG=Object.fromEntries(WIDGETS.map(w=>[w.key,w]));
+const dev=()=>DEVICES.find(d=>d.id===S.device);
+const P=()=>(S.phone[S.device]||={orig:{},items:[]});
+const O=key=>(P().orig[key]||={});
+const wsH=()=>Math.max(740,dev().h);
+const r1=v=>Math.round(v*10)/10;
+let Z=1;               // 지금 확대 배율
+let ready=false;
+let A={win:null,doc:null},W={win:null,doc:null};
+let sel=null;          // 고른 요소 id ("o:key" = 앱 요소, "c12" = 복사본·에셋)
+let hover=null;
+const nodes=new Map(); // id → 붙여 둔 복사본 겉상자
+const cache=new Map(); // 떠 온 모양(src → {html,w,h})
+
+/* ══════════ 되돌리기 ══════════ */
+const undoS=[],redoS=[];
+const snapJSON=()=>JSON.stringify({phone:S.phone,ws:S.ws,seq:S.seq});
+function pushUndo(){undoS.push(snapJSON());if(undoS.length>300)undoS.shift();redoS.length=0;paintBtns()}
+function restoreJSON(j){const o=JSON.parse(j);S.phone=o.phone;S.ws=o.ws;S.seq=o.seq;if(sel&&!getItem(sel))sel=null;render()}
+function doUndo(){if(!undoS.length)return;redoS.push(snapJSON());restoreJSON(undoS.pop());toast("되돌렸어요")}
+function doRedo(){if(!redoS.length)return;undoS.push(snapJSON());restoreJSON(redoS.pop())}
+
+/* ══════════ 요소 찾기 ══════════ */
+function getItem(id){
+  if(!id)return null;
+  if(id.startsWith("o:")){const key=id.slice(2);return EL[key]?{kind:"orig",key,where:"phone",id}:null}
+  let it=P().items.find(x=>x.id===id);if(it)return{kind:"copy",it,where:"phone",id};
+  it=S.ws.find(x=>x.id===id);if(it)return{kind:"copy",it,where:"ws",id};
+  return null;
+}
+const origEl=key=>A.doc?.querySelector(EL[key].sel);
+const isOut=key=>S.ws.some(i=>i.back===key);
+function rectOf(id){
+  const g=getItem(id);if(!g)return null;
+  if(g.kind==="orig"){const e=origEl(g.key);if(!e)return null;const r=e.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height}}
+  return{x:g.it.x,y:g.it.y,w:g.it.w,h:g.it.h};
+}
+function nameOf(id){const g=getItem(id);if(!g)return"";return g.kind==="orig"?(P().orig[g.key]?.name||EL[g.key].name):g.it.name}
+function isHid(id){const g=getItem(id);if(!g)return false;return g.kind==="orig"?!!(P().orig[g.key]?.hid||isOut(g.key)):!!g.it.hid}
+function shown(id){const r=rectOf(id);if(!r||(r.w<1&&r.h<1))return false;if(getItem(id).kind==="orig"){const e=origEl(id.slice(2));if(!e.getClientRects().length)return false}return true}
+const newId=()=>"c"+(S.seq++);
+
+/* ══════════ 앱 요소 옮기기(앱 화면에 덧씌우는 스타일) ══════════ */
+function origCSS(){
+  let t="";
+  const keys=new Set([...Object.keys(P().orig),...S.ws.filter(i=>i.back).map(i=>i.back)]);
+  for(const key of keys){
+    const e=EL[key];if(!e)continue;const o=P().orig[key]||{},d=[];
+    if(o.dx||o.dy)d.push(`translate:${o.dx||0}px ${o.dy||0}px`);
+    if(o.w!=null)d.push(`width:${o.w}px`,"min-width:0","max-width:none","flex:none","box-sizing:border-box");
+    if(o.h!=null)d.push(`height:${o.h}px`,"min-height:0","max-height:none","box-sizing:border-box");
+    if(o.hid||isOut(key))d.push("visibility:hidden");
+    if(o.op!=null)d.push(`opacity:${o.op}`);
+    if(d.length)t+=`${e.sel}:not(#db-layer *){${d.map(x=>x+"!important").join(";")}}\n`;
+  }
+  return t;
+}
+function applyOrig(){const s=A.doc?.getElementById("db-style");if(s)s.textContent=origCSS()}
+// 앱 요소를 rect(폰 화면 기준) 자리에 맞춤. 크기를 바꾸면 이웃이 움직이므로 재고 나서 옮겨요
+function setOrigRect(key,r,resize){
+  const o=O(key);
+  if(resize){o.w=Math.max(2,Math.round(r.w));o.h=Math.max(2,Math.round(r.h))}
+  applyOrig();
+  const cur=rectOf("o:"+key);if(!cur)return;
+  o.dx=r1((o.dx||0)+Math.round(r.x)-cur.x);o.dy=r1((o.dy||0)+Math.round(r.y)-cur.y);
+  if(Math.abs(o.dx)<.05)o.dx=0;if(Math.abs(o.dy)<.05)o.dy=0;
+  applyOrig();
+}
+function setRect(id,r,resize){
+  const g=getItem(id);if(!g)return;
+  if(g.kind==="orig")return setOrigRect(g.key,r,resize);
+  g.it.x=Math.round(r.x);g.it.y=Math.round(r.y);
+  if(resize){g.it.w=Math.max(2,Math.round(r.w));g.it.h=Math.max(2,Math.round(r.h))}
+  const n=nodes.get(id);if(n)place(n,g.it);
+}
+
+/* ══════════ 모양 떠 오기(앱 버튼을 계산된 스타일 그대로 복사) ══════════ */
+function copyStyles(src,dst,win){
+  if(src.nodeType!==1)return;
+  const cs=win.getComputedStyle(src);let t="";
+  for(let i=0;i<cs.length;i++){const p=cs[i];t+=`${p}:${cs.getPropertyValue(p)};`}
+  dst.setAttribute("style",t);
+  const a=src.children,b=dst.children;
+  for(let i=0;i<a.length&&i<b.length;i++)copyStyles(a[i],b[i],win);
+}
+function snap(src){
+  if(cache.has(src))return cache.get(src);
+  const d=A.doc,w=A.win;if(!d)return null;
+  const st=d.getElementById("db-style");st.disabled=true;   // 꾸미기판이 옮긴 것·숨긴 것 빼고 원래 모양으로
+  const undo=[];let e=null;
+  try{
+    if(src.startsWith("orig:"))e=d.querySelector(EL[src.slice(5)]?.sel);
+    else if(src.startsWith("w:")){
+      const wg=WG[src.slice(2)];
+      if(wg){
+        for(const u of wg.unhide||[])d.querySelectorAll(u).forEach(n=>{
+          if(n.classList.contains("tg-hide")){n.classList.remove("tg-hide");undo.push(()=>n.classList.add("tg-hide"))}
+          if(n.hidden){n.hidden=false;undo.push(()=>n.hidden=true)}});
+        if(wg.make&&(e=wg.make(w))?.isConnected)undo.push(()=>e.remove());
+        else if(wg.make){if(!e)return null;const box=d.createElement("div");box.style.cssText="position:fixed;left:0;top:0;z-index:-1";box.append(e);d.body.append(box);undo.push(()=>box.remove())}
+        else e=d.querySelector(wg.sel);
+      }
+    }
+    if(!e)return null;
+    const r=e.getBoundingClientRect();if(r.width<1&&r.height<1)return null;
+    const c=e.cloneNode(true);copyStyles(e,c,w);
+    c.removeAttribute("hidden");
+    const fix={position:"relative",left:"0",top:"0",right:"auto",bottom:"auto",margin:"0",translate:"none",transform:"none",transition:"none",
+      width:"100%",height:"100%","box-sizing":"border-box",visibility:"visible","pointer-events":"none"};
+    for(const [k,v] of Object.entries(fix))c.style.setProperty(k,v);
+    const res={html:c.outerHTML,w:r.width,h:r.height};cache.set(src,res);return res;
+  }finally{undo.reverse().forEach(f=>f());st.disabled=false}
+}
+function place(n,it){
+  n.style.left=it.x+"px";n.style.top=it.y+"px";n.style.width=it.w+"px";n.style.height=it.h+"px";
+  n.style.display=it.hid?"none":"block";
+  n.style.opacity=it.op!=null?it.op:"";
+}
+function mount(it,where){
+  const doc=where==="phone"?A.doc:W.doc,layer=doc.getElementById(where==="phone"?"db-layer":"dbws");
+  const n=doc.createElement("div");n.dataset.dbid=it.id;n.style.cssText="position:absolute;overflow:visible";
+  if(it.src.startsWith("img:")){
+    const im=doc.createElement("img");im.src=it.src.slice(4);im.draggable=false;im.style.cssText="display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none";n.append(im);
+  }else{
+    const s=snap(it.src);
+    if(s)n.innerHTML=s.html;
+    else n.innerHTML=`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border:1px dashed #999;color:#999;font:12px sans-serif;text-align:center">${it.name}<br>(앱에서 못 찾음)</div>`;
+  }
+  place(n,it);layer.append(n);nodes.set(it.id,n);
+}
+function mountAll(){
+  nodes.clear();
+  A.doc.getElementById("db-layer").replaceChildren();W.doc.getElementById("dbws").replaceChildren();
+  P().items.forEach(i=>mount(i,"phone"));S.ws.forEach(i=>mount(i,"ws"));
+}
+
+/* ══════════ 그리기 ══════════ */
+function render(){
+  if(!ready)return;
+  applyOrig();mountAll();paintList();paintInsp();paintBtns();save();
+}
+const off=where=>where==="phone"?{x:0,y:CAP}:{x:dev().w+GAP,y:CAP};
+const size=where=>where==="phone"?{w:dev().w,h:dev().h}:{w:WS_W,h:wsH()};
+function layoutStage(){
+  const d=dev();
+  const pb=$("#phoneBox"),wb=$("#wsBox");
+  Object.assign(pb.style,{left:"0px",top:CAP+"px",width:d.w+"px",height:d.h+"px"});
+  Object.assign(wb.style,{left:(d.w+GAP)+"px",top:CAP+"px",width:WS_W+"px",height:wsH()+"px"});
+  $("#phoneCap").innerHTML=`<b>${d.name}</b> ${d.w}×${d.h}`;
+  const sw=d.w+GAP+WS_W,sh=CAP+Math.max(d.h,wsH());
+  const v=$("#view");
+  Z=Math.min(3,Math.max(.25,Number(S.zoom)||1));
+  $("#zoom").value=Math.round(Z*100);$("#zval").textContent=Math.round(Z*100)+"%";
+  const stg=$("#stage");stg.style.width=sw+"px";stg.style.height=sh+"px";stg.style.transform=`scale(${Z})`;
+  stg.style.setProperty("--iz",1/Z);
+  $("#stageWrap").style.width=sw*Z+"px";$("#stageWrap").style.height=sh*Z+"px";
+  document.querySelectorAll(".grid").forEach(g=>g.style.setProperty("--g",S.grid.size+"px"));
+  document.body.classList.toggle("grid-on",!!S.grid.on);
+}
+function stageRect(id){const g=getItem(id);if(!g)return null;const r=rectOf(id);if(!r)return null;const o=off(g.where);return{x:r.x+o.x,y:r.y+o.y,w:r.w,h:r.h}}
+function drawBox(elm,r){elm.hidden=!r;if(r)Object.assign(elm.style,{left:r.x+"px",top:r.y+"px",width:r.w+"px",height:r.h+"px"})}
+const HANDLES=["nw","n","ne","e","se","s","sw","w"];
+const hpos=(h,r)=>({x:r.x+(h.includes("w")?0:h.includes("e")?r.w:r.w/2),y:r.y+(h.includes("n")?0:h.includes("s")?r.h:r.h/2)});
+function frame(){
+  requestAnimationFrame(frame);
+  if(!ready)return;
+  const sb=$("#sel");
+  let r=null;
+  if(drag?.ghost){const o=off(drag.ghost.where);r={...drag.ghost.r,x:drag.ghost.r.x+o.x,y:drag.ghost.r.y+o.y}}
+  else if(sel)r=stageRect(sel);
+  drawBox(sb,r);
+  if(r){
+    sb.classList.toggle("hidd",isHid(sel));sb.classList.toggle("ghost",!!drag?.ghost);
+    const rr=rectOf(sel)||r;
+    sb.querySelector(".tag").textContent=`${nameOf(sel)} · ${Math.round(drag?.ghost?drag.ghost.r.x:rr.x)}, ${Math.round(drag?.ghost?drag.ghost.r.y:rr.y)} · ${Math.round(r.w)}×${Math.round(r.h)}`;
+    let hs=sb.querySelectorAll("i");
+    if(!hs.length){HANDLES.forEach(h=>{const i=document.createElement("i");i.dataset.h=h;i.style.cursor=h+"-resize";sb.append(i)});hs=sb.querySelectorAll("i")}
+    hs.forEach(i=>{const p=hpos(i.dataset.h,{x:0,y:0,w:r.w,h:r.h});i.style.left=p.x+"px";i.style.top=p.y+"px";i.hidden=!!drag?.ghost})
+  }
+  drawBox($("#hov"),!drag&&hover&&hover!==sel?stageRect(hover):null);
+  paintInspNums();
+  applyText();placeTbar();
+}
+
+/* ══════════ 누르기·끌기 (마우스·손가락 같이: Pointer Events) ══════════ */
+let drag=null;
+function toStage(e){const r=$("#stage").getBoundingClientRect();return{x:(e.clientX-r.left)/Z,y:(e.clientY-r.top)/Z}}
+function whereAt(p){for(const w of ["phone","ws"]){const o=off(w),s=size(w);if(p.x>=o.x&&p.y>=o.y&&p.x<=o.x+s.w&&p.y<=o.y+s.h)return w}return null}
+const inR=(p,r)=>p.x>=r.x&&p.y>=r.y&&p.x<=r.x+r.w&&p.y<=r.y+r.h;
+function hitAt(p){
+  const w=whereAt(p);if(!w)return null;const o=off(w),q={x:p.x-o.x,y:p.y-o.y};
+  const list=w==="phone"?P().items:S.ws;
+  for(let i=list.length-1;i>=0;i--){const it=list[i];if(!it.hid&&inR(q,it))return it.id}
+  if(w==="phone"){
+    let best=null,ba=Infinity;
+    for(const k of Object.keys(EL)){const id="o:"+k;if(isHid(id)||!shown(id))continue;const r=rectOf(id);if(inR(q,r)&&r.w*r.h<ba){ba=r.w*r.h;best=id}}
+    return best;
+  }
+  return null;
+}
+function handleAt(p,touch){
+  if(!sel)return null;const r=stageRect(sel);if(!r)return null;const rad=(touch?16:7)/Z;
+  for(const h of HANDLES){const q=hpos(h,r);if(Math.abs(p.x-q.x)<=rad&&Math.abs(p.y-q.y)<=rad)return h}
+  return null;
+}
+// 안내선 후보(같은 곳에 있는 다른 요소들의 왼쪽·가운데·오른쪽 / 위·가운데·아래 + 화면 끝·가운데)
+function cands(where,exId){
+  const s=size(where),xs=[0,s.w/2,s.w],ys=[0,s.h/2,s.h];
+  const exEl=exId?.startsWith("o:")?origEl(exId.slice(2)):null;
+  const ids=where==="phone"?[...Object.keys(EL).map(k=>"o:"+k),...P().items.map(i=>i.id)]:S.ws.map(i=>i.id);
+  for(const id of ids){
+    if(id===exId||isHid(id)||!shown(id))continue;
+    if(exEl&&id.startsWith("o:")){const e=origEl(id.slice(2));if(e.contains(exEl)||exEl.contains(e))continue}
+    const r=rectOf(id);xs.push(r.x,r.x+r.w/2,r.x+r.w);ys.push(r.y,r.y+r.h/2,r.y+r.h);
+  }
+  return{xs,ys};
+}
+function best(vals,list,T){let b=null;for(const v of vals)for(const c of list){const d=c-v;if(Math.abs(d)<=T&&(!b||Math.abs(d)<Math.abs(b.d)))b={d,at:c}}return b}
+function snapGrid(v,T){if(!S.grid.on)return null;const g=S.grid.size,s=Math.round(v/g)*g;return Math.abs(s-v)<=T?{d:s-v,at:s}:null}
+function showGuides(where,gx,gy){
+  const box=$("#guides");box.replaceChildren();if(!where)return;
+  const o=off(where),s=size(where),t=1/Z;
+  if(gx!=null){const d=document.createElement("div");d.className="gd";Object.assign(d.style,{left:(o.x+gx-t/2)+"px",top:o.y+"px",width:t+"px",height:s.h+"px"});box.append(d)}
+  if(gy!=null){const d=document.createElement("div");d.className="gd";Object.assign(d.style,{left:o.x+"px",top:(o.y+gy-t/2)+"px",width:s.w+"px",height:t+"px"});box.append(d)}
+}
+const ov=$("#ov");
+ov.addEventListener("pointerdown",e=>{
+  if(!ready||e.button>0)return;
+  e.preventDefault();
+  const p=toStage(e),touch=e.pointerType!=="mouse";
+  const h=handleAt(p,touch);
+  if(!h){const id=hitAt(p);if(id!==sel){sel=id;paintList();paintInsp();paintBtns()}if(!id)return}
+  const g=getItem(sel),r0=rectOf(sel);
+  drag={o0:g.kind==="orig"?JSON.stringify(P().orig[g.key]||{}):null,mode:h?"resize":"move",h,p0:p,r0,where:g.where,id:sel,started:false,pushed:false,cand:{phone:cands("phone",sel),ws:cands("ws",sel)},ghost:null};
+  ov.setPointerCapture(e.pointerId);
+});
+ov.addEventListener("pointermove",e=>{
+  if(!ready)return;
+  const p=toStage(e);
+  if(!drag){const id=hitAt(p);if(id!==hover)hover=id;const h=handleAt(p,false);ov.style.cursor=h?h+"-resize":id?"move":"default";return}
+  const dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;
+  if(!drag.started){if(Math.hypot(dx,dy)<3/Z)return;drag.started=true}
+  if(!drag.pushed){pushUndo();drag.pushed=true}
+  const T=SNAP_PX/Z,r0=drag.r0;
+  if(drag.mode==="move"){
+    const tgt=whereAt(p)||drag.where;
+    let r={x:r0.x+dx,y:r0.y+dy,w:r0.w,h:r0.h};
+    if(tgt!==drag.where){const a=off(drag.where),b=off(tgt);r.x+=a.x-b.x;r.y+=a.y-b.y}
+    const c=drag.cand[tgt];
+    const bx=e.altKey?null:best([r.x,r.x+r.w/2,r.x+r.w],c.xs,T)||snapGrid(r.x,T);
+    const by=e.altKey?null:best([r.y,r.y+r.h/2,r.y+r.h],c.ys,T)||snapGrid(r.y,T);
+    if(bx)r.x+=bx.d;if(by)r.y+=by.d;
+    showGuides(tgt,bx?.at,by?.at);
+    if(tgt===drag.where){drag.ghost=null;dropGhost();setRect(drag.id,r,false)}
+    else{drag.ghost={where:tgt,r};showGhost(tgt,r)}
+  }else{
+    const h=drag.h,c=drag.cand[drag.where];
+    let x1=r0.x,y1=r0.y,x2=r0.x+r0.w,y2=r0.y+r0.h,gx=null,gy=null;
+    if(h.includes("w"))x1+=dx;if(h.includes("e"))x2+=dx;if(h.includes("n"))y1+=dy;if(h.includes("s"))y2+=dy;
+    if(e.shiftKey&&h.length===2&&r0.h>0){   // Shift = 가로세로 비율 그대로
+      const ratio=r0.w/r0.h,w=x2-x1,hh=w/ratio;if(h.includes("n"))y1=y2-hh;else y2=y1+hh}
+    if(!e.altKey){
+      if(h.includes("w")){const b=best([x1],c.xs,T)||snapGrid(x1,T);if(b){x1+=b.d;gx=b.at}}
+      if(h.includes("e")){const b=best([x2],c.xs,T)||snapGrid(x2,T);if(b){x2+=b.d;gx=b.at}}
+      if(h.includes("n")){const b=best([y1],c.ys,T)||snapGrid(y1,T);if(b){y1+=b.d;gy=b.at}}
+      if(h.includes("s")){const b=best([y2],c.ys,T)||snapGrid(y2,T);if(b){y2+=b.d;gy=b.at}}
+    }
+    if(x2-x1<4){if(h.includes("w"))x1=x2-4;else x2=x1+4}
+    if(y2-y1<4){if(h.includes("n"))y1=y2-4;else y2=y1+4}
+    showGuides(drag.where,gx,gy);
+    setRect(drag.id,{x:x1,y:y1,w:x2-x1,h:y2-y1},true);
+  }
+});
+// 다른 쪽(폰↔작업공간)으로 끄는 동안: 그쪽 화면에 반투명 미리보기, 원래 자리는 흐리게
+function srcNode(){if(!drag)return null;return drag.id.startsWith("o:")?origEl(drag.id.slice(2)):nodes.get(drag.id)}
+function showGhost(where,r){
+  if(!drag.gn||drag.gw!==where){
+    dropGhost(true);
+    const g=getItem(drag.id),base=g.kind==="orig"?{src:"orig:"+g.key,name:nameOf(drag.id)}:{src:g.it.src,name:g.it.name};
+    mount({...base,id:"db-ghost",x:0,y:0,w:Math.round(drag.r0.w),h:Math.round(drag.r0.h)},where);
+    drag.gn=nodes.get("db-ghost");nodes.delete("db-ghost");drag.gw=where;drag.gn.style.opacity=".85";
+    const sn=srcNode();if(sn){if(drag.so===undefined)drag.so=sn.style.opacity;sn.style.opacity=".3"}
+  }
+  drag.gn.style.left=Math.round(r.x)+"px";drag.gn.style.top=Math.round(r.y)+"px";
+}
+function dropGhost(keepSrc){
+  if(!drag?.gn)return;drag.gn.remove();drag.gn=null;drag.gw=null;
+  if(!keepSrc){const sn=srcNode();if(sn)sn.style.opacity=drag.so||""}
+}
+function endDrag(){
+  if(!drag)return;
+  dropGhost();
+  const d=drag;drag=null;showGuides(null);
+  if(d.ghost){if(d.o0!=null)P().orig[d.id.slice(2)]=JSON.parse(d.o0);transfer(d.id,d.ghost.where,d.ghost.r)}
+  else if(d.started)render();
+}
+ov.addEventListener("pointerup",endDrag);
+ov.addEventListener("pointercancel",endDrag);
+ov.addEventListener("pointerleave",()=>{if(!drag)hover=null});
+ov.addEventListener("wheel",e=>{   // 폰 위에서 휠 = 앱 본문 스크롤
+  if(!ready)return;const p=toStage(e);if(whereAt(p)!=="phone")return;
+  e.preventDefault();A.win.scrollBy(0,e.deltaY);
+},{passive:false});
+
+/* ══════════ 폰 ↔ 작업공간 ══════════ */
+function freeSpot(w,h,skip){
+  const its=S.ws.filter(i=>!i.hid&&i.id!==skip),m=10;
+  for(let y=12;y+h<=wsH()-8;y+=8)for(let x=12;x+w<=WS_W-8;x+=8){
+    if(!its.some(i=>x<i.x+i.w+m&&x+w+m>i.x&&y<i.y+i.h+m&&y+h+m>i.y))return{x,y};
+  }
+  return{x:12,y:12};
+}
+// 누른 것을 다른 쪽으로(r = 그쪽 기준 자리, 없으면 알아서)
+function transfer(id,where,r){
+  const g=getItem(id);if(!g||g.where===where){render();return}
+  if(g.kind==="orig"){   // 앱 요소를 작업공간으로 = 폰에선 숨기고 모양을 떠서 작업공간에
+    const s=snap("orig:"+g.key),cur=rectOf(id);
+    const w=Math.round(cur?.w||s?.w||60),h=Math.round(cur?.h||s?.h||30),at=r||freeSpot(w,h);
+    const it={id:newId(),src:"orig:"+g.key,back:g.key,name:nameOf(id),x:Math.round(at.x),y:Math.round(at.y),w,h};
+    S.ws.push(it);sel=it.id;render();toast(`'${it.name}'을(를) 작업공간에 빼 뒀어요`);return;
+  }
+  const it=g.it;
+  if(where==="phone"&&it.back){   // 빼 둔 앱 요소를 폰으로 되돌림
+    S.ws=S.ws.filter(x=>x!==it);sel="o:"+it.back;render();
+    if(r)setOrigRect(it.back,r,false);
+    render();toast(`'${nameOf(sel)}'을(를) 폰 화면에 되돌렸어요`);return;
+  }
+  const from=g.where==="phone"?P().items:S.ws,to=where==="phone"?P().items:S.ws;
+  from.splice(from.indexOf(it),1);
+  if(r){it.x=Math.round(r.x);it.y=Math.round(r.y)}
+  else if(where==="ws")Object.assign(it,freeSpot(it.w,it.h,it.id));
+  else{const s=size("phone");it.x=Math.round(Math.max(0,(s.w-it.w)/2));it.y=Math.round(Math.max(0,(s.h-it.h)/2))}
+  to.push(it);render();
+}
+
+/* ══════════ 버튼 동작 ══════════ */
+function doDup(){
+  const g=getItem(sel);if(!g)return;pushUndo();
+  const r=rectOf(sel),list=g.where==="phone"?P().items:S.ws;
+  const src=g.kind==="orig"?"orig:"+g.key:g.it.src;
+  const it={id:newId(),src,name:nameOf(sel)+" 복제",x:Math.round(r.x+12),y:Math.round(r.y+12),w:Math.round(r.w),h:Math.round(r.h)};
+  list.push(it);sel=it.id;render();toast("복제했어요");
+}
+function doHide(id=sel){
+  const g=getItem(id);if(!g)return;pushUndo();
+  if(g.kind==="orig"){const o=O(g.key);if(isOut(g.key)){toast("작업공간에 빼 둔 요소예요");undoS.pop();return}o.hid=!o.hid}
+  else g.it.hid=!g.it.hid;
+  render();
+}
+function doMove(){const g=getItem(sel);if(!g)return;pushUndo();transfer(sel,g.where==="phone"?"ws":"phone",null)}
+function doDel(){
+  const g=getItem(sel);if(!g)return;
+  if(g.kind==="orig"){doHide();return}
+  pushUndo();
+  if(g.it.back){transfer(sel,"phone",null);return}
+  const list=g.where==="phone"?P().items:S.ws;list.splice(list.indexOf(g.it),1);sel=null;render();toast("지웠어요 (되돌리기로 살릴 수 있어요)");
+}
+function doReset(){
+  if(!confirm("모든 화면 크기의 배치와 작업공간을 처음으로 되돌릴까요?\n(실수였으면 [되돌리기]로 다시 살릴 수 있어요)"))return;
+  pushUndo();S.phone={};S.ws=[];sel=null;render();toast("처음 배치로 돌아왔어요");
+}
+function addAsset(src,name){
+  if(!ready)return;
+  const put=(w,h)=>{pushUndo();const at=freeSpot(w,h);const it={id:newId(),src,name,x:at.x,y:at.y,w:Math.round(w),h:Math.round(h)};const op=WG[src.slice(2)]?.op;if(src.startsWith("w:")&&op!=null)it.op=op;S.ws.push(it);sel=it.id;render()};
+  if(src.startsWith("img:")){
+    const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,180/w,180/h);put(w*k,h*k)};
+    im.onerror=()=>toast("그림을 못 불러왔어요");im.src=src.slice(4);
+  }else{const s=snap(src);if(!s){toast("앱에서 이 버튼을 못 찾았어요");return}put(s.w,s.h)}
+}
+function setSkin(s){
+  S.skin=s;
+  try{A.win.eval(`st.skin=${JSON.stringify(s)};applyLook()`)}catch(err){console.warn(err)}
+  syncWsLook();cache.clear();render();paintTop();
+}
+function syncWsLook(){   // 작업공간도 앱과 같은 색 변수·글꼴 설정
+  const a=A.doc.documentElement,b=W.doc.documentElement;
+  [...b.attributes].forEach(x=>b.removeAttribute(x.name));[...a.attributes].forEach(x=>b.setAttribute(x.name,x.value));
+  W.doc.body.className=A.doc.body.className;
+}
+function setDevice(id){
+  S.device=id;sel=null;hover=null;layoutStage();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.clear();render();paintTop()}));
+}
+
+/* ══════════ 배치 복사(글로) ══════════ */
+function layoutText(){
+  const d=dev(),st=A.doc.getElementById("db-style");
+  const f=v=>Math.round(v*10)/10;
+  const nat={};st.disabled=true;
+  for(const k of Object.keys(EL)){const r=rectOf("o:"+k);if(r)nat[k]=r}
+  st.disabled=false;
+  const L=[];const now=new Date();
+  L.push(`[꾸미기판 배치] ${now.toLocaleString("ko-KR")}`);
+  L.push(`기기: ${d.name} (${d.w}×${d.h}) · 화면: ${S.skin==="dark"?"어두운":"밝은"} 모드 · 단위 px(왼쪽 위 = 0,0)`);
+  L.push("","■ 폰 화면 — 앱 요소");
+  for(const k of Object.keys(EL)){
+    const id="o:"+k,r=rectOf(id),o=P().orig[k]||{};
+    if(!r){L.push(`- ${nameOf(id)} [${EL[k].sel}] (화면에 없음)`);continue}
+    const n=nat[k],moved=n&&(Math.abs(n.x-r.x)>.4||Math.abs(n.y-r.y)>.4||Math.abs(n.w-r.w)>.4||Math.abs(n.h-r.h)>.4);
+    let s=`- ${nameOf(id)} [${EL[k].sel}] x ${f(r.x)} · y ${f(r.y)} · 가로 ${f(r.w)} · 세로 ${f(r.h)}`;
+    if(o.op!=null)s+=` · 투명도 ${Math.round(o.op*100)}%`;
+    if(isOut(k))s+=" (작업공간으로 빼 둠)";else if(o.hid)s+=" (숨김)";
+    if(o.t)s+=" · 글자: "+tDesc(o.t);
+    if(moved)s+=`  ← 바뀜 (원래 x ${f(n.x)} · y ${f(n.y)} · 가로 ${f(n.w)} · 세로 ${f(n.h)})`;
+    L.push(s);
+  }
+  const desc=it=>it.src.startsWith("img:")?`그림 ${it.src.slice(4)}`:it.src.startsWith("w:")?`에셋 ${WG[it.src.slice(2)]?.sel||WG[it.src.slice(2)]?.name||""}`:`앱 요소 ${EL[it.src.slice(5)]?.sel||""}`;
+  const line=it=>`- ${it.name} [${desc(it)}] x ${it.x} · y ${it.y} · 가로 ${it.w} · 세로 ${it.h}${it.t?" · 글자: "+tDesc(it.t):""}${it.op!=null?` · 투명도 ${Math.round(it.op*100)}%`:""}${it.hid?" (숨김)":""}`;
+  L.push("","■ 폰 화면 — 더한 것(복제·에셋)");
+  if(P().items.length)P().items.forEach(it=>L.push(line(it)));else L.push("- 없음");
+  L.push("","■ 작업공간(빼 둔 것)");
+  if(S.ws.length)S.ws.forEach(it=>L.push(line(it)+(it.back?" (폰에서 빼 둠)":"")));else L.push("- 없음");
+  return L.join("\n");
+}
+async function copyLayout(){
+  if(!ready)return;const t=layoutText();
+  try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
+  toast("배치를 글로 복사했어요 — Claude에게 붙여 넣어 주세요");
+}
+
+/* ══════════ 글자 팝업바: 글꼴·크기·굵기·정렬·자간·색 (2026-12-22) ══════════
+   칸 크기와 따로 글자만 바꿔요. 크기는 요소 안 글자들을 같은 비율로(큰 글자·작은 글자 차이 그대로).
+   앱 요소는 꾸미기판 스타일(db-text)로 덧씌우고, 복사본·에셋도 같은 방식 */
+const FONTS=[["","원래 글꼴"],["var(--ui)","노토 산스 KR · 앱 기본 고딕"],['"Noto Serif KR",serif',"노토 세리프 KR · 읽기 기본"],['"Hahmlet",serif',"함렛"],['"Gowun Batang",serif',"고운 바탕"],['"Gowun Dodum",sans-serif',"고운 돋움"],
+  ['"Source Serif 4",serif',"Source Serif 4 · 영어 기본"],['"EB Garamond",serif',"EB Garamond"],['"Inter",sans-serif',"Inter"],['"Almendra",serif',"Almendra"],
+  ['"Nanum Pen Script",cursive',"나눔 손글씨 펜 · 메모"],['"Gamja Flower",cursive',"감자꽃"],['"Poor Story",cursive',"푸어스토리"],['"Single Day",cursive',"싱글데이"]];
+const WEIGHTS=[["","원래 굵기"],["400","보통 400"],["500","중간 500"],["600","약간 굵게 600"],["700","굵게 700"],["800","아주 굵게 800"]];
+const COLORS=[["","원래 색"],["var(--ink)","글자색"],["var(--muted)","흐린 글자"],["var(--accent)","강조색"],["var(--num)","절 번호 빨강"],["var(--m-mark)","청록 M"],["var(--gold-t)","금색 글씨"],["var(--plat-t)","플래티넘 글씨"],["#ffffff","흰색"]];
+const ALN={left:"왼쪽",center:"가운데",right:"오른쪽"};
+function tDesc(t){const a=[];if(t.ff)a.push(FONTS.find(f=>f[0]===t.ff)?.[1].split(" · ")[0]||t.ff);if(t.fs)a.push(t.fs+"px");if(t.fw)a.push("굵기 "+t.fw);if(t.al)a.push(ALN[t.al]+" 정렬");if(t.ls!=null)a.push("자간 "+t.ls+"px");if(t.col)a.push(COLORS.find(c=>c[0]===t.col)?.[1]||t.col);return a.join(", ")}
+function tOf(id){const g=getItem(id);if(!g)return null;return g.kind==="orig"?P().orig[g.key]?.t:g.it.t}
+function tSet(id,patch){
+  const g=getItem(id);if(!g)return;const h=g.kind==="orig"?O(g.key):g.it;
+  const t={...(h.t||{}),...patch};for(const k in t)if(t[k]===""||t[k]==null||Number.isNaN(t[k]))delete t[k];
+  if(Object.keys(t).length)h.t=t;else delete h.t;save();
+}
+function textRoot(id){const g=getItem(id);if(!g)return null;if(g.kind==="orig")return origEl(g.key);return nodes.get(id)?.firstElementChild||null}
+const hasText=id=>{const r=textRoot(id);return !!r&&r.tagName!=="IMG"&&r.textContent.trim().length>0};
+let dbtSeq=0;
+function applyTextDoc(doc,targets){
+  if(!doc)return;
+  let sh=doc.getElementById("db-text");if(!sh){sh=doc.createElement("style");sh.id="db-text";doc.head.append(sh)}
+  let fresh=false;
+  for(const tg of targets){tg.els=[tg.root,...tg.root.querySelectorAll("*")];for(const e of tg.els)if(!e.dataset.dbt){e.dataset.dbt=++dbtSeq;fresh=true}}
+  if(fresh){sh.disabled=true;for(const tg of targets)for(const e of tg.els)if(!e.dataset.dbn)e.dataset.dbn=parseFloat(doc.defaultView.getComputedStyle(e).fontSize)||16;sh.disabled=false}
+  let css="";
+  for(const {root,els,t} of targets){
+    const k=t.fs?t.fs/(+root.dataset.dbn||16):1;
+    for(const e of els){
+      const d=[];
+      if(t.fs)d.push(`font-size:${Math.round(e.dataset.dbn*k*100)/100}px`);
+      if(t.ff)d.push(`font-family:${t.ff}`);
+      if(t.fw)d.push(`font-weight:${t.fw}`);
+      if(t.ls!=null)d.push(`letter-spacing:${t.ls}px`);
+      if(t.col)d.push(`color:${t.col}`,"-webkit-text-fill-color:currentcolor");
+      if(t.al){d.push(`text-align:${t.al}`);
+        const cs=doc.defaultView.getComputedStyle(e),j={left:"flex-start",center:"center",right:"flex-end"}[t.al];
+        if(e===root&&/flex/.test(cs.display))d.push(cs.flexDirection.startsWith("column")?`align-items:${j}`:`justify-content:${j}`)}
+      if(d.length)css+=`[data-dbt="${e.dataset.dbt}"]{${d.map(x=>x+"!important").join(";")}}\n`;
+    }
+  }
+  if(sh.textContent!==css)sh.textContent=css;
+}
+function applyText(){
+  const a=[],w=[];
+  for(const [key,o] of Object.entries(P().orig)){if(!o.t)continue;const r=origEl(key);if(r)a.push({root:r,t:o.t})}
+  for(const it of P().items){if(!it.t)continue;const r=nodes.get(it.id)?.firstElementChild;if(r)a.push({root:r,t:it.t})}
+  for(const it of S.ws){if(!it.t)continue;const r=nodes.get(it.id)?.firstElementChild;if(r)w.push({root:r,t:it.t})}
+  applyTextDoc(A.doc,a);applyTextDoc(W.doc,w);
+}
+FONTS.forEach(([v,n])=>{const o=new Option(n,v);if(v&&!v.startsWith("var"))o.style.fontFamily=v;$("#t-ff").append(o)});
+WEIGHTS.forEach(([v,n])=>$("#t-fw").append(new Option(n,v)));
+COLORS.forEach(([v,n])=>$("#t-col").append(new Option(n,v)));
+function curFs(){const r=textRoot(sel);if(!r)return 16;const t=tOf(sel);if(t?.fs)return t.fs;return Math.round(parseFloat(r.ownerDocument.defaultView.getComputedStyle(r).fontSize)*2)/2}
+function paintTbar(){
+  if(!sel||!getItem(sel))return;const t=tOf(sel)||{};
+  $("#t-ff").value=t.ff||"";$("#t-fw").value=t.fw||"";$("#t-col").value=t.col||"";
+  $("#t-fs").value=curFs();$("#t-ls").value=t.ls??"";$("#t-ls").placeholder="0";
+  document.querySelectorAll("#tbar [data-al]").forEach(b=>b.classList.toggle("on",t.al===b.dataset.al));
+}
+const tChange=patch=>{if(!sel)return;pushUndo();tSet(sel,patch);applyText();paintTbar()};
+$("#t-ff").onchange=e=>tChange({ff:e.target.value});
+$("#t-fw").onchange=e=>tChange({fw:e.target.value});
+$("#t-col").onchange=e=>tChange({col:e.target.value});
+$("#t-fs").onchange=e=>{const v=parseFloat(e.target.value);if(v>=4&&v<=120)tChange({fs:v});else paintTbar()};
+$("#t-up").onclick=()=>tChange({fs:Math.min(120,curFs()+.5)});
+$("#t-dn").onclick=()=>tChange({fs:Math.max(4,curFs()-.5)});
+$("#t-ls").onchange=e=>{const v=e.target.value===""?null:parseFloat(e.target.value);tChange({ls:v})};
+document.querySelectorAll("#tbar [data-al]").forEach(b=>b.onclick=()=>tChange({al:tOf(sel)?.al===b.dataset.al?"":b.dataset.al}));
+$("#t-reset").onclick=()=>{const g=getItem(sel);if(!g)return;pushUndo();const h=g.kind==="orig"?O(g.key):g.it;delete h.t;save();applyText();paintTbar()};
+let tbarFor=null;
+function placeTbar(){
+  const tb=$("#tbar");
+  const show=sel&&!drag&&!document.body.classList.contains("touchapp")&&hasText(sel)&&!isHid(sel);
+  if(!show){tb.hidden=true;tbarFor=null;return}
+  if(tbarFor!==sel){tbarFor=sel;paintTbar()}
+  const r=stageRect(sel);if(!r){tb.hidden=true;return}
+  tb.hidden=false;
+  const s=$("#stage").getBoundingClientRect(),v=$("#view").getBoundingClientRect();
+  const x=s.left+r.x*Z,y=s.top+r.y*Z,h=r.h*Z,bw=tb.offsetWidth,bh=tb.offsetHeight;
+  if(y+h<v.top||y>v.bottom||x>v.right||x+r.w*Z<v.left){tb.hidden=true;return}   // 고른 요소가 화면 밖이면 숨김(위 도구 줄을 덮지 않게)
+  let top=y-bh-30;if(top<v.top+4)top=y+h+10;if(top+bh>innerHeight-4)top=innerHeight-bh-4;top=Math.max(v.top+4,top);
+  const left=Math.min(Math.max(v.left+6,x),innerWidth-bw-8);
+  tb.style.left=left+"px";tb.style.top=top+"px";
+}
+
+/* ══════════ 왼쪽 판 ══════════ */
+let inspFor=null;
+function paintInsp(){
+  paintTbar();
+  const box=$("#insp");inspFor=sel;
+  const g=getItem(sel);
+  if(!g){box.innerHTML=`<div class="none">폰 화면이나 작업공간의 요소를 눌러 고르세요</div>`;return}
+  const what=g.kind==="orig"?EL[g.key].sel:g.it.src.startsWith("img:")?g.it.src.slice(4):g.it.src.startsWith("w:")?"에셋 · "+(WG[g.it.src.slice(2)]?.sel||"앱 함수로 만든 것"):"복사본 · "+(EL[g.it.src.slice(5)]?.sel||"");
+  box.innerHTML=`<input class="nm" id="i-name" title="이름">
+    <div class="selr">${g.where==="phone"?"📱 폰 화면":"🧺 작업공간"} · ${what}${isHid(sel)?" · <b style=color:#ffb4a8>숨김</b>":""}</div>
+    <div class="g4"><label>x(왼쪽)<input type="number" id="i-x" step="1"></label><label>y(위)<input type="number" id="i-y" step="1"></label>
+    <label>가로<input type="number" id="i-w" step="1" min="2"></label><label>세로<input type="number" id="i-h" step="1" min="2"></label></div>
+    <div class="opr"><span>투명도</span><input type="range" id="i-op" min="5" max="100" step="5"><b id="i-opv"></b><button class="b" id="i-op1" title="100%로">100%</button></div>
+    ${g.kind==="orig"&&(P().orig[g.key]?.dx||P().orig[g.key]?.dy||P().orig[g.key]?.w!=null)?`<div class="acts"><button class="b" id="i-back" style="grid-column:1/3">이 요소만 원래 자리·크기로</button></div>`:""}`;
+  const nm=$("#i-name");nm.value=nameOf(sel);
+  nm.onchange=()=>{pushUndo();if(g.kind==="orig")O(g.key).name=nm.value.trim()||undefined;else g.it.name=nm.value.trim()||g.it.name;render()};
+  for(const k of ["x","y","w","h"]){
+    const inp=$("#i-"+k);
+    inp.onchange=()=>{const v=parseFloat(inp.value);if(!isFinite(v))return;pushUndo();const r={...rectOf(sel)};r[k]=v;setRect(sel,r,k==="w"||k==="h");render()};
+  }
+  // 투명도(2026-12-22): 끄는 동안 바로 보이고, 놓으면 한 번만 되돌리기에 기록
+  {const op=$("#i-op"),ov=$("#i-opv"),h=()=>g.kind==="orig"?O(g.key):g.it,cur=()=>h().op??1,show=()=>{op.value=Math.round(cur()*100);ov.textContent=Math.round(cur()*100)+"%"};
+   let pushed=false;const set=v=>{const o=h();if(v>=1)delete o.op;else o.op=Math.round(v*100)/100;if(g.kind==="orig")applyOrig();else{const n=nodes.get(sel);if(n)place(n,g.it)}show()};
+   show();op.oninput=()=>{if(!pushed){pushUndo();pushed=true}set(op.value/100)};op.onchange=()=>{pushed=false;render()};
+   $("#i-op1").onclick=()=>{pushUndo();set(1);render()}}
+  const bk=$("#i-back");if(bk)bk.onclick=()=>{pushUndo();const o=O(g.key);delete o.dx;delete o.dy;delete o.w;delete o.h;render()};
+  paintInspNums(true);
+}
+function paintInspNums(force){
+  if(!sel||inspFor!==sel)return;
+  const r=rectOf(sel);if(!r)return;
+  for(const k of ["x","y","w","h"]){const inp=document.getElementById("i-"+k);if(!inp||(!force&&document.activeElement===inp))continue;const v=String(r1(r[k]));if(inp.value!==v)inp.value=v}
+}
+function paintList(){
+  const box=$("#list");box.replaceChildren();
+  const row=(id,extra="")=>{
+    const d=document.createElement("div");d.className="row"+(id===sel?" on":"")+(isHid(id)?" hid":"");
+    const r=rectOf(id),pick=document.createElement("button");pick.className="pick";
+    pick.innerHTML=`<span></span><small>${r&&shown(id)?Math.round(r.x)+","+Math.round(r.y):(extra||"안 보임")}</small>`;
+    pick.firstChild.textContent=nameOf(id);if(extra)pick.lastChild.textContent=extra;
+    pick.onclick=()=>{sel=id;paintList();paintInsp();paintBtns()};
+    const eye=document.createElement("button");eye.className="eye";eye.textContent=isHid(id)?"◌":"👁";eye.title=isHid(id)?"보이기":"숨기기";
+    eye.onclick=()=>doHide(id);
+    d.append(pick,eye);box.append(d);
+  };
+  const sec=t=>{const s=document.createElement("div");s.className="sec";s.textContent=t;box.append(s)};
+  sec("📱 폰 화면 — 앱 요소");Object.keys(EL).forEach(k=>row("o:"+k,isOut(k)?"빼 둠":""));
+  if(P().items.length){sec("📱 폰 화면 — 더한 것");P().items.forEach(i=>row(i.id))}
+  sec("🧺 작업공간");if(S.ws.length)S.ws.forEach(i=>row(i.id));else{const n=document.createElement("div");n.className="tip";n.textContent="비어 있어요 — 요소를 끌어 넣거나 [⇄ 빼두기]";box.append(n)}
+}
+let libTab="w";
+function paintLib(){
+  const box=$("#lib");box.innerHTML="";
+  const tabs=document.createElement("div");tabs.className="tabs";
+  [["w","버튼·아이콘"],["i","그림"],["c","카드 배경"]].forEach(([k,t])=>{const b=document.createElement("button");b.className="b"+(libTab===k?" on":"");b.textContent=t;b.onclick=()=>{libTab=k;paintLib()};tabs.append(b)});
+  box.append(tabs);
+  if(libTab==="w"){
+    const g=document.createElement("div");g.className="wgs";
+    WIDGETS.forEach(w=>{const b=document.createElement("button");b.className="b";b.textContent=w.name;b.onclick=()=>addAsset("w:"+w.key,w.name);g.append(b)});
+    box.append(g);
+  }else{
+    let list=IMAGES;
+    if(libTab==="c"){let cb=[];try{cb=A.win.eval("CARD_BACKGROUNDS")}catch{}list=cb.map(f=>[String(f).replace(/\.webp.*$/,"").replace(/^\d+_/,m=>m),String(f)])}
+    const g=document.createElement("div");g.className="imgs";
+    list.forEach(([n,src])=>{const b=document.createElement("button");b.title=n;b.innerHTML=`<img loading="lazy" alt=""><span></span>`;b.querySelector("img").src=src;b.querySelector("span").textContent=n;b.onclick=()=>addAsset("img:"+src,n);g.append(b)});
+    box.append(g);
+    if(libTab==="c"){const h=document.createElement("p");h.className="hint";h.textContent="카드 배경은 한 장이 커서 처음엔 천천히 떠요";box.append(h)}
+  }
+}
+function paintBtns(){
+  $("#undo").disabled=!undoS.length;$("#redo").disabled=!redoS.length;
+  const g=getItem(sel);
+  ["dup","hide","move"].forEach(k=>$("#"+k).disabled=!g);
+  $("#del").disabled=!g||g.kind==="orig";
+  $("#hide").textContent=g&&isHid(sel)?"◑ 보이기":"◐ 숨기기";
+  $("#move").textContent=g?.where==="ws"?"⇄ 폰에 넣기":"⇄ 빼두기";
+}
+function paintTop(){
+  $("#skin").textContent=S.skin==="dark"?"☾ 어두운 모드":"☀ 밝은 모드";
+  $("#skin").classList.toggle("on",S.skin==="dark");
+  $("#gridBtn").classList.toggle("on",!!S.grid.on);
+  $("#gsize").value=S.grid.size;
+  $("#dev").value=S.device;
+}
+let toastT=0;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),2200)}
+
+/* ══════════ 도구 줄 연결 ══════════ */
+DEVICES.forEach(d=>$("#dev").append(new Option(`${d.name} · ${d.w}×${d.h}`,d.id)));
+// 확대: 무대 가운데(또는 마우스 자리)를 그대로 두고 키우고 줄임
+function setZoom(z,cx,cy){
+  const v=$("#view"),old=Z;z=Math.min(3,Math.max(.25,Math.round(z*100)/100));if(z===old)return;
+  const vr=v.getBoundingClientRect(),px=cx??vr.width/2,py=cy??vr.height/2;
+  const sx=(v.scrollLeft+px)/old,sy=(v.scrollTop+py)/old;
+  S.zoom=z;layoutStage();v.scrollLeft=sx*z-px;v.scrollTop=sy*z-py;save();
+}
+function fitZoom(){const d=dev(),v=$("#view"),sw=d.w+GAP+WS_W,sh=CAP+Math.max(d.h,wsH());setZoom(Math.min((v.clientWidth-64)/sw,(v.clientHeight-70)/sh))}
+$("#zoom").oninput=e=>setZoom(e.target.value/100);
+$("#zin").onclick=()=>setZoom(Z+.1);$("#zout").onclick=()=>setZoom(Z-.1);
+$("#z100").onclick=()=>setZoom(1);$("#zfit").onclick=fitZoom;
+$("#view").addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();e.stopPropagation();const r=$("#view").getBoundingClientRect();setZoom(Z*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top)},{passive:false,capture:true});
+$("#dev").onchange=e=>setDevice(e.target.value);
+$("#skin").onclick=()=>ready&&setSkin(S.skin==="dark"?"light":"dark");
+$("#gridBtn").onclick=()=>{S.grid.on=!S.grid.on;layoutStage();paintTop();save()};
+$("#gsize").onchange=e=>{const v=Math.round(parseFloat(e.target.value));if(!(v>=2&&v<=200)){paintTop();return}S.grid.size=v;if(!S.grid.on)S.grid.on=true;layoutStage();paintTop();save()};
+$("#touch").onclick=()=>{const on=document.body.classList.toggle("touchapp");$("#touch").classList.toggle("on",on);hover=null;toast(on?"앱 만지기: 진짜 앱처럼 눌러 보세요(배치는 안 바뀜)":"꾸미기로 돌아왔어요")};
+$("#undo").onclick=doUndo;$("#redo").onclick=doRedo;$("#dup").onclick=doDup;$("#hide").onclick=()=>doHide();
+$("#move").onclick=doMove;$("#del").onclick=doDel;$("#reset").onclick=doReset;$("#copy").onclick=copyLayout;
+document.addEventListener("keydown",e=>{
+  if(!ready)return;
+  const typing=/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(mod&&k==="z"&&!e.shiftKey){if(typing)return;e.preventDefault();doUndo();return}
+  if(mod&&(k==="y"||(k==="z"&&e.shiftKey))){if(typing)return;e.preventDefault();doRedo();return}
+  if(typing)return;
+  if(mod&&k==="d"){e.preventDefault();doDup();return}
+  if(e.key==="Escape"){sel=null;paintList();paintInsp();paintBtns();return}
+  if(!sel)return;
+  if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();doDel();return}
+  if(k==="h"&&!mod){doHide();return}
+  const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(m){e.preventDefault();const s=e.shiftKey?10:1;if(!e.repeat)pushUndo();const r=rectOf(sel);setRect(sel,{...r,x:r.x+m[0]*s,y:r.y+m[1]*s},false);save()}
+});
+document.addEventListener("keyup",e=>{if(e.key.startsWith("Arrow")&&sel)render()});
+
+/* ══════════ 시작: 앱 띄우기 → 작업공간 만들기 ══════════ */
+const appF=$("#app"),wsF=$("#ws");
+appF.addEventListener("load",async()=>{
+  ready=false;$("#loading").hidden=false;
+  const win=appF.contentWindow;
+  if(!/tong\.html$/.test(win.location.pathname)){appF.src=APP_URL;return}   // 앱 만지기 중 다른 화면으로 가면 통독모드로 되돌림
+  A={win,doc:win.document};
+  // 꾸미기판에서 본 것 때문에 통독모드의 읽던 자리·화면 설정(pos)이 바뀌지 않게 막음
+  try{const SP=win.Storage.prototype,os=SP.setItem;SP.setItem=function(k,v){if(k==="pos")return;return os.call(this,k,v)}}catch{}
+  const st=A.doc.createElement("style");st.id="db-style";A.doc.head.append(st);
+  const lay=A.doc.createElement("div");lay.id="db-layer";lay.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:2147483000";A.doc.body.append(lay);
+  // 앱이 본문까지 다 그릴 때까지 기다림
+  for(let i=0;i<80&&!A.doc.querySelector("#main .v");i++)await new Promise(r=>setTimeout(r,100));
+  try{win.eval(`st.skin=${JSON.stringify(S.skin)};applyLook()`)}catch{}
+  // 작업공간 = 앱과 같은 스타일 파일을 읽은 빈 페이지(앱의 버튼 모양이 똑같이 나오게)
+  const heads=[...A.doc.querySelectorAll('link[rel=stylesheet],style')].filter(n=>!n.id?.startsWith("db-")).map(n=>n.outerHTML).join("\n");
+  const base=new URL("./",location.href).href;
+  wsF.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><base href="${base}">${heads}
+<style>html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden!important;background:var(--bg)!important}body::before,body::after{display:none!important}#dbws{position:fixed;inset:0}</style></head><body><div id="dbws"></div></body></html>`;
+});
+wsF.addEventListener("load",()=>{
+  if(!wsF.srcdoc)return;
+  W={win:wsF.contentWindow,doc:wsF.contentDocument};
+  syncWsLook();
+  ready=true;$("#loading").hidden=true;cache.clear();
+  render();paintLib();paintTop();
+  // 글꼴이 늦게 오면 모양을 한 번 더 떠 옴
+  A.doc.fonts?.ready?.then(()=>{cache.clear();render()});
+});
+layoutStage();paintTop();paintBtns();paintList();paintInsp();
+appF.src=APP_URL;
+requestAnimationFrame(frame);
+</script>
+</body></html>
