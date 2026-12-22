@@ -96,10 +96,14 @@ function openChapters(b=st.b,fromBooks=false){
   }
   // 제목 D안: [‹ 책 다시 고르기] + "구약 · 01 / 66" 알약 / 함렛 큰 제목 / 기울인 영어 이름 / 짧은 금색 막대
   const head=el("div",{className:"ch-head"+(b<39?"":" nt")},
-    el("div",{className:"ch-top"},el("button",{className:"rebook",textContent:"‹ 책 다시 고르기",onclick:openBooks}),
+    // 왼쪽 위 버튼 = 들어온 곳으로 돌아가기(2026-12-22 제이쌤): 책 목록에서 왔으면 "‹ 책 다시 고르기", 읽기 화면(위 '장' 상자)에서 왔으면 "‹ 성경 읽기"(창만 닫음)
+    el("div",{className:"ch-top"},el("button",{className:"rebook",textContent:fromBooks?"‹ 책 다시 고르기":"‹ 성경 읽기",onclick:fromBooks?()=>openBooks():()=>{s.hidden=true}}),
       el("span",{className:"ch-pill",textContent:b===st.b?`현재 ${st.c+1} / ${chCount(b)} 장`:`전체 ${chCount(b)} 장`})),   // 2026-12-21 제이쌤: 책 순서(01/66)는 장으로 오해돼서 바꿈
     el("h2",{className:"ch-title"},el("span",{className:"ch-tm"+(b<39?"":" nt"),textContent:b<39?"구약 ·":"· 신약"}),KO[b]),el("div",{className:"ch-en",textContent:EN[b]}),el("i",{className:"ch-bar"}));
   w.append(head,g);
+  // 지금 읽는 장(.on)이 제목 밑 보이는 곳 한가운데에 오게(2026-12-22 제이쌤 — 시편 133편인데 1편부터 보였음). 끝 장이면 맨 아래까지만.
+  const on=g.querySelector("button.on");
+  if(on){const sr=s.getBoundingClientRect(),hb=head.getBoundingClientRect().bottom,r=on.getBoundingClientRect();s.scrollTop+=Math.round(r.top+r.height/2-(hb+sr.bottom)/2)}
   scrollHint(s,{head,down:false});   // 제목은 위에 고정(sticky), 장 번호가 그 밑으로 지나가면 제목 밑 그림자(2026-12-21 제이쌤)
   sheetSwipe(w,()=>{s.hidden=true});   // 책 목록처럼 왼쪽으로 밀면 닫혀요
 }

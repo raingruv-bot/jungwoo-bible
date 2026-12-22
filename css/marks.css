@@ -20,6 +20,7 @@
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(128px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:30;width:max-content;max-width:90%;text-align:center;pointer-events:none}   /* 알림 위에서 시작한 밀기·터치도 아래로 그대로 */
 #pop{position:fixed;inset:0;z-index:27;background:transparent;display:flex;align-items:flex-end}
 #pop>.wrap{position:relative;z-index:1;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--kb,0px))}   /* 키보드가 뜨면 메모 창이 그 위로(2026-12-17) */
+#pop .ra-pop{-webkit-user-select:none;user-select:none}   /* 길게 눌러 연 자동넘김·읽어 주기 창: 글자 선택 안 됨(2026-12-22 제이쌤) */
 #pop .box:not(.fixed){max-height:min(80vh,calc(var(--vvh,100vh) - 32px))}
 #pop .box>.memo-save-row{position:sticky;bottom:-14px;z-index:1;margin:0 -14px -14px;padding:10px 14px 14px;background:var(--panel);border-radius:0 0 16px 16px}   /* 메모가 길어 창 안을 스크롤해도 [취소][저장]은 늘 아래에 보여요 */   /* 키보드 위 보이는 높이 안에 들어가게(넘치면 창 안에서 스크롤) */
 #pop .memo-focus-copy{position:fixed;z-index:0;pointer-events:none;margin:0}

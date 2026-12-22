@@ -359,7 +359,7 @@ async function drawCard(dir){
   // 🔊 읽어 주기(2026-12-20): 읽기 화면과 같은 [자동읽기( 🔊] 모양, 조금 작게. 길게 누르면 빠르기·목소리 창(두 화면 같은 값)
   const ttsButton=el("button",{id:"card-tts",className:"card-action",title:cardMode==="en"?"Read aloud":"읽어 주기",onclick:cardTtsTap},$("#read-tts svg").cloneNode(true));
   ttsButton.setAttribute("aria-label",cardMode==="en"?"Read aloud":"읽어 주기");
-  holdPress(autoButton,()=>openRaSpeed(autoButton));holdPress(ttsButton,()=>openTtsSet(ttsButton));
+  holdPress(autoButton,()=>autoOn&&autoVoice?openTtsSet(autoButton):openRaSpeed(autoButton));   // 🔊 읽는 중이면 읽어 주기 창(2026-12-22 제이쌤)holdPress(ttsButton,()=>openTtsSet(ttsButton));
   const actions=el("div",{className:"card-actions"},backButton,el("span",{className:"card-ragrp"},autoButton,ttsButton),menuButton,captureButton);
   top.append(actions);
   const inner=el("div",{className:"cin"});

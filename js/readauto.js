@@ -228,9 +228,15 @@ $("#read-tts").onclick=()=>{
 // 길게 누르기(0.55초, 10px 넘게 움직이면 취소). 길게 눌렀으면 뒤따르는 click은 버림
 let holdSwallow=0;
 addEventListener("click",e=>{if(Date.now()<holdSwallow){holdSwallow=0;e.stopPropagation();e.preventDefault()}},true);
+// 길게 눌러 창이 뜬 뒤에도 손가락은 아직 화면에 있어서, 폰이 그 밑 창 제목('읽어 주기' 등)을 글자 선택으로 잡았음(2026-12-22 제이쌤)
+// → 창이 뜬 때부터 손을 뗄 때까지 글자 선택·폰 메뉴를 막고, 떼면 혹시 잡힌 선택도 지워요(카드 형광펜 길게 누르기와 같은 방식)
+let holdDown=false;
+const holdUnselect=()=>{try{getSelection()?.removeAllRanges()}catch{}};
+for(const k of ["selectstart","contextmenu"])document.addEventListener(k,e=>{if(holdDown)e.preventDefault()},true);
+for(const k of ["pointerup","pointercancel"])addEventListener(k,()=>{if(holdDown){holdDown=false;holdUnselect();setTimeout(holdUnselect,50)}},true);
 function holdPress(btn,fn){
   let tm=null,x0=0,y0=0;const cancel=()=>clearTimeout(tm);
-  btn.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;btn._held=false;cancel();tm=setTimeout(()=>{btn._held=true;navigator.vibrate?.(15);fn()},550)});
+  btn.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;btn._held=false;cancel();tm=setTimeout(()=>{btn._held=true;holdDown=true;holdUnselect();navigator.vibrate?.(15);fn()},550)});
   for(const k of ["pointerup","pointercancel","pointerleave"])btn.addEventListener(k,cancel);
   // 길게 누른 뒤 손을 뗄 때 생기는 click이 방금 뜬 창 바깥(어두운 곳)에 떨어져 창이 바로 닫히던 것 막기
   btn.addEventListener("pointerup",()=>{if(btn._held)holdSwallow=Date.now()+350});
@@ -257,13 +263,15 @@ function pitchRow(onChange){
 // 빠르기·목소리 창은 누른 버튼 바로 밑에(2026-12-20 제이쌤: 아래에 뜨면 엄지가 위아래로 많이 움직여야 함). 바탕은 연하게
 // [적용] 규칙(2026-12-20 제이쌤, 화면 설정과 같게): 바꾸면 바로 미리 들려주고/보여 주고, [적용]을 눌러야 기준이 됨.
 // 적용 안 한 채 닫으려 하면(X·바깥·◁) "바꾼 설정을 취소할까요?" → 취소하면 열기 전 값으로
-function raApply(keys){
+// start(2026-12-22 제이쌤): 자동넘김만 켜진 채 🔊를 길게 눌러 열면 [적용]이 처음부터 켜져 있고, 누르면 읽어 주기가 켜지며 읽기 시작(한 번만)
+function raApply(keys,start){
   const DEF={raSpd:1,ttsSpd:1,ttsPitch:1};   // 값이 없으면 = 기본값(없음과 1배를 '바뀜'으로 보지 않게)
   const snap=()=>JSON.stringify(keys.map(k=>st[k]??DEF[k]??""));let orig=snap();
-  const btn=el("button",{className:"apply-btn",disabled:true,textContent:"적용",onclick:()=>{orig=snap();btn.disabled=true;toast("적용했어요")}});
-  const dirty=()=>snap()!==orig,mark=()=>{btn.disabled=!dirty()};
+  const apply=()=>{orig=snap();btn.disabled=true;if(start){const go=start;start=null;go()}};
+  const btn=el("button",{className:"apply-btn",disabled:!start,textContent:"적용",onclick:()=>{const s=start;apply();toast(s?"적용했어요 — 읽어 드릴게요":"적용했어요")}});
+  const dirty=()=>snap()!==orig,mark=()=>{btn.disabled=!dirty()&&!start};
   const revert=()=>{JSON.parse(orig).forEach((v,i)=>{st[keys[i]]=v});stash("pos",st)};
-  const guard=()=>{$("#pop")._guard=()=>{if(!dirty())return true;askDiscard(()=>{orig=snap();closePop()},()=>{revert();closePop()});return false}};
+  const guard=()=>{$("#pop")._guard=()=>{if(!dirty())return true;askDiscard(()=>{apply();closePop()},()=>{revert();closePop()});return false}};
   return {btn,mark,guard};
 }
 function raPopTop(btn){   // btn = 카드 버튼이면 그 밑에(카드엔 위 메뉴가 없어요)
@@ -278,7 +286,10 @@ function openRaSpeed(btn){
 }
 function openTtsSet(btn){
   const lang=(btn&&cardV!==null?cardMode:st.mode)==="en"?"en":"ko",key=lang==="en"?"ttsVe":"ttsVk";
-  const ap=raApply(["ttsSpd","ttsPitch",key]);
+  const onCard=btn&&cardV!==null;
+  const startVoice=onCard?(autoOn&&!autoVoice?()=>{if(autoOn&&!autoVoice)cardTtsTap()}:null)   // 자동넘김(카드는 자동읽기)만 켜져 있을 때
+    :(raOn&&!raVoice?()=>{if(raOn&&!raVoice){raVoice=true;raJoin=true;paintLang()}}:null);
+  const ap=raApply(["ttsSpd","ttsPitch",key],startVoice);
   const list=el("div",{className:"voice-list"});
   const playing=()=>(raOn&&raVoice)||(autoOn&&autoVoice);
   const sample=el("button",{type:"button",className:"spd-reset",textContent:"▶ 미리 듣기",onclick:()=>{
@@ -318,5 +329,6 @@ function openTtsSet(btn){
     el("b",{className:"spd-hd",textContent:"목소리"}),list);
   raPopTop(btn);ap.guard();
 }
-holdPress($("#read-auto"),()=>openRaSpeed());
+// 자동넘김 버튼 길게 누르기(2026-12-22 제이쌤): 🔊 읽어 주기 중이면 빠르기가 목소리를 따르니 읽어 주기 창, 아니면(둘 다 꺼짐·자동넘김만) 자동넘김 속도 창
+holdPress($("#read-auto"),()=>raOn&&raVoice?openTtsSet():openRaSpeed());
 holdPress($("#read-tts"),()=>openTtsSet());
