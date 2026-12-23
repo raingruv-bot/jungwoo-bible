@@ -75,7 +75,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 8px}
   <section class="card">
     <div class="tabs"><button id="mTxt">내 글 넣기</button><button id="mBib">성경 장</button></div>
     <div id="txtBox">
-      <textarea id="script" placeholder="읽을 글을 자유롭게 넣으세요. 줄을 바꾸거나 문장이 끝나면(. ? !) 한 덩어리씩 나눠 읽어요."></textarea>
+      <textarea id="script" placeholder="읽을 글을 자유롭게 넣으세요. 줄을 바꾸거나 문장이 끝나면(. ? !) 한 덩어리씩 나눠 읽어요. 쉼표를 여러 개(,, ,,,) 쓰면 그만큼 더 쉬어요."></textarea>
       <div class="small"><span id="txtCnt"></span><button id="txtClear">모두 지우기</button></div>
     </div>
     <div class="row" id="bibBox"><label class="t" for="book">책</label><select id="book"></select><select id="chap" style="flex:0 0 96px"></select></div>
@@ -83,7 +83,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 8px}
     <div class="row"><label class="t" for="speed">속도</label><input id="speed" type="range" min="0.7" max="1.5" step="0.05" value="0.9"><output id="speedV">0.90</output></div>
     <div class="row"><label class="t" for="steps">품질</label><input id="steps" type="range" min="2" max="16" step="1" value="8"><output id="stepsV">8</output></div>
     <div class="row"><label class="t" for="ep">엔진</label><select id="ep"><option value="auto">자동 (WebGPU 먼저)</option><option value="webgpu">WebGPU만</option><option value="wasm">WASM만</option></select></div>
-    <div class="hint">품질 숫자가 크면 소리는 좋아지고 만드는 데 오래 걸려요. 글 덩어리(절)를 누르면 거기부터 읽어요. 엔진을 바꾸면 페이지를 다시 열어요.</div>
+    <div class="hint">품질 숫자가 크면 소리는 좋아지고 만드는 데 오래 걸려요. 글 덩어리(절)를 누르면 거기부터 읽어요. 내 글에서 쉼표를 여러 개 쓰면 더 쉬어요(,, = 0.3초, ,,, = 0.6초). 엔진을 바꾸면 페이지를 다시 열어요.</div>
   </section>
 
   <div class="ctrl">
@@ -279,12 +279,38 @@ function pieces(t) {
   }
   out.push(t); return out;
 }
+// 쉼표 두 개 이상(",,", ",,,")은 이 페이지가 알아들음: 거기서 잘라 따로 만들고 사이에 조용한 소리를 끼움
+// (슈퍼토닉에는 쉼표 하나만 넘겨서 말투가 끝나지 않고 이어지게). 쉼표 하나는 그대로 AI에게 맡김
+const COMMA_PAUSE = 0.3;
+function trimSil(w, head, tail) {   // 소리 앞(head)·뒤(tail)의 조용한 부분 자르기, 0.04초 여유
+  const th = 0.012, keep = Math.floor(0.04 * CFG.ae.sample_rate);
+  let a = 0, b = w.length;
+  if (head) { while (a < b && Math.abs(w[a]) < th) a++; a = Math.max(0, a - keep); }
+  if (tail) { while (b > a && Math.abs(w[b - 1]) < th) b--; b = Math.min(w.length, b + keep); }
+  return b - a > keep * 2 ? w.subarray(a, b) : w;
+}   // ",," = 0.3초, ",,," = 0.6초 … 쉼표 하나 더할 때마다 0.3초
 async function synth(text, sty, steps, speed) {
-  const ps = pieces(text), sr = CFG.ae.sample_rate, gap = Math.floor(0.15 * sr), parts = [];
-  for (const p of ps) parts.push(await synthOne(p, sty, steps, speed));
-  const len = parts.reduce((s, p) => s + p.length, 0) + gap * (parts.length - 1);
-  const out = new Float32Array(len); let o = 0;
-  parts.forEach((p, i) => { out.set(p, o); o += p.length + (i < parts.length - 1 ? gap : 0); });
+  const sr = CFG.ae.sample_rate, segs = [];   // segs: {t, pause(초)}
+  const re = /\s*,{2,}\s*/g; let m, last = 0;
+  while ((m = re.exec(text))) {
+    const t = text.slice(last, m.index).trim(), n = m[0].replace(/\s/g, "").length;
+    if (t) segs.push({ t: t + ",", pause: COMMA_PAUSE * (n - 1) });
+    else if (segs.length) segs[segs.length - 1].pause += COMMA_PAUSE * (n - 1);
+    last = re.lastIndex;
+  }
+  const rest = text.slice(last).trim();
+  if (rest) segs.push({ t: rest, pause: 0 });
+  const parts = [];   // {wav, gap(샘플)}
+  for (const sg of segs) {
+    const ps = pieces(sg.t);
+    for (let i = 0; i < ps.length; i++)
+      parts.push({ wav: await synthOne(ps[i], sty, steps, speed), gap: Math.floor((i < ps.length - 1 ? 0.15 : sg.pause) * sr), comma: i === ps.length - 1 && sg.pause > 0 });
+  }
+  if (parts.length) parts[parts.length - 1].gap = 0;
+  // 쉼표 자리 앞뒤는 AI가 저절로 붙인 조용한 부분(약 0.4초씩)을 잘라 냄 → 쉼 길이가 정해 둔 만큼만
+  for (let i = 0; i < parts.length - 1; i++) if (parts[i].comma) { parts[i].wav = trimSil(parts[i].wav, false, true); parts[i + 1].wav = trimSil(parts[i + 1].wav, true, false); }
+  const out = new Float32Array(parts.reduce((s, p) => s + p.wav.length + p.gap, 0)); let o = 0;
+  for (const p of parts) { out.set(p.wav, o); o += p.wav.length + p.gap; }
   return out;
 }
 
