@@ -48,6 +48,13 @@ h2{font-family:"Hahmlet","Noto Serif KR",serif;font-size:19px;text-align:center;
 #stat{position:fixed;right:8px;bottom:8px;z-index:9;background:rgba(59,50,38,.82);color:#fdf6e3;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;border-radius:8px;padding:5px 8px;max-width:78vw;pointer-events:none}
 #stat b{color:#f3d98f;font-weight:700}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.tabs button{height:38px;font-weight:700;font-size:14px}
+.tabs button.on{background:linear-gradient(#f3d98f,#e2bd62);border-color:#c9a54e}
+#script{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:16px/1.6 "Noto Serif KR",serif;padding:8px 10px}
+.small{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:4px}
+.small button{height:30px;font-size:12px;padding:0 10px;border-radius:8px}
+[hidden]{display:none!important}
 .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
 </style>
 </head>
@@ -55,7 +62,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 8px}
 <div class="wrap">
   <header>
     <h1>AI 음성 시험</h1>
-    <div class="sub">Supertonic 3 · 폰 안에서 만드는 음성 · 개역한글</div>
+    <div class="sub">Supertonic 3 · 폰 안에서 만드는 음성</div>
   </header>
 
   <section id="dl" class="card">
@@ -66,12 +73,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 8px}
   </section>
 
   <section class="card">
-    <div class="row"><label class="t" for="book">책</label><select id="book"></select><select id="chap" style="flex:0 0 96px"></select></div>
+    <div class="tabs"><button id="mTxt">내 글 넣기</button><button id="mBib">성경 장</button></div>
+    <div id="txtBox">
+      <textarea id="script" placeholder="읽을 글을 자유롭게 넣으세요. 줄을 바꾸거나 문장이 끝나면(. ? !) 한 덩어리씩 나눠 읽어요."></textarea>
+      <div class="small"><span id="txtCnt"></span><button id="txtClear">모두 지우기</button></div>
+    </div>
+    <div class="row" id="bibBox"><label class="t" for="book">책</label><select id="book"></select><select id="chap" style="flex:0 0 96px"></select></div>
     <div class="row"><label class="t" for="voice">목소리</label><select id="voice"></select></div>
     <div class="row"><label class="t" for="speed">속도</label><input id="speed" type="range" min="0.7" max="1.5" step="0.05" value="0.9"><output id="speedV">0.90</output></div>
     <div class="row"><label class="t" for="steps">품질</label><input id="steps" type="range" min="2" max="16" step="1" value="8"><output id="stepsV">8</output></div>
     <div class="row"><label class="t" for="ep">엔진</label><select id="ep"><option value="auto">자동 (WebGPU 먼저)</option><option value="webgpu">WebGPU만</option><option value="wasm">WASM만</option></select></div>
-    <div class="hint">품질 숫자가 크면 소리는 좋아지고 만드는 데 오래 걸려요. 절을 누르면 그 절부터 읽어요. 엔진을 바꾸면 페이지를 다시 열어요.</div>
+    <div class="hint">품질 숫자가 크면 소리는 좋아지고 만드는 데 오래 걸려요. 글 덩어리(절)를 누르면 거기부터 읽어요. 엔진을 바꾸면 페이지를 다시 열어요.</div>
   </section>
 
   <div class="ctrl">
@@ -116,7 +128,7 @@ const GAP = 0.25;         // 절 사이 쉼(초)
 const MAXLEN = 120;       // 한국어 한 번에 만드는 최대 글자 수(공식 예제와 같음)
 
 const $ = id => document.getElementById(id);
-const S = Object.assign({ b: 18, c: 22, voice: "F1", speed: 0.9, steps: 8 }, JSON.parse(localStorage.getItem("ttsTest:v1") || "{}"));
+const S = Object.assign({ mode: "txt", txt: "여호와는 나의 목자시니 내가 부족함이 없으리로다.\n그가 나를 푸른 초장에 누이시며 쉴만한 물 가으로 인도하시는도다.", b: 18, c: 22, voice: "F1", speed: 0.9, steps: 8 }, JSON.parse(localStorage.getItem("ttsTest:v1") || "{}"));
 const save = () => localStorage.setItem("ttsTest:v1", JSON.stringify(S));
 const EP_WANT = new URLSearchParams(location.search).get("ep") || "auto";
 
@@ -279,13 +291,13 @@ async function synth(text, sty, steps, speed) {
 /* ───────── 구석 숫자(속도 비교) ───────── */
 const ST = { warm: 0, n: 0, gen: 0, aud: 0, last: "" };
 function paintStat() {
-  const avg = ST.n ? `평균 ${(ST.gen / ST.n / 1000).toFixed(2)}초/절 · ×${(ST.aud / (ST.gen / 1000)).toFixed(1)}` : "";
+  const avg = ST.n ? `평균 ${(ST.gen / ST.n / 1000).toFixed(2)}초/${S.mode === "txt" ? "번" : "절"} · ×${(ST.aud / (ST.gen / 1000)).toFixed(1)}` : "";
   $("stat").innerHTML = `<b>${EP || "-"}</b> · 품질 ${S.steps}${ST.warm ? ` · 첫 준비 ${(ST.warm / 1000).toFixed(1)}초` : ""}` +
     (ST.last ? `<br>${ST.last}` : "") + (avg ? `<br>${avg}` : "");
 }
 function noteStat(i, ms, sec) {
   ST.n++; ST.gen += ms; ST.aud += sec;
-  ST.last = `${verses[i].n}절 ${(ms / 1000).toFixed(2)}초 → 음성 ${sec.toFixed(1)}초 (×${(sec / (ms / 1000)).toFixed(1)})`;
+  ST.last = `${verses[i].n}${S.mode === "txt" ? "번" : "절"} ${(ms / 1000).toFixed(2)}초 → 음성 ${sec.toFixed(1)}초 (×${(sec / (ms / 1000)).toFixed(1)})`;
   paintStat();
 }
 
@@ -303,9 +315,29 @@ async function showChapter() {
   if (!bookData || bookData._b !== S.b) { bookData = await loadBook(S.b); bookData._b = S.b; fillChapters(bookData.length); }
   if (S.c >= bookData.length) S.c = 0;
   $("book").value = S.b; $("chap").value = S.c; save();
-  $("title").textContent = `${KO[S.b]} ${S.c + 1}${S.b === 18 ? "편" : "장"}`;
+  renderUnits(bookData[S.c], `${KO[S.b]} ${S.c + 1}${S.b === 18 ? "편" : "장"}`);
+}
+// 내 글 → 줄마다, 줄 안에서는 문장 끝(. ? ! …)마다 한 덩어리
+function scriptUnits(txt) {
+  return txt.split(/\n+/).flatMap(l => l.split(/(?<=[.!?…。])\s+/)).map(x => x.trim()).filter(Boolean);
+}
+function showScript() {
+  stop();
+  const u = scriptUnits(S.txt || "");
+  $("txtCnt").textContent = `${u.length}덩어리 · ${(S.txt || "").length}자`;
+  renderUnits(u, "내 글");
+  if (!u.length) $("verses").innerHTML = '<div class="hint" style="text-align:center">위 칸에 읽을 글을 넣어 주세요.</div>';
+}
+function showMode() {
+  const t = S.mode === "txt";
+  $("mTxt").classList.toggle("on", t); $("mBib").classList.toggle("on", !t);
+  $("txtBox").hidden = !t; $("bibBox").hidden = t;
+  return t ? showScript() : showChapter();
+}
+function renderUnits(list, title) {
+  $("title").textContent = title;
   const box = $("verses"); box.innerHTML = "";
-  verses = bookData[S.c].map((t, i) => {
+  verses = list.map((t, i) => {
     const el = document.createElement("div");
     const skip = !t || /^\s*\(.*\)\s*$/.test(t);   // "(없음)", "(N절에 포함되어 있음)"은 건너뜀
     el.className = "v" + (skip ? " skip" : "");
@@ -371,7 +403,8 @@ function playBuf(ab, ep) {
 async function playerLoop(ep) {
   while (ep === playEp && P.on) {
     if (P.cur >= verses.length) {
-      // 장 끝 → 다음 장으로 이어 읽기
+      // 내 글은 끝나면 멈춤, 성경은 장 끝 → 다음 장으로 이어 읽기
+      if (S.mode === "txt") { stop(); return; }
       if (S.c + 1 < bookData.length) S.c++; else if (S.b + 1 < KO.length) { S.b++; S.c = 0; } else { stop(); return; }
       await showChapter(); playFrom(0); return;
     }
@@ -432,6 +465,12 @@ $("voice").innerHTML = VOICES.map(v => `<option value="${v}">${VOICE_NAME(v)} ($
 $("voice").value = S.voice; $("speed").value = S.speed; $("steps").value = S.steps; $("ep").value = EP_WANT;
 const paintSliders = () => { $("speedV").textContent = (+S.speed).toFixed(2); $("stepsV").textContent = S.steps; };
 paintSliders();
+$("script").value = S.txt || "";
+$("script").oninput = () => { S.txt = $("script").value; save(); $("txtCnt").textContent = `${scriptUnits(S.txt).length}덩어리 · ${S.txt.length}자`; };
+$("script").onchange = () => showScript();   // 칸을 벗어나면(재생 버튼을 눌러도) 새 글로 바꿈
+$("txtClear").onclick = () => { $("script").value = S.txt = ""; save(); showScript(); $("script").focus(); };
+$("mTxt").onclick = () => { if (S.mode !== "txt") { S.mode = "txt"; save(); showMode(); } };
+$("mBib").onclick = () => { if (S.mode !== "bib") { S.mode = "bib"; save(); showMode(); } };
 $("book").onchange = () => { S.b = +$("book").value; S.c = 0; showChapter(); };
 $("chap").onchange = () => { S.c = +$("chap").value; showChapter(); };
 $("speed").oninput = () => { S.speed = +$("speed").value; paintSliders(); };
@@ -482,7 +521,7 @@ if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.reg
 
 (async () => {
   paintBtns();
-  await showChapter();
+  await showMode();
   if (!("caches" in self)) { dlShow("이 브라우저는 저장소(Cache Storage)를 못 써요. https 주소로 열어 주세요."); return; }
   const miss = await missingFiles();
   if (miss.length) {
