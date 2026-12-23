@@ -107,6 +107,8 @@ body.touchapp #ov{pointer-events:none}
 #tbar .seg button.b:last-child{border-radius:0 8px 8px 0}
 #tbar .ic{display:block;width:16px;height:12px}
 #tbar .lab2{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--b-mut)}
+#insp textarea{width:100%;min-height:96px;margin-top:8px;padding:6px 8px;border:1px solid #d6a93a;border-radius:8px;background:#2a2617;color:var(--b-ink);font:12.5px/1.45 "Malgun Gothic",sans-serif;resize:vertical}
+#insp .memo-h{margin-top:8px;font-size:11px;color:#f0cf6a}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:#000c;color:#fff;font-size:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.on{opacity:1}
 </style>
@@ -129,6 +131,7 @@ body.touchapp #ov{pointer-events:none}
   <button class="b" id="del" title="복사본·에셋 지우기 (Delete)">🗑 지우기</button>
   <button class="b warn" id="reset" title="모든 배치를 처음으로">⟲ 처음으로</button>
   <span class="sep"></span>
+  <button class="b" id="memoBtn" title="Claude에게 전할 위치·크기·코멘트를 적는 쪽지">📝 클로메모</button>
   <button class="b" id="copy" title="모든 요소의 이름과 숫자를 글로 복사">📋 배치 복사</button>
 </div>
 
@@ -239,6 +242,10 @@ const WIDGETS=[
   {key:"hold",  name:"💬 3초 꾹 안내(다음 절)",  make:w=>holdHint(w)},
 ];
 const LD=(l,d)=>`light-dark(${l},${d})`;
+// 클로메모(2026-12-23 제이쌤): Claude에게 전할 위치·크기·코멘트를 적는 노란 쪽지. 글씨는 '통' 표시만큼 작게.
+// [📋 배치 복사] 맨 위에 자리·크기·코멘트·밑에 깔린 앱 요소가 같이 나가요. 적용하고 나면 지워도 됨
+const MEMO_SRC="memo:";
+const MEMO_CSS="box-sizing:border-box;width:100%;height:100%;overflow:hidden;padding:2px 4px;border:1px dashed #c98a12;border-radius:4px;background:rgba(255,228,120,.72);color:#4a3205;font:600 10px/1.3 'Malgun Gothic','Noto Sans KR',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;text-align:left;pointer-events:none;user-select:none";
 function holdHint(w){
   const d=w.document.createElement("div"),ink=LD("#4f6f98","#b9cbe2"),line=LD("#c9d6e6","#3d4d69"),bg=LD("#fffbf0","#1a2540");
   d.style.cssText=`position:relative;width:52px;box-sizing:border-box;padding:10px 0 11px;border-radius:14px;background:${bg};border:1.5px solid ${line};box-shadow:0 6px 18px rgba(31,58,95,.16);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-family:var(--ui);color:${LD("#2b2f36","#f1e9d6")}`;
@@ -339,6 +346,15 @@ function origCSS(){
     if(o.op!=null)d.push(`opacity:${o.op}`);
     if(d.length)t+=`${e.sel}:not(#db-layer *){${d.map(x=>x+"!important").join(";")}}\n`;
   }
+  // 옮긴 버튼이 다른 판(위 메뉴 z5 ↔ 아래 탭 z6) 밑에 깔리지 않게 — 그 버튼이 든 판을 위 층으로.
+  // 둘 다 옮겼으면 지금 고른 버튼 쪽이 맨 위
+  const lift={};
+  for(const key of keys){
+    const o=P().orig[key]||{};if(!(o.dx||o.dy))continue;
+    const host=origEl(key)?.closest("header,nav");if(!host)continue;
+    const k=host.tagName.toLowerCase();lift[k]=Math.max(lift[k]||0,sel==="o:"+key?9:8);
+  }
+  for(const [k,z] of Object.entries(lift))t+=`${k}:not(#db-layer *){z-index:${z}!important}\n`;
   return t;
 }
 function applyOrig(){const s=A.doc?.getElementById("db-style");if(s)s.textContent=origCSS()}
@@ -405,7 +421,11 @@ function place(n,it){
 function mount(it,where){
   const doc=where==="phone"?A.doc:W.doc,layer=doc.getElementById(where==="phone"?"db-layer":"dbws");
   const n=doc.createElement("div");n.dataset.dbid=it.id;n.style.cssText="position:absolute;overflow:visible";
-  if(it.src.startsWith("img:")){
+  if(it.src===MEMO_SRC){
+    const m=doc.createElement("div");m.style.cssText=MEMO_CSS;
+    if(it.memo)m.textContent=it.memo;else{m.textContent="클로메모 — 왼쪽 판에 적어요";m.style.opacity=".55"}
+    n.append(m);
+  }else if(it.src.startsWith("img:")){
     const im=doc.createElement("img");im.src=it.src.slice(4);im.draggable=false;im.style.cssText="display:block;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none";n.append(im);
   }else{
     const s=snap(it.src);
@@ -562,7 +582,7 @@ function srcNode(){if(!drag)return null;return drag.id.startsWith("o:")?origEl(d
 function showGhost(where,r){
   if(!drag.gn||drag.gw!==where){
     dropGhost(true);
-    const g=getItem(drag.id),base=g.kind==="orig"?{src:"orig:"+g.key,name:nameOf(drag.id)}:{src:g.it.src,name:g.it.name};
+    const g=getItem(drag.id),base=g.kind==="orig"?{src:"orig:"+g.key,name:nameOf(drag.id)}:{src:g.it.src,name:g.it.name,memo:g.it.memo};
     mount({...base,id:"db-ghost",x:0,y:0,w:Math.round(drag.r0.w),h:Math.round(drag.r0.h)},where);
     drag.gn=nodes.get("db-ghost");nodes.delete("db-ghost");drag.gw=where;drag.gn.style.opacity=".85";
     const sn=srcNode();if(sn){if(drag.so===undefined)drag.so=sn.style.opacity;sn.style.opacity=".3"}
@@ -625,6 +645,7 @@ function doDup(){
   const r=rectOf(sel),list=g.where==="phone"?P().items:S.ws;
   const src=g.kind==="orig"?"orig:"+g.key:g.it.src;
   const it={id:newId(),src,name:nameOf(sel)+" 복제",x:Math.round(r.x+12),y:Math.round(r.y+12),w:Math.round(r.w),h:Math.round(r.h)};
+  if(g.kind==="copy"&&g.it.memo!=null)it.memo=g.it.memo;
   list.push(it);sel=it.id;render();toast("복제했어요");
 }
 function doHide(id=sel){
@@ -653,6 +674,22 @@ function addAsset(src,name){
     im.onerror=()=>toast("그림을 못 불러왔어요");im.src=src.slice(4);
   }else{const s=snap(src);if(!s){toast("앱에서 이 버튼을 못 찾았어요");return}put(s.w,s.h)}
 }
+const isMemo=it=>it?.src===MEMO_SRC;
+function addMemo(){
+  if(!ready)return;pushUndo();
+  const s=size("phone"),w=130,h=56,n=P().items.filter(isMemo).length+S.ws.filter(isMemo).length+1;
+  const it={id:newId(),src:MEMO_SRC,name:"클로메모 "+n,memo:"",x:Math.round((s.w-w)/2),y:Math.round((s.h-h)/2),w,h};
+  P().items.push(it);sel=it.id;render();
+  setTimeout(()=>document.getElementById("i-memo")?.focus(),0);
+  toast("쪽지를 원하는 자리로 끌고, 왼쪽 판에 코멘트를 적어요");
+}
+function clearMemos(){
+  const c=Object.values(S.phone).reduce((a,p)=>a+p.items.filter(isMemo).length,0)+S.ws.filter(isMemo).length;
+  if(!c){toast("지울 클로메모가 없어요");return}
+  if(!confirm(`클로메모 ${c}개를 모두 지울까요? (모든 화면 크기)\n(실수였으면 [되돌리기]로 살릴 수 있어요)`))return;
+  pushUndo();for(const p of Object.values(S.phone))p.items=p.items.filter(i=>!isMemo(i));S.ws=S.ws.filter(i=>!isMemo(i));
+  sel=null;render();toast("클로메모를 모두 지웠어요");
+}
 function setSkin(s){
   S.skin=s;
   try{A.win.eval(`st.skin=${JSON.stringify(s)};applyLook()`)}catch(err){console.warn(err)}
@@ -678,6 +715,18 @@ function layoutText(){
   const L=[];const now=new Date();
   L.push(`[꾸미기판 배치] ${now.toLocaleString("ko-KR")}`);
   L.push(`기기: ${d.name} (${d.w}×${d.h}) · 화면: ${S.skin==="dark"?"어두운":"밝은"} 모드 · 단위 px(왼쪽 위 = 0,0)`);
+  const memos=P().items.filter(isMemo);
+  if(memos.length){
+    L.push("","■ 클로메모 — Claude에게 ("+memos.length+"개, 자리·크기는 쪽지 테두리)");
+    memos.forEach(it=>{
+      const under=[];
+      for(const k of Object.keys(EL)){const id="o:"+k;if(isHid(id)||!shown(id)||k==="main"||k==="header"||k==="nav")continue;const r=rectOf(id);
+        const ix=Math.min(r.x+r.w,it.x+it.w)-Math.max(r.x,it.x),iy=Math.min(r.y+r.h,it.y+it.h)-Math.max(r.y,it.y);if(ix>0&&iy>0)under.push(nameOf(id))}
+      for(const o of P().items){if(isMemo(o)||o.hid)continue;const ix=Math.min(o.x+o.w,it.x+it.w)-Math.max(o.x,it.x),iy=Math.min(o.y+o.h,it.y+it.h)-Math.max(o.y,it.y);if(ix>0&&iy>0)under.push(o.name)}
+      L.push(`- ${it.name}: x ${it.x} · y ${it.y} · 가로 ${it.w} · 세로 ${it.h}${under.length?" · 밑에 있는 것: "+under.join(", "):""}${it.hid?" (숨김)":""}`);
+      L.push("  코멘트: "+((it.memo||"").trim().replace(/\n/g,"\n           ")||"(비어 있음)"));
+    });
+  }
   L.push("","■ 폰 화면 — 앱 요소");
   for(const k of Object.keys(EL)){
     const id="o:"+k,r=rectOf(id),o=P().orig[k]||{};
@@ -693,9 +742,10 @@ function layoutText(){
   const desc=it=>it.src.startsWith("img:")?`그림 ${it.src.slice(4)}`:it.src.startsWith("w:")?`에셋 ${WG[it.src.slice(2)]?.sel||WG[it.src.slice(2)]?.name||""}`:`앱 요소 ${EL[it.src.slice(5)]?.sel||""}`;
   const line=it=>`- ${it.name} [${desc(it)}] x ${it.x} · y ${it.y} · 가로 ${it.w} · 세로 ${it.h}${it.t?" · 글자: "+tDesc(it.t):""}${it.op!=null?` · 투명도 ${Math.round(it.op*100)}%`:""}${it.hid?" (숨김)":""}`;
   L.push("","■ 폰 화면 — 더한 것(복제·에셋)");
-  if(P().items.length)P().items.forEach(it=>L.push(line(it)));else L.push("- 없음");
+  const adds=P().items.filter(i=>!isMemo(i));
+  if(adds.length)adds.forEach(it=>L.push(line(it)));else L.push("- 없음");
   L.push("","■ 작업공간(빼 둔 것)");
-  if(S.ws.length)S.ws.forEach(it=>L.push(line(it)+(it.back?" (폰에서 빼 둠)":"")));else L.push("- 없음");
+  if(S.ws.length)S.ws.forEach(it=>L.push((isMemo(it)?`- ${it.name} (클로메모, 작업공간) 코멘트: ${(it.memo||"").trim()||"(비어 있음)"}`:line(it))+(it.back?" (폰에서 빼 둠)":"")));else L.push("- 없음");
   return L.join("\n");
 }
 async function copyLayout(){
@@ -797,12 +847,13 @@ function paintInsp(){
   const box=$("#insp");inspFor=sel;
   const g=getItem(sel);
   if(!g){box.innerHTML=`<div class="none">폰 화면이나 작업공간의 요소를 눌러 고르세요</div>`;return}
-  const what=g.kind==="orig"?EL[g.key].sel:g.it.src.startsWith("img:")?g.it.src.slice(4):g.it.src.startsWith("w:")?"에셋 · "+(WG[g.it.src.slice(2)]?.sel||"앱 함수로 만든 것"):"복사본 · "+(EL[g.it.src.slice(5)]?.sel||"");
+  const what=isMemo(g.it)?"📝 클로메모":g.kind==="orig"?EL[g.key].sel:g.it.src.startsWith("img:")?g.it.src.slice(4):g.it.src.startsWith("w:")?"에셋 · "+(WG[g.it.src.slice(2)]?.sel||"앱 함수로 만든 것"):"복사본 · "+(EL[g.it.src.slice(5)]?.sel||"");
   box.innerHTML=`<input class="nm" id="i-name" title="이름">
     <div class="selr">${g.where==="phone"?"📱 폰 화면":"🧺 작업공간"} · ${what}${isHid(sel)?" · <b style=color:#ffb4a8>숨김</b>":""}</div>
     <div class="g4"><label>x(왼쪽)<input type="number" id="i-x" step="1"></label><label>y(위)<input type="number" id="i-y" step="1"></label>
     <label>가로<input type="number" id="i-w" step="1" min="2"></label><label>세로<input type="number" id="i-h" step="1" min="2"></label></div>
     <div class="opr"><span>투명도</span><input type="range" id="i-op" min="5" max="100" step="5"><b id="i-opv"></b><button class="b" id="i-op1" title="100%로">100%</button></div>
+    ${isMemo(g.it)?`<div class="memo-h">클로에게 전할 말(위치·크기·바꿀 점)</div><textarea id="i-memo" placeholder="예) 🔊를 여기로, 36×36, 아래 탭 가운데 위에 겹치게"></textarea><div class="acts"><button class="b warn" id="i-memoclr" style="grid-column:1/3">🧹 클로메모 모두 지우기</button></div>`:""}
     ${g.kind==="orig"&&(P().orig[g.key]?.dx||P().orig[g.key]?.dy||P().orig[g.key]?.w!=null)?`<div class="acts"><button class="b" id="i-back" style="grid-column:1/3">이 요소만 원래 자리·크기로</button></div>`:""}`;
   const nm=$("#i-name");nm.value=nameOf(sel);
   nm.onchange=()=>{pushUndo();if(g.kind==="orig")O(g.key).name=nm.value.trim()||undefined;else g.it.name=nm.value.trim()||g.it.name;render()};
@@ -815,6 +866,11 @@ function paintInsp(){
    let pushed=false;const set=v=>{const o=h();if(v>=1)delete o.op;else o.op=Math.round(v*100)/100;if(g.kind==="orig")applyOrig();else{const n=nodes.get(sel);if(n)place(n,g.it)}show()};
    show();op.oninput=()=>{if(!pushed){pushUndo();pushed=true}set(op.value/100)};op.onchange=()=>{pushed=false;render()};
    $("#i-op1").onclick=()=>{pushUndo();set(1);render()}}
+  const mt=$("#i-memo");
+  if(mt){let pushed=false;mt.value=g.it.memo||"";
+    mt.oninput=()=>{if(!pushed){pushUndo();pushed=true}g.it.memo=mt.value;const n=nodes.get(sel);if(n)n.remove();mount(g.it,g.where);applyText();save()};
+    mt.onchange=()=>{pushed=false;paintList()};
+    $("#i-memoclr").onclick=clearMemos}
   const bk=$("#i-back");if(bk)bk.onclick=()=>{pushUndo();const o=O(g.key);delete o.dx;delete o.dy;delete o.w;delete o.h;render()};
   paintInspNums(true);
 }
@@ -897,7 +953,7 @@ $("#gridBtn").onclick=()=>{S.grid.on=!S.grid.on;layoutStage();paintTop();save()}
 $("#gsize").onchange=e=>{const v=Math.round(parseFloat(e.target.value));if(!(v>=2&&v<=200)){paintTop();return}S.grid.size=v;if(!S.grid.on)S.grid.on=true;layoutStage();paintTop();save()};
 $("#touch").onclick=()=>{const on=document.body.classList.toggle("touchapp");$("#touch").classList.toggle("on",on);hover=null;toast(on?"앱 만지기: 진짜 앱처럼 눌러 보세요(배치는 안 바뀜)":"꾸미기로 돌아왔어요")};
 $("#undo").onclick=doUndo;$("#redo").onclick=doRedo;$("#dup").onclick=doDup;$("#hide").onclick=()=>doHide();
-$("#move").onclick=doMove;$("#del").onclick=doDel;$("#reset").onclick=doReset;$("#copy").onclick=copyLayout;
+$("#move").onclick=doMove;$("#del").onclick=doDel;$("#reset").onclick=doReset;$("#copy").onclick=copyLayout;$("#memoBtn").onclick=addMemo;
 document.addEventListener("keydown",e=>{
   if(!ready)return;
   const typing=/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);

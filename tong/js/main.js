@@ -2,7 +2,8 @@
    (코드 나누기 4단계, 2026-12-18) index.html이 js 파일을 차례대로 불러요. 앞 파일의 함수·변수를 그대로 써요. */
 /* ───── 버튼 ───── */
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("#book-prev").onclick=()=>stepBook(-1);$("#book-next").onclick=()=>stepBook(1);$("#where").onclick=openBooks;$("#chapter").onclick=()=>openChapters();
-$("#find").onclick=openSearch;$("#aa").onclick=openSettings;
+$("#find").onclick=openSearch;$("#aa").onclick=()=>tfSetOpen();   // 통독 설정 띠(tong/js/flow.js, 2026-12-23)
+
 $("#back").onclick=async()=>{
   if(backTo==="notes"){hideBack();tab="notes";sel.clear();await render();window.scrollTo(0,notesY)}
   else if(backTo==="stars"){hideBack();openBooks("stars-back")}
@@ -28,7 +29,7 @@ $("#highlight").onclick=()=>{if(sel.size)openColors([...sel].sort((a,b)=>a-b)[0]
 // 바깥(.box 밖)을 누르면 닫기. 단, 누른 버튼이 클릭 처리 중에 다시 그려져 화면에서 빠졌으면(메모 ×·되살리기 등)
 // closest로 .box 안인지 알 수 없으니 바깥 클릭으로 치지 않아요(예전엔 그래서 메모 창이 통째로 닫혔음, 2026-12-17)
 $("#pop").onclick=e=>{if(!e.target.isConnected)return;if(!e.target.closest("#pop .box"))closePop()};
-readDrag($("#main"));readPinch($("#main"));
+readPinch($("#main"));   // 통독모드는 좌우로 밀어 장 넘기기 없음 — 다음 장은 아멘 알약을 밀어서만(2026-12-23 제이쌤)
 cardGesture($("#cards"));
 cardPinchGesture($("#cards"));
 // [확인]을 누르면 닫기(2026-12-17): 홈 화면 앱은 '한 단계 뒤'가 없어서 history.back()만으로는 안 닫혀요.

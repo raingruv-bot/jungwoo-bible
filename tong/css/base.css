@@ -146,7 +146,7 @@ button#read-tts:disabled{opacity:.35}
 /* 버튼을 빨리 여러 번 눌러도(−·+ 등) 글자가 파랗게 선택되지 않게(2026-12-20) */
 button{-webkit-user-select:none;user-select:none}
 /* ★ 통독모드 전용(2026-12-21) ★ 왼쪽 위 구석 작은 '통' 표시 — 지금 통독모드인지 헷갈리지 않게. 누르기를 막지 않아요 */
-#tong-mark{position:fixed;z-index:9998;left:0;top:env(safe-area-inset-top,0px);width:17px;height:17px;display:flex;align-items:center;justify-content:center;border-radius:0 0 7px 0;background:#2f8f7e;color:#fff;font:700 10.5px/1 var(--ui);pointer-events:none;opacity:.92}
+#tong-mark{display:none!important;position:fixed;z-index:9998;left:0;top:env(safe-area-inset-top,0px);width:17px;height:17px;display:flex;align-items:center;justify-content:center;border-radius:0 0 7px 0;background:#2f8f7e;color:#fff;font:700 10.5px/1 var(--ui);pointer-events:none;opacity:.92}
 /* 통독모드의 [카드로 읽기] = d/t(disabled·transparent): 누를 수 없고 반투명. 살릴지는 나중에(tong/js/nav.js paintReadBtn) */
 nav .wrap>button.card-go:disabled{opacity:.4;cursor:default;filter:saturate(.6)}
 /* 통독모드 위 메뉴(2026-12-21 제이쌤, tong/js/plan.js): [시작 책·장] (지금 읽는 구절 / 막대 안 '오늘 N%') [끝 책·장]

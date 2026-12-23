@@ -399,7 +399,7 @@ await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'",
 });
 
 // ── 통독모드(시작 화면에서 꾹 누르기) — 다른 페이지로 가니 맨 마지막에 ──
-await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → '통' 표시·카드 버튼 d/t", async () => {
+await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD][읽어주기][자동넘김][음성인식], 자동넘김 → 금빛 줄·체크 동그라미", async () => {
   await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
   const [x, y] = await center("#start .st-tong");
   await touch("touchStart", x, y); await sleep(1200);
@@ -408,8 +408,13 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → '통' 표�
   ok(await ev(`return !location.pathname.includes("tong")&&!!document.querySelector("#start")&&!document.querySelector("#start .st-tong").classList.contains("hold")`), "1.2초에 뗐는데 취소가 안 됨");
   await touch("touchStart", x, y); await sleep(3500); await touch("touchEnd", x, y);
   await until(`return location.pathname.endsWith("tong.html")&&document.querySelectorAll("#main .v").length>5`, 10000, "통독모드 화면");
-  ok((await text("#tong-mark")) === "통" && await visible("#tong-mark"), "'통' 표시가 없음");
-  ok(await ev(`const b=document.querySelector("nav button.card-go");return !!b&&b.disabled&&getComputedStyle(b).opacity<.6`), "카드 버튼이 d/t(누를 수 없음·반투명)가 아님");
+  // (2026-12-23) 아래 탭 = [LCD 현재 수동넘김 중][읽어주기][자동넘김][음성인식], [카드로 읽기][검색][마이노트]는 숨김
+  ok(await ev(`return ["#tf-lcd","#tf-tts","#tf-auto","#tf-ear"].every(s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r&&r.width>0})&&!document.querySelector("nav [data-tab=read]").offsetWidth&&!document.querySelector("#find").offsetWidth`), "아래 탭이 [LCD][읽어주기][자동넘김][음성인식]이 아님");
+  ok((await text("#tf-lcd b")) === "수동넘김 중", "LCD가 '수동넘김 중'이 아님");
+  await ev(`document.querySelector("#tf-auto").click()`);
+  await until(`return document.querySelector("#tf-line").classList.contains("on")&&document.querySelector("#tf-chk").classList.contains("show")&&document.querySelector("#tf-lcd b").textContent==="자동넘김 중"`, 4000, "자동넘김 → 금빛 줄·체크 동그라미");
+  await ev(`document.querySelector("#tf-auto").click()`);
+  ok(await ev(`return !document.querySelector("#tf-line").classList.contains("on")&&!!document.querySelector("#main .tf-amen")`), "수동으로 돌아가도 줄이 남거나 장 끝 아멘 알약이 없음");
   ok(!(await ev(`return !!document.querySelector("#start")`)), "통독모드에 시작 화면이 뜸");
   // 읽던 자리·설정은 따로(tong:pos), 메모 등(saved)은 같이
   await click("#next"); await sleep(1200);

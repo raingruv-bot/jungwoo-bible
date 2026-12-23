@@ -40,7 +40,8 @@ function viewFromNotes(b,c,v){
 /* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없을 때만 "앱을 종료할까요?"
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
 function closeTopLayer(){
-  const ask=$(".ask-shade");if(ask){ask.click();return true}            // "바꾼 설정을 취소할까요?" → 물음만 닫고 설정 계속
+  const ask=$(".ask-shade");if(ask){ask.click();return true}
+  if(!$("#tf-set").hidden){tfSetClose();return true}                     // 통독 설정 띠(tong/js/flow.js)            // "바꾼 설정을 취소할까요?" → 물음만 닫고 설정 계속
   const fpk=$(".fpk-shade");if(fpk){fpk.click();return true}            // 글꼴 고르기 창
   const seven=$(".seven-shade");if(seven){seven.click();return true}    // 별 탭의 '7' 목록
   if(!$("#pop").hidden){                                                 // 설정·메모·형광펜 등 팝업

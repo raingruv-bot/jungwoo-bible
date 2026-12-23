@@ -480,7 +480,7 @@ function toggleAuto(voice=false){
 }
 // 카드 🔊: 꺼져 있으면 자동읽기와 함께 시작(이 절부터), 켜져 있으면 소리만 켜고/끔
 function cardTtsTap(){
-  if(!("speechSynthesis" in window)){toast("이 브라우저는 읽어 주기를 못 해요");return}
+  if(!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}
   if(!autoOn){toggleAuto(true);return}
   autoVoice=!autoVoice;if(!autoVoice)ttsStop();
   autoPaint();

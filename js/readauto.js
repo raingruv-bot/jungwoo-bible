@@ -191,36 +191,10 @@ addEventListener("keydown",raInterrupt,true);
 // 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 소리만 끔.
 // 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 한/Eng면 흐리게.
 // 길게 누르기: 🔊 = 목소리·빠르기 창(openTtsSet), 자동넘김 = 읽는 빠르기 창(openRaSpeed).
-const TTS_RATE=.83;   // 목소리 1배 = 폰 빠르기 .83(2026-12-20 제이쌤: 폰 기본은 자동넘김보다 약 1.2배 빠름 → 1÷1.2)
 const SPD_MIN=.5,SPD_MAX=2;
-const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\(.*\)$/.test(t)};
-// 언어 번호 앞부분이 꼭 ko/en인 것만(2026-12-20: startsWith("ko")라 코카니어 "kok-IN"까지 들어왔어요). 이름이 같은 목소리는 하나만
-const ttsVoices=lang=>{const want=lang==="en"?"en":"ko",seen=new Set();
-  return ("speechSynthesis" in window?speechSynthesis.getVoices():[]).filter(x=>x.lang.replace("_","-").toLowerCase().split("-")[0]===want&&!seen.has(x.name)&&seen.add(x.name))};
-function ttsUtter(text,lang){
-  const u=new SpeechSynthesisUtterance(String(text).trim());
-  u.lang=lang==="en"?"en-US":"ko-KR";u.rate=TTS_RATE*(st.ttsSpd||1);u.pitch=st.ttsPitch||1;   // 높낮이(2026-12-20): 폰 설정의 '목소리 톤'은 브라우저가 안 따라서 앱에서
-  const name=lang==="en"?st.ttsVe:st.ttsVk,v=name&&ttsVoices(lang).find(x=>x.name===name);if(v)u.voice=v;
-  return u;
-}
-// 목소리 엔진(2026-12-20, 읽기 화면·카드 같이): 한 번에 한 절. 끝나면 ttsNow.done(걸린 초) — 읽는 도중 done을 바꿔 끼우면
-// 다른 화면이 이어받아요(읽기 화면 → 카드 → 읽기 화면, 소리가 끊기지 않게)
-let ttsNow=null;   // {lang,b,c,v,done,fail}
-let ttsRatio=1/(st.ttsSpd||1);   // 목소리 걸린 시간 ÷ 1배 읽는 시간(autoSecsBase)
-function ttsPlay(lang,b,c,v,done,fail){
-  ttsStop();
-  const u=ttsUtter(verse(lang,b,c,v),lang),me={lang,b,c,v,done,fail};let t0=null;ttsNow=me;
-  u.onstart=()=>{t0=performance.now()};
-  u.onend=()=>{if(ttsNow!==me)return;ttsNow=null;me.done?.(t0===null?null:(performance.now()-t0)/1000)};
-  u.onerror=e=>{if(ttsNow!==me||e.error==="interrupted"||e.error==="canceled")return;ttsNow=null;me.fail?.(e.error)};
-  try{speechSynthesis.speak(u)}catch{ttsNow=null;fail?.("speak")}
-  return me;
-}
-function ttsStop(){ttsNow=null;try{speechSynthesis.cancel()}catch{}}
-const ttsLearn=(d,base)=>{if(d!=null&&base>0)ttsRatio=Math.min(3,Math.max(.33,ttsRatio*.6+.4*d/base))};
-const ttsFailToast=e=>toast("읽어 주기가 안 돼요("+e+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요");
+// 목소리 엔진(ttsPlay·ttsStop·ttsNow·ttsRatio 등)은 js/voice.js 하나로 옮김(2026-12-23 — 성경읽기·카드·통독모드가 같이 씀)
 $("#read-tts").onclick=()=>{
-  if(!("speechSynthesis" in window)){toast("이 브라우저는 읽어 주기를 못 해요");return}
+  if(!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}
   if(!raOn){raStart(true);return}
   if(raVoice){raVoice=false;ttsStop();paintLang();return}   // 소리만 끔
   raVoice=true;raJoin=true;paintLang();   // 자동넘김 중에 소리 붙이기(raChapter가 화면 중간 조금 위 절부터)
@@ -294,7 +268,7 @@ function openTtsSet(btn){
   const playing=()=>(raOn&&raVoice)||(autoOn&&autoVoice);
   const sample=el("button",{type:"button",className:"spd-reset",textContent:"▶ 미리 듣기",onclick:()=>{
     if(playing()){toast("읽는 중이에요 — 바꾼 것은 다음 절부터 들려요");return}
-    try{speechSynthesis.cancel();speechSynthesis.speak(ttsUtter(lang==="en"?"In the beginning God created the heavens and the earth.":"태초에 하나님이 천지를 창조하시니라",lang))}catch{}
+    ttsSample(lang);
   }});
   const draw=()=>{
     const vs=ttsVoices(lang),cur=st[key]||"";list.textContent="";
@@ -321,7 +295,7 @@ function openTtsSet(btn){
     list.append(el("p",{className:"spd-note",textContent:"고른 목소리로 안 바뀌면, 폰 설정 → 일반 → 글자 읽어주기에서 바꿔 보세요."}));
   };
   draw();
-  if("speechSynthesis" in window&&!ttsVoices(lang).length)speechSynthesis.addEventListener("voiceschanged",draw,{once:true});
+  if(!ttsVoices(lang).length)ttsOnVoices(draw);
   const {row,reset}=speedRow("ttsSpd",ap.mark);
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),ap.btn,xBox(closePop)),
     row,el("div",{className:"spd-btns"},reset,sample),   // 자주 바꾸는 빠르기를 위에 — 자동넘김 창과 같은 자리(2026-12-20 제이쌤)

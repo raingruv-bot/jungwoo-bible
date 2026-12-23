@@ -232,6 +232,7 @@ async function render(focusVerse){
   const nx=el("button",{className:"next-ch",textContent:"다음 장으로 ›",disabled:$("#next").disabled,onclick:()=>step(1)});
   main.append(el("div",{className:"foot"},nx),el("p",{className:"note"},"한글: 개역한글",el("br"),"영어: Berean Standard Bible(BSB)"));
   paintFindMarks();   // 검색에서 왔으면 찾은 낱말에 연한 형광 표시
+  tfChapter();   // 통독 흐름: 아멘 알약·줄·체크 동그라미(tong/js/flow.js)
   if(focusVerse!==undefined)main.querySelectorAll(".v")[focusVerse]?.scrollIntoView({block:"center"});
 }
 function fail(){
