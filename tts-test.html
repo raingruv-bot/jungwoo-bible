@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f1e1">
+<title>AI 음성 시험 — Supertonic 3</title>
+<!-- 정우의 성경 · AI 음성 시험 페이지(2026-12-23). 앱(index.html)과 따로 놀아요 — 앱 설정(pos)은 안 건드리고 'ttsTest:v1'에만 저장.
+     음성 = Supertonic 3(Supertone, OpenRAIL-M), 폰 브라우저 안(onnxruntime-web, WebGPU → 안 되면 WASM)에서 만들어요. 서버·유료 API 없음.
+     모델·엔진 파일(약 425MB)은 처음 한 번 받아서 브라우저 저장소(Cache Storage 'supertonic3-v1')에 넣어 둬요 → 두 번째부터는 인터넷 없이. -->
+<style>
+:root{--bg:#f7f1e1;--card:#fffaf0;--ink:#3b3226;--muted:#8a7d68;--line:#e3d6b8;--accent:#b8862a;--gold:#c9a54e;--now:rgba(201,165,78,.17)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;padding-bottom:84px}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+header{padding:18px 0 6px;text-align:center}
+h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center}
+.row+.row{margin-top:10px}
+label.t{flex:0 0 52px;font-size:13px;font-weight:700;color:var(--muted)}
+select{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;padding:0 8px}
+input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+output{flex:0 0 58px;display:flex;align-items:center;justify-content:center;height:30px;border-radius:8px;background:#f1e7cf;font-weight:700;font-size:13px}
+button{font:inherit;color:var(--ink);border:1px solid var(--line);background:#fff;border-radius:12px;height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button.main{background:linear-gradient(#f3d98f,#e2bd62);border-color:#c9a54e;font-weight:800}
+.ctrl{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px;box-shadow:0 6px 8px -8px rgba(80,60,20,.35)}
+.ctrl button{font-weight:700;white-space:nowrap;font-size:14.5px;gap:5px;padding:0 4px}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
+#dl .msg{font-size:13.5px;line-height:1.55}
+#dl .bar{height:10px;border-radius:6px;background:#efe5cc;overflow:hidden;margin:10px 0 6px}
+#dl .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e2bd62,#b8862a);transition:width .2s}
+#dl .num{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+#dl button{width:100%;margin-top:10px}
+#dl.err .msg{color:#a33}
+h2{font-family:"Hahmlet","Noto Serif KR",serif;font-size:19px;text-align:center;margin:14px 0 4px}
+#verses{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-size:17px;line-height:1.75;padding-bottom:20px}
+.v{display:flex;gap:8px;padding:4px 8px;margin:0 -8px;border-radius:10px;transition:background-color .6s,box-shadow .6s;cursor:pointer}
+.v .n{flex:0 0 1.6em;text-align:right;color:var(--accent);font:700 12px/2.6 system-ui,sans-serif}
+.v.now{background:var(--now);box-shadow:inset 3px 0 0 rgba(201,165,78,.55)}
+.v.skip{color:var(--muted)}
+.v.wait .n::after{content:"";display:block;width:6px;height:6px;margin:0 0 0 auto;border-radius:50%;background:var(--gold);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#stat{position:fixed;right:8px;bottom:8px;z-index:9;background:rgba(59,50,38,.82);color:#fdf6e3;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;border-radius:8px;padding:5px 8px;max-width:78vw;pointer-events:none}
+#stat b{color:#f3d98f;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 8px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 음성 시험</h1>
+    <div class="sub">Supertonic 3 · 폰 안에서 만드는 음성 · 개역한글</div>
+  </header>
+
+  <section id="dl" class="card">
+    <div class="msg" id="dlMsg">확인하는 중…</div>
+    <div class="bar"><i id="dlBar"></i></div>
+    <div class="num"><span id="dlFile">&nbsp;</span><span id="dlNum">&nbsp;</span></div>
+    <button id="dlBtn" class="main" hidden>모델 내려받기 (약 425MB)</button>
+  </section>
+
+  <section class="card">
+    <div class="row"><label class="t" for="book">책</label><select id="book"></select><select id="chap" style="flex:0 0 96px"></select></div>
+    <div class="row"><label class="t" for="voice">목소리</label><select id="voice"></select></div>
+    <div class="row"><label class="t" for="speed">속도</label><input id="speed" type="range" min="0.7" max="1.5" step="0.05" value="0.9"><output id="speedV">0.90</output></div>
+    <div class="row"><label class="t" for="steps">품질</label><input id="steps" type="range" min="2" max="16" step="1" value="8"><output id="stepsV">8</output></div>
+    <div class="row"><label class="t" for="ep">엔진</label><select id="ep"><option value="auto">자동 (WebGPU 먼저)</option><option value="webgpu">WebGPU만</option><option value="wasm">WASM만</option></select></div>
+    <div class="hint">품질 숫자가 크면 소리는 좋아지고 만드는 데 오래 걸려요. 절을 누르면 그 절부터 읽어요. 엔진을 바꾸면 페이지를 다시 열어요.</div>
+  </section>
+
+  <div class="ctrl">
+    <button id="play" class="main" disabled><span class="ico">▶</span>재생</button>
+    <button id="pause" disabled><span class="ico">❚❚</span>일시정지</button>
+    <button id="stop" disabled><span class="ico">■</span>정지</button>
+  </div>
+
+  <h2 id="title">&nbsp;</h2>
+  <div id="verses"></div>
+
+  <footer>AI 음성 · Supertonic 3 by Supertone (OpenRAIL-M)</footer>
+</div>
+<div id="stat">준비 중…</div>
+
+<script type="module">
+/* ───────── 설정 ───────── */
+const ORT_VER = "1.23.2";
+const ORT = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
+// Hugging Face 모델(한 시점에 고정 — 저장소가 바뀌어도 받은 파일과 어긋나지 않게)
+const HF = "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/";
+const CACHE = "supertonic3-v1";
+const VOICES = ["F1","F2","F3","F4","F5","M1","M2","M3","M4","M5"];
+const VOICE_NAME = v => (v[0] === "F" ? "여성 " : "남성 ") + v[1];
+const FILES = [
+  { k: "ort",   url: ORT + "ort.webgpu.min.mjs",                   size: 66261,     name: "음성 엔진" },
+  { k: "glue",  url: ORT + "ort-wasm-simd-threaded.asyncify.mjs",  size: 51913,     name: "음성 엔진" },
+  { k: "wasm",  url: ORT + "ort-wasm-simd-threaded.asyncify.wasm", size: 25499390,  name: "음성 엔진(wasm)" },
+  { k: "cfg",   url: HF + "onnx/tts.json",                          size: 8253,      name: "설정" },
+  { k: "idx",   url: HF + "onnx/unicode_indexer.json",              size: 277676,    name: "글자표" },
+  { k: "dp",    url: HF + "onnx/duration_predictor.onnx",           size: 3700147,   name: "길이 모델" },
+  { k: "te",    url: HF + "onnx/text_encoder.onnx",                 size: 36416150,  name: "글자 모델" },
+  { k: "ve",    url: HF + "onnx/vector_estimator.onnx",             size: 256534781, name: "음성 모델(가장 큼)" },
+  { k: "voc",   url: HF + "onnx/vocoder.onnx",                      size: 101424195, name: "소리 모델" },
+  ...VOICES.map(v => ({ k: "v" + v, url: HF + `voice_styles/${v}.json`, size: 292000, name: "목소리 " + VOICE_NAME(v) }))
+];
+const F = Object.fromEntries(FILES.map(f => [f.k, f]));
+const TOTAL = FILES.reduce((s, f) => s + f.size, 0);
+const KO = "창세기,출애굽기,레위기,민수기,신명기,여호수아,사사기,룻기,사무엘상,사무엘하,열왕기상,열왕기하,역대상,역대하,에스라,느헤미야,에스더,욥기,시편,잠언,전도서,아가,이사야,예레미야,예레미야애가,에스겔,다니엘,호세아,요엘,아모스,오바댜,요나,미가,나훔,하박국,스바냐,학개,스가랴,말라기,마태복음,마가복음,누가복음,요한복음,사도행전,로마서,고린도전서,고린도후서,갈라디아서,에베소서,빌립보서,골로새서,데살로니가전서,데살로니가후서,디모데전서,디모데후서,디도서,빌레몬서,히브리서,야고보서,베드로전서,베드로후서,요한일서,요한이서,요한삼서,유다서,요한계시록".split(",");
+const LOOKAHEAD = 2;      // 지금 절 + 앞으로 2절을 미리 만들어 둠
+const GAP = 0.25;         // 절 사이 쉼(초)
+const MAXLEN = 120;       // 한국어 한 번에 만드는 최대 글자 수(공식 예제와 같음)
+
+const $ = id => document.getElementById(id);
+const S = Object.assign({ b: 18, c: 22, voice: "F1", speed: 0.9, steps: 8 }, JSON.parse(localStorage.getItem("ttsTest:v1") || "{}"));
+const save = () => localStorage.setItem("ttsTest:v1", JSON.stringify(S));
+const EP_WANT = new URLSearchParams(location.search).get("ep") || "auto";
+
+/* ───────── 저장소(Cache Storage)에서 꺼내거나, 없으면 받아서 넣기 ───────── */
+async function getFile(f, onBytes) {
+  const c = await caches.open(CACHE);
+  const hit = await c.match(f.url);
+  if (hit) return hit;
+  const res = await fetch(f.url, { mode: "cors" });
+  if (!res.ok) throw new Error(`${f.name} 받기 실패 (${res.status})`);
+  // 한쪽은 저장소로, 한쪽은 진행률 세기 → 큰 파일도 메모리에 통째로 안 들고 있음
+  const [a, b] = res.body.tee();
+  const type = res.headers.get("content-type") || "application/octet-stream";
+  const put = c.put(f.url, new Response(a, { headers: { "Content-Type": type } }));
+  const r = b.getReader();
+  for (;;) { const { done, value } = await r.read(); if (done) break; onBytes && onBytes(value.length); }
+  await put;
+  return c.match(f.url);
+}
+const fileBuf  = async k => new Uint8Array(await (await getFile(F[k])).arrayBuffer());
+const fileJson = async k => (await getFile(F[k])).json();
+const blobUrl  = async (k, type) => URL.createObjectURL(new Blob([await fileBuf(k)], { type }));
+
+async function missingFiles() {
+  const c = await caches.open(CACHE);
+  const hits = await Promise.all(FILES.map(f => c.match(f.url)));
+  return FILES.filter((f, i) => !hits[i]);
+}
+
+/* ───────── 내려받기 화면 ───────── */
+const MB = n => (n / 1048576).toFixed(0);
+function dlShow(msg, pct, file, num) {
+  $("dlMsg").innerHTML = msg;
+  if (pct != null) $("dlBar").style.width = Math.min(100, pct) + "%";
+  if (file != null) $("dlFile").textContent = file || "\u00a0";
+  if (num != null) $("dlNum").textContent = num || "\u00a0";
+}
+async function download(list) {
+  const btn = $("dlBtn"); btn.hidden = true; $("dl").classList.remove("err");
+  let got = TOTAL - list.reduce((s, f) => s + f.size, 0);
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      await getFile(f, n => {
+        got += n;
+        dlShow("모델을 내려받는 중이에요. 화면을 켜 둔 채 기다려 주세요.", got / TOTAL * 100,
+               `${f.name} (${i + 1}/${list.length})`, `${MB(got)} / ${MB(TOTAL)} MB`);
+      });
+    }
+    try { await navigator.storage?.persist?.(); } catch {}
+    return true;
+  } catch (e) {
+    $("dl").classList.add("err");
+    dlShow(`내려받다가 멈췄어요: ${e.message}<br>인터넷을 확인하고 다시 눌러 주세요. 받은 파일은 그대로 남아 있어요.`, null, "", "");
+    btn.textContent = "이어서 내려받기"; btn.hidden = false;
+    return false;
+  }
+}
+
+/* ───────── 음성 엔진(onnxruntime-web) + Supertonic 3 ───────── */
+let ort, CFG, IDX, SES, EP = "", style = null;
+
+async function loadOrt() {
+  // 저장소에 넣어 둔 엔진 파일을 blob 주소로 불러옴 → 인터넷 없이도 됨
+  ort = await import(await blobUrl("ort", "text/javascript"));
+  ort.env.wasm.wasmPaths = { mjs: await blobUrl("glue", "text/javascript"), wasm: await blobUrl("wasm", "application/wasm") };
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+}
+async function makeSessions(ep) {
+  const opt = { executionProviders: [ep], graphOptimizationLevel: "all" };
+  const out = {};
+  const names = { dp: "길이 모델", te: "글자 모델", ve: "음성 모델", voc: "소리 모델" };
+  const keys = Object.keys(names);
+  for (let i = 0; i < keys.length; i++) {
+    dlShow(`음성 엔진을 켜는 중이에요 (${ep === "webgpu" ? "WebGPU" : "WASM"})…`, (i / keys.length) * 100, names[keys[i]], `${i + 1}/${keys.length}`);
+    out[keys[i]] = await ort.InferenceSession.create(await fileBuf(keys[i]), opt);
+  }
+  return out;
+}
+async function loadStyle(v) {
+  const j = await fileJson("v" + v);
+  const t = j.style_ttl, d = j.style_dp;
+  return {
+    ttl: new ort.Tensor("float32", Float32Array.from(t.data.flat(Infinity)), t.dims),
+    dp:  new ort.Tensor("float32", Float32Array.from(d.data.flat(Infinity)), d.dims)
+  };
+}
+
+// 글자 다듬기(공식 web 예제 helper.js의 preprocessText를 한국어용으로 줄임)
+function prep(text) {
+  text = text.normalize("NFKD");
+  const rep = { "–": "-", "‑": "-", "—": "-", "_": " ", "\u201C": '"', "\u201D": '"', "\u2018": "'", "\u2019": "'", "´": "'", "`": "'",
+                "[": " ", "]": " ", "|": " ", "/": " ", "#": " ", "→": " ", "←": " ", "「": '"', "」": '"', "『": '"', "』": '"' };
+  for (const [k, v] of Object.entries(rep)) text = text.replaceAll(k, v);
+  text = text.replace(/[♥☆♡©\\]/g, "");
+  text = text.replace(/ ([,.!?;:'])/g, "$1");
+  while (text.includes('""')) text = text.replace('""', '"');
+  while (text.includes("''")) text = text.replace("''", "'");
+  text = text.replace(/\s+/g, " ").trim();
+  if (!/[.!?;:,'"')\]}…。」』】〉》›»]$/.test(text)) text += ".";
+  return `<ko>${text}</ko>`;
+}
+function gauss(n) {
+  const a = new Float32Array(n);
+  for (let i = 0; i < n; i += 2) {
+    const u1 = Math.max(1e-4, Math.random()), u2 = Math.random(), r = Math.sqrt(-2 * Math.log(u1));
+    a[i] = r * Math.cos(2 * Math.PI * u2); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * u2);
+  }
+  return a;
+}
+// 글 한 조각 → 소리(Float32Array, 44.1kHz)
+async function synthOne(text, sty, steps, speed) {
+  const t = prep(text), L = t.length;
+  const ids = new BigInt64Array(L);
+  for (let j = 0; j < L; j++) { const cp = t.codePointAt(j); ids[j] = BigInt(cp < IDX.length ? IDX[cp] : -1); }
+  const idsT = new ort.Tensor("int64", ids, [1, L]);
+  const tMask = new ort.Tensor("float32", new Float32Array(L).fill(1), [1, 1, L]);
+  const dp = await SES.dp.run({ text_ids: idsT, style_dp: sty.dp, text_mask: tMask });
+  const dur = dp.duration.data[0] / speed;
+  const te = await SES.te.run({ text_ids: idsT, style_ttl: sty.ttl, text_mask: tMask });
+  const sr = CFG.ae.sample_rate, chunk = CFG.ae.base_chunk_size * CFG.ttl.chunk_compress_factor;
+  const D = CFG.ttl.latent_dim * CFG.ttl.chunk_compress_factor;
+  const wavLen = Math.floor(dur * sr), T = Math.max(1, Math.ceil(wavLen / chunk));
+  let xt = gauss(D * T);
+  const lMask = new ort.Tensor("float32", new Float32Array(T).fill(1), [1, 1, T]);
+  const total = new ort.Tensor("float32", new Float32Array([steps]), [1]);
+  for (let s = 0; s < steps; s++) {
+    const o = await SES.ve.run({
+      noisy_latent: new ort.Tensor("float32", xt, [1, D, T]), text_emb: te.text_emb, style_ttl: sty.ttl,
+      latent_mask: lMask, text_mask: tMask,
+      current_step: new ort.Tensor("float32", new Float32Array([s]), [1]), total_step: total
+    });
+    xt = new Float32Array(o.denoised_latent.data);
+  }
+  const v = await SES.voc.run({ latent: new ort.Tensor("float32", xt, [1, D, T]) });
+  return v.wav_tts.data.slice(0, wavLen);
+}
+// 긴 절은 비슷한 길이로 띄어쓰기에서 나눔
+function pieces(t) {
+  t = t.trim(); if (t.length <= MAXLEN) return [t];
+  const n = Math.ceil(t.length / MAXLEN), out = [];
+  while (out.length < n - 1) {
+    const target = Math.round(t.length / (n - out.length));
+    let k = -1, best = 1e9;
+    for (let i = 1; i < t.length - 1 && i <= MAXLEN; i++) if (t[i] === " " && Math.abs(i - target) < best) { best = Math.abs(i - target); k = i; }
+    if (k < 0) k = Math.min(MAXLEN, t.length);
+    out.push(t.slice(0, k).trim()); t = t.slice(k).trim();
+  }
+  out.push(t); return out;
+}
+async function synth(text, sty, steps, speed) {
+  const ps = pieces(text), sr = CFG.ae.sample_rate, gap = Math.floor(0.15 * sr), parts = [];
+  for (const p of ps) parts.push(await synthOne(p, sty, steps, speed));
+  const len = parts.reduce((s, p) => s + p.length, 0) + gap * (parts.length - 1);
+  const out = new Float32Array(len); let o = 0;
+  parts.forEach((p, i) => { out.set(p, o); o += p.length + (i < parts.length - 1 ? gap : 0); });
+  return out;
+}
+
+/* ───────── 구석 숫자(속도 비교) ───────── */
+const ST = { warm: 0, n: 0, gen: 0, aud: 0, last: "" };
+function paintStat() {
+  const avg = ST.n ? `평균 ${(ST.gen / ST.n / 1000).toFixed(2)}초/절 · ×${(ST.aud / (ST.gen / 1000)).toFixed(1)}` : "";
+  $("stat").innerHTML = `<b>${EP || "-"}</b> · 품질 ${S.steps}${ST.warm ? ` · 첫 준비 ${(ST.warm / 1000).toFixed(1)}초` : ""}` +
+    (ST.last ? `<br>${ST.last}` : "") + (avg ? `<br>${avg}` : "");
+}
+function noteStat(i, ms, sec) {
+  ST.n++; ST.gen += ms; ST.aud += sec;
+  ST.last = `${verses[i].n}절 ${(ms / 1000).toFixed(2)}초 → 음성 ${sec.toFixed(1)}초 (×${(sec / (ms / 1000)).toFixed(1)})`;
+  paintStat();
+}
+
+/* ───────── 책·장·절 ───────── */
+let bookData = null, verses = [];   // verses: {n, t, skip, el}
+async function loadBook(b) {
+  const r = await fetch(`data/bible/ko/${String(b + 1).padStart(2, "0")}.json`);
+  return r.json();
+}
+function fillChapters(n) {
+  $("chap").innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">${i + 1}${S.b === 18 ? "편" : "장"}</option>`).join("");
+}
+async function showChapter() {
+  stop();
+  if (!bookData || bookData._b !== S.b) { bookData = await loadBook(S.b); bookData._b = S.b; fillChapters(bookData.length); }
+  if (S.c >= bookData.length) S.c = 0;
+  $("book").value = S.b; $("chap").value = S.c; save();
+  $("title").textContent = `${KO[S.b]} ${S.c + 1}${S.b === 18 ? "편" : "장"}`;
+  const box = $("verses"); box.innerHTML = "";
+  verses = bookData[S.c].map((t, i) => {
+    const el = document.createElement("div");
+    const skip = !t || /^\s*\(.*\)\s*$/.test(t);   // "(없음)", "(N절에 포함되어 있음)"은 건너뜀
+    el.className = "v" + (skip ? " skip" : "");
+    el.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span>`;
+    el.querySelector(".t").textContent = t || "";
+    el.onclick = () => { if (!skip && SES) playFrom(i); };
+    box.appendChild(el);
+    return { n: i + 1, t, skip, el };
+  });
+}
+
+/* ───────── 재생: 첫 절 바로, 다음 절들은 미리 만들어 두기 ───────── */
+let actx = null, src = null, wake = null;
+const P = { on: false, paused: false, cur: 0, buf: new Map() };
+let playEp = 0, genEp = 0, genChain = Promise.resolve();
+let waiters = [];
+const signal = () => waiters.splice(0).forEach(f => f());
+const wait = () => new Promise(r => waiters.push(r));
+
+function nextNeeded() {
+  let cnt = 0;
+  for (let i = P.cur; i < verses.length && cnt <= LOOKAHEAD; i++) {
+    if (verses[i].skip) continue;
+    if (!P.buf.has(i)) return i;
+    cnt++;
+  }
+  return -1;
+}
+function startGen() {
+  const ep = ++genEp;
+  genChain = genChain.then(async () => {
+    while (ep === genEp && P.on) {
+      const i = nextNeeded();
+      if (i < 0) { await wait(); continue; }
+      const steps = S.steps, speed = S.speed, sty = style;
+      if (i === P.cur) verses[i].el.classList.add("wait");
+      const t0 = performance.now();
+      let wav;
+      try { wav = await synth(verses[i].t, sty, steps, speed); }
+      catch (e) { console.error(e); $("stat").textContent = "만들기 실패: " + e.message; stop(); break; }
+      const ms = performance.now() - t0;
+      if (ep !== genEp) break;
+      const sr = CFG.ae.sample_rate, ab = actx.createBuffer(1, wav.length + Math.floor(GAP * sr), sr);
+      ab.copyToChannel(wav, 0);
+      P.buf.set(i, ab);
+      noteStat(i, ms, wav.length / sr);
+      signal();
+    }
+  }).catch(e => console.error(e));
+}
+function highlight(i) {
+  verses.forEach((v, k) => { v.el.classList.toggle("now", k === i); if (k !== i) v.el.classList.remove("wait"); });
+  if (i != null && verses[i]) verses[i].el.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function playBuf(ab, ep) {
+  return new Promise(res => {
+    src = actx.createBufferSource(); src.buffer = ab; src.connect(actx.destination);
+    const me = src;
+    me.onended = () => { if (src === me) src = null; res(); };
+    me.start();
+  });
+}
+async function playerLoop(ep) {
+  while (ep === playEp && P.on) {
+    if (P.cur >= verses.length) {
+      // 장 끝 → 다음 장으로 이어 읽기
+      if (S.c + 1 < bookData.length) S.c++; else if (S.b + 1 < KO.length) { S.b++; S.c = 0; } else { stop(); return; }
+      await showChapter(); playFrom(0); return;
+    }
+    const v = verses[P.cur];
+    if (v.skip) { P.cur++; continue; }
+    highlight(P.cur);
+    while (ep === playEp && !P.buf.has(P.cur)) { v.el.classList.add("wait"); await wait(); }
+    if (ep !== playEp) return;
+    v.el.classList.remove("wait");
+    await playBuf(P.buf.get(P.cur), ep);
+    if (ep !== playEp) return;
+    P.buf.delete(P.cur); P.cur++; signal();
+  }
+}
+async function playFrom(i) {
+  stop(true);
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  await actx.resume();
+  P.on = true; P.paused = false; P.cur = i; P.buf.clear();
+  try { wake = await navigator.wakeLock?.request("screen"); } catch {}
+  paintBtns();
+  startGen();
+  playerLoop(++playEp);
+}
+function stop(quiet) {
+  playEp++; genEp++; P.on = false; P.paused = false; P.buf.clear();
+  if (src) { try { src.onended = null; src.stop(); } catch {} src = null; }
+  if (actx && actx.state === "suspended") actx.resume();
+  signal();
+  try { wake?.release(); } catch {} wake = null;
+  if (!quiet) { highlight(null); }
+  paintBtns();
+}
+function pause() {
+  if (!P.on || !actx) return;
+  if (P.paused) { actx.resume(); P.paused = false; } else { actx.suspend(); P.paused = true; }
+  paintBtns();
+}
+function paintBtns() {
+  const ready = !!SES;
+  $("play").disabled = !ready || (P.on && !P.paused);
+  $("pause").disabled = !P.on;
+  $("pause").innerHTML = P.paused ? '<span class="ico">▶</span>이어서' : '<span class="ico">❚❚</span>일시정지';
+  $("stop").disabled = !P.on;
+}
+// 목소리·속도·품질을 바꾸면: 지금 절은 그대로 끝까지, 그 뒤 절부터 새 설정으로 다시 만듦
+function settingsChanged() {
+  paintStat();
+  if (!P.on) return;
+  const keep = src ? P.cur : -1;
+  for (const k of [...P.buf.keys()]) if (k !== keep) P.buf.delete(k);
+  startGen();
+}
+
+/* ───────── 화면 연결 ───────── */
+$("book").innerHTML = KO.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+$("voice").innerHTML = VOICES.map(v => `<option value="${v}">${VOICE_NAME(v)} (${v})</option>`).join("");
+$("voice").value = S.voice; $("speed").value = S.speed; $("steps").value = S.steps; $("ep").value = EP_WANT;
+const paintSliders = () => { $("speedV").textContent = (+S.speed).toFixed(2); $("stepsV").textContent = S.steps; };
+paintSliders();
+$("book").onchange = () => { S.b = +$("book").value; S.c = 0; showChapter(); };
+$("chap").onchange = () => { S.c = +$("chap").value; showChapter(); };
+$("speed").oninput = () => { S.speed = +$("speed").value; paintSliders(); };
+$("steps").oninput = () => { S.steps = +$("steps").value; paintSliders(); };
+$("speed").onchange = $("steps").onchange = () => { save(); settingsChanged(); };
+$("voice").onchange = async () => { S.voice = $("voice").value; save(); if (SES) { style = await loadStyle(S.voice); settingsChanged(); } };
+$("ep").onchange = () => { const u = new URL(location.href); u.searchParams.set("ep", $("ep").value); location.href = u.href; };
+$("play").onclick = () => {
+  if (P.on && P.paused) return pause();
+  playFrom(Math.max(0, verses.findIndex(v => !v.skip)));
+};
+$("pause").onclick = pause;
+$("stop").onclick = () => stop();
+$("dlBtn").onclick = async () => { if (await download(await missingFiles())) start(); };
+
+async function start() {
+  try {
+    dlShow("음성 엔진을 불러오는 중이에요…", 0, "", "");
+    await loadOrt();
+    CFG = await fileJson("cfg"); IDX = await fileJson("idx");
+    const order = EP_WANT === "auto" ? ["webgpu", "wasm"] : [EP_WANT];
+    let lastErr;
+    for (const ep of order) {
+      try {
+        if (ep === "webgpu" && !(navigator.gpu && await navigator.gpu.requestAdapter())) throw new Error("이 기기에서 WebGPU를 쓸 수 없어요");
+        SES = await makeSessions(ep);
+        style = await loadStyle(S.voice);
+        dlShow("첫 준비 운동 중이에요(한 번만)…", 100, "", "");
+        const t0 = performance.now();
+        await synthOne("안녕하세요.", style, 2, 1);
+        ST.warm = performance.now() - t0;
+        EP = ep === "webgpu" ? "WebGPU" : "WASM";
+        break;
+      } catch (e) { console.warn(ep, e); lastErr = e; SES = null; }
+    }
+    if (!SES) throw lastErr || new Error("엔진을 켤 수 없어요");
+    $("dl").hidden = true;
+    paintStat(); paintBtns();
+  } catch (e) {
+    console.error(e);
+    $("dl").classList.add("err");
+    dlShow("음성 엔진을 켜지 못했어요: " + e.message, null, "", "");
+  }
+}
+
+// 앱과 같은 서비스워커(sw.js) → 이 페이지·성경 본문도 인터넷 없이 열림(앱이 이미 등록했으면 그대로)
+if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+(async () => {
+  paintBtns();
+  await showChapter();
+  if (!("caches" in self)) { dlShow("이 브라우저는 저장소(Cache Storage)를 못 써요. https 주소로 열어 주세요."); return; }
+  const miss = await missingFiles();
+  if (miss.length) {
+    const left = miss.reduce((s, f) => s + f.size, 0);
+    dlShow(`처음 한 번 AI 음성 모델을 내려받아야 해요 (약 ${MB(left)}MB).<br>와이파이에서 받아 주세요. 받은 뒤엔 인터넷 없이도 돼요.`,
+           (TOTAL - left) / TOTAL * 100, "", left < TOTAL ? `${MB(TOTAL - left)} / ${MB(TOTAL)} MB 받아 둠` : "");
+    $("dlBtn").textContent = left < TOTAL ? `이어서 내려받기 (남은 ${MB(left)}MB)` : `모델 내려받기 (약 ${MB(TOTAL)}MB)`;
+    $("dlBtn").hidden = false;
+  } else start();
+})();
+</script>
+</body>
+</html>
