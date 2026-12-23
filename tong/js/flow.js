@@ -6,6 +6,7 @@
      체크 꺾쇠는 절 처음엔 안 보이고 끝으로 갈수록 또렷(진하기 = 읽은 비율^1.6)
    ■ 미리 준비(2026-12-23 제이쌤): 절의 마지막 줄을 2/3쯤(TF.early) 읽었을 때 체크 동그라미가 깜빡이며 눌러짐, 마지막 절이면 아멘 알약이 또렷해지며 밀어짐.
      글자·목소리는 끝까지 그대로 가고, 누르거나 밀면 기다리지 않고 바로 다음으로
+   ■ 읽어주기: 장이 시작될 때 제목 한 번("데살로니가전서, 제 삼장.") → 0.6초 쉬고 → 첫 절(2026-12-23 제이쌤). 장 중간에서 켜면 제목 없이 그 절부터
    ■ 마지막 절은 체크 없이: 다 읽으면 줄은 제자리, 아멘 알약의 세로 가운데가 줄에 걸릴 때까지 스크롤 → 밀어서 마무리
    ■ 음성인식: 듀로와 정할 때까지 흉내만(절 끝에서 2초 뒤 저절로 체크). '아멘'이라고 말하면 = 알약을 민 것(tfAmenSaid)
    ■ 체크 동그라미 1초 꾹 → 위아래로 옮기기(위 메뉴 밑 두 줄 ~ 아래 탭 위 두 줄), 놓으면 저장(st.tfChkY → tong:pos)
@@ -14,7 +15,7 @@
    ■ 화면을 손으로 밀면(스크롤) 수동넘김. 짧게 누르기는 아무 일 없음, 길게 누르기 = 형광펜 숨은 창(자동은 그대로 계속)
    ■ ⚙Aa = 통독 설정 띠(C안): 화면 색 토글 · 글자 크기 · 읽는 속도(스크롤·읽어주기 같이)
    바꿔 볼 숫자는 TF·TF_ZAP. 꾸밈 그림은 TF_DECO.img(왼쪽 가지 그림 하나, 오른쪽은 거울) */
-const TF={earDelay:2000,dropMs:1400,endMs:1300,hold:1000,lines:2,lineH:35,mid:.4,early:2/3};   // mid = 체크 동그라미 처음 자리(헤더 밑 ~ 아래 탭 위 사이 40%), early = 마지막 줄을 이만큼 읽으면 체크·아멘 준비
+const TF={earDelay:2000,dropMs:1400,endMs:1300,hold:1000,lines:2,lineH:35,mid:.4,early:2/3,titleGap:600};   // mid = 체크 동그라미 처음 자리(헤더 밑 ~ 아래 탭 위 사이 40%), early = 마지막 줄을 이만큼 읽으면 체크·아멘 준비
 const TF_ZAP={min:900,max:3000,len:[45,130],amp:4.5};   // 번개: 다음 번개까지(ms), 길이(px), 위아래 흔들림(px)
 const TF_DECO={img:""};   // ★ 핀터레스트 그림으로 바꿀 때 여기에 주소(비우면 올리브 가지)
 var flowOn=false;   // 자동넘김 계열이 켜져 있나(화면 꺼짐 막기 — tong/js/cards.js autoWake가 봐요)
@@ -85,27 +86,39 @@ function tfPaint(){
 }
 function tfSetMode(m){
   if(m===tfMode)return;
-  tfMode=m;tfStop();
+  const fromMan=tfMode==="man";tfMode=m;tfStop();
   flowOn=m!=="man";autoWake(flowOn);
   if(m==="man"){tfState="idle";tfPaint();tfManualCheck();return}
   if(m==="ear"&&!st.tfEarHint){st.tfEarHint=1;stash("pos",st);toast("음성인식은 준비 중이에요 — 지금은 흉내만 내요(절 끝에서 2초 뒤 저절로 체크)",4000)}
-  tfResume();   // 수동에서 켜든, 자동↔읽어주기↔음성인식으로 바꾸든: 지금 화면 자리에서 다시
+  tfResume(fromMan);   // 수동에서 켜든, 자동↔읽어주기↔음성인식으로 바꾸든: 지금 화면 자리에서 다시
 }
 $("#tf-auto").onclick=()=>tfSetMode(tfMode==="man"?"auto":"man");
 $("#tf-tts").onclick=()=>{if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"auto":"tts")};
 $("#tf-ear").onclick=()=>tfSetMode(tfMode==="ear"?"auto":"ear");
 
 // 지금 화면 자리에서 시작: 맨 위(아직 안 읽음)면 장 시작처럼 / 줄 높이에 걸친 절부터 / 모든 절이 줄 위로 지나갔으면 알약으로
-function tfResume(){
+// (fromMan = 방금 수동에서 켬 → 맨 위면 1절이 짧아도 늘 1절부터. again = 같은 장을 다시 그림 → 제목은 또 안 읽음)
+function tfResume(fromMan,again){
   const rows=tfRows(),n=rows.length;if(!n){tfState="idle";tfPaint();return}
-  if(scrollY<4&&tfEnd(rows[0])>tfCY-5){tfDropIn();return}
+  if(scrollY<4&&(fromMan||tfCur===0||tfEnd(rows[0])>tfCY-5)){tfDropIn(!again);return}
   const i=rows.findIndex(r=>tfEnd(r)>tfCY-5);
   if(i<0){tfCur=n-1;tfToAmen();return}
   tfCur=i;tfRunVerse();
 }
 
 // ── 읽어주기: 목소리 모듈(js/voice.js) 하나로 ──
-function tfVoiceStop(){if(tfVoice){tfVoice=null;ttsStop()}}
+function tfVoiceStop(){if(tfVoice||tfTitle){tfVoice=tfTitle=null;ttsStop()}}
+// 장 제목: "데살로니가전서, 제 삼장." / "시편, 제 이십삼편." — 낭독본 규칙(낭독본/역본/개역한글 '장_제목_틀')과 같은 말
+let tfTitle=null;   // 지금 읽는 제목 {g,cb,held,n}
+const tfNum=n=>{const D="일이삼사오육칠팔구";let o="";for(const [x,u] of [[100,"백"],[10,"십"],[1,""]]){const d=Math.floor(n/x)%10;if(d)o+=(d===1&&u?"":D[d-1])+u}return o};
+const tfTitleText=()=>`${KO[st.b]}, 제 ${tfNum(st.c+1)}${st.b===18?"편":"장"}.`;
+function tfSayTitle(g,cb){tfVoiceStop();tfTitle={g,cb,held:false,n:0};tfTitlePlay()}
+function tfTitlePlay(){
+  const me=tfTitle;if(!me)return;me.held=false;const n=++me.n,ok=()=>tfTitle===me&&me.n===n&&!me.held&&me.g===tfGen;   // 끊은 목소리의 늦은 신호는 무시
+  const fail=e=>{if(!ok())return;tfTitle=null;ttsFailToast(e);tfSetMode("auto")};
+  ttsStop();
+  try{voiceEngine().speak(tfTitleText(),"ko",ttsOpt("ko"),{end:()=>{if(!ok())return;tfTitle=null;tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
+}
 // 읽어주기 모드면 v절을 읽기 시작하고 true(끝나면 cb). 아니면(또는 "(본문 없음)" 같은 절) false — 이때 cb는 안 불러요
 function tfSpeak(v,g,cb){
   tfVoiceStop();
@@ -124,6 +137,7 @@ function tfVoicePlay(from){
 /* 잠깐 멈춤: 목소리를 끊고 '어디까지 읽었나'를 기억(읽은 시간 ÷ 예상 시간 → 그 낱말 처음) → 이어 갈 때 그 낱말부터.
    폰 speechSynthesis.pause()는 안드로이드에서 믿을 수 없어서 이렇게 해요(다른 엔진도 그대로 됨) */
 function tfVoiceHold(){
+  if(tfTitle){tfTitle.held=true;ttsStop();return}   // 제목은 짧으니 이어 갈 때 처음부터
   const me=tfVoice;if(!me||me.held)return;
   const t=tfText(me.v),full=Math.max(1,tfDur(me.v));
   let i=Math.min(t.length,Math.floor(me.from+(tfClock()-me.t0)/full*t.length));
@@ -131,7 +145,7 @@ function tfVoiceHold(){
   if(i>=t.length-2)i=t.length;
   me.held=true;me.at=i;ttsStop();
 }
-function tfVoiceGo(){const me=tfVoice;if(me&&me.held)tfVoicePlay(me.at)}
+function tfVoiceGo(){if(tfTitle){if(tfTitle.held)tfTitlePlay();return}const me=tfVoice;if(me&&me.held)tfVoicePlay(me.at)}
 const tfDur=v=>(tfMode==="tts"?autoSecsBase(tfText(v),"ko")*ttsRatio:tfSecs(v))*1000;   // 읽어주기면 '예상' 시간(끝은 목소리)
 // ── 미리 준비: 마지막 줄을 2/3쯤 읽었을 때 ──
 // 그때의 '읽은 비율'(0~1) = 1 − 마지막 줄 글자 수의 1/3 ÷ 절 전체 글자 수. 줄은 화면에 보이는 그대로 재요(글자 크기·화면 폭이 달라도 맞게)
@@ -180,7 +194,7 @@ function tfCatchUp(v,g,done){
 }
 
 // ① 장 시작: 줄이 헤더 밑에서 내려와 첫 절을 읽어 내려가며 동그라미 높이에 닿음
-function tfDropIn(){
+function tfDropIn(title=true){
   const rows=tfRows();if(!rows.length)return;
   const g=tfGen,at=tfEarlyAt(0),ak=at*tfReadPart(0);tfState="drop";tfCur=0;tfTp(0);window.scrollTo(0,0);
   const pad=$("#tf-pad");if(pad)pad.style.height="0px";
@@ -188,6 +202,7 @@ function tfDropIn(){
   if(e0<cy&&pad){pad.style.height=(cy-e0)+"px";e0=tfEnd(v0)}   // 첫 절이 짧으면 끝줄이 동그라미 높이에 오게 위를 띄움
   const y1=Math.min(cy,p0.getBoundingClientRect().top+(parseFloat(getComputedStyle(p0).lineHeight)||30)),yTop=tfHB()+2;
   tfSetLine(yTop);tfPaint();
+  if(title&&tfMode==="tts"){tfSayTitle(g,()=>tfDropIn(false));return}   // 읽어주기: 제목 먼저(줄은 헤더 밑에서 기다림)
   const scrolledEnd=tfVerseEnd(0,g,()=>tfWaitHere(),at);
   // 줄은 읽는 글자와 함께 — 동그라미를 옮겨 글자가 따라 움직이면(tfOff) 줄도 같이, 끝은 지금 동그라미 높이(tfCY)
   tfTween(TF.dropMs,k=>tfSetLine(yTop+(y1-yTop)*tfEase(k)-tfOff),()=>{
@@ -271,7 +286,7 @@ function tfChapter(){
   if(same){
     tfRows().forEach((r,i)=>r.classList.toggle("tf-done",i<tfCur||(tfReady&&i===tfCur)));
     if(tfReady)am.classList.add("ready");
-    if(tfMode!=="man"&&TF_RUNNING.includes(tfState)){tfStop();tfResume()}else tfPaint();
+    if(tfMode!=="man"&&TF_RUNNING.includes(tfState)){tfStop();tfResume(false,true)}else tfPaint();
     return;
   }
   tfStop();tfReady=false;tfCur=0;tfState="idle";tfTp(0);tfPaint();
