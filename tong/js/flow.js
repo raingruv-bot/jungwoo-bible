@@ -102,8 +102,18 @@ $("#tf-ear").onclick=()=>tfSetMode(tfMode==="ear"?"auto":"ear");
 function tfResume(fromMan,again){
   const rows=tfRows(),n=rows.length;if(!n){tfState="idle";tfPaint();return}
   if(scrollY<4&&(fromMan||tfCur===0||tfEnd(rows[0])>tfCY-5)){tfDropIn(!again);return}
-  const i=rows.findIndex(r=>tfEnd(r)>tfCY-5);
+  // (2026-12-24 제이쌤) 줄 아래에 있는 절부터 읽음. 줄이 어떤 절 한가운데를 지나면 = 그 절은 건너뛰고,
+  // 그 절 끝줄이 줄에 닿게 빠르게 스크롤(0.45초)한 뒤 아랫절부터 — 줄 위에 있는 절을 그 자리에서 읽기 시작하지 않게
+  const top=r=>(r.querySelector("p.ko")||r).getBoundingClientRect().top;
+  let i=rows.findIndex(r=>tfEnd(r)>tfCY+8);                    // 끝줄이 줄 아래에 있는 첫 절
   if(i<0){tfCur=n-1;tfToAmen();return}
+  if(top(rows[i])<tfCY-4){                                      // 줄이 이 절 가운데를 지남 → 아랫절로
+    const g=tfGen,s0=scrollY,d=tfEnd(rows[i])-tfCY;
+    if(i+1>=n){tfCur=n-1;tfToAmen();return}
+    tfState="run";tfCur=i+1;tfSetLine(tfCY);tfTp(0);tfPaint();
+    tfTween(450,k=>tfScroll(s0+d*tfEase(k)),()=>{if(g===tfGen)tfRunVerse()});
+    return;
+  }
   tfCur=i;tfRunVerse();
 }
 
