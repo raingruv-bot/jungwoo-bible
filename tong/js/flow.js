@@ -54,7 +54,7 @@ const tfEnd=row=>(row.querySelector("p.ko")||row).getBoundingClientRect().bottom
 const tfSetLine=y=>{tfLineY=y;tfLine.style.transform=`translateY(${y}px)`};
 const tfEase=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const tfText=v=>verse("ko",st.b,st.c,v);
-const tfSecs=v=>autoSecs(tfText(v),"ko");   // 한 절 읽는 시간 = 성경읽기·카드 자동읽기와 같은 숫자(AUTO_READ ÷ 읽는 속도)
+const tfSecs=v=>autoSecsBase(tfText(v),"ko")*ttsRatioNow();   // 자동넘김도 읽어주기 목소리 빠르기 그대로(2026-12-24 제이쌤 — 바꿀 때 덜 버벅이게). 처음엔 1 ÷ 읽는 속도   // 한 절 읽는 시간 = 성경읽기·카드 자동읽기와 같은 숫자(AUTO_READ ÷ 읽는 속도)
 const tfTp=k=>tfChk.style.setProperty("--tp",Math.pow(Math.max(0,Math.min(1,k)),1.6).toFixed(3));   // 체크 꺾쇠 진하기
 /* 잠깐 멈춤(체크 동그라미를 누르는 동안): 흐름 시계 tfClock이 멈추고, 움직임(tfTween)은 그 자리에서 기다림
    tfOff = 멈춘 동안 동그라미를 옮겨서 글자를 따라 움직인 만큼(스크롤 px) — 움직임이 다시 갈 때 이만큼 더해서 이어 감 */
@@ -88,6 +88,7 @@ function tfSetMode(m){
   if(m===tfMode)return;
   const fromMan=tfMode==="man";tfMode=m;tfStop();
   flowOn=m!=="man";autoWake(flowOn);
+  if(flowOn)ttsWarm([st.b,st.c,tfCur],scrollY<4);   // 자동넘김을 켜면 AI 엔진을 미리 메모리에 + 지금 절부터 1~2절 소리도 미리(읽어주기로 바꿀 때 덜 버벅이게)
   if(m==="man"){tfState="idle";tfPaint();tfManualCheck();return}
   if(m==="ear"&&!st.tfEarHint){st.tfEarHint=1;stash("pos",st);toast("음성인식은 준비 중이에요 — 지금은 흉내만 내요(절 끝에서 2초 뒤 저절로 체크)",4000)}
   tfResume(fromMan);   // 수동에서 켜든, 자동↔읽어주기↔음성인식으로 바꾸든: 지금 화면 자리에서 다시
@@ -117,7 +118,7 @@ function tfTitlePlay(){
   const me=tfTitle;if(!me)return;me.held=false;const n=++me.n,ok=()=>tfTitle===me&&me.n===n&&!me.held&&me.g===tfGen;   // 끊은 목소리의 늦은 신호는 무시
   const fail=e=>{if(!ok())return;tfTitle=null;ttsFailToast(e);tfSetMode("auto")};
   ttsStop();
-  try{voiceEngine().speak(tfTitleText(),"ko",ttsOpt("ko"),{end:()=>{if(!ok())return;tfTitle=null;tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
+  try{voiceEngine().speak(tfTitleText(),"ko",{...ttsOpt("ko"),title:[st.b,st.c]},{end:()=>{if(!ok())return;tfTitle=null;tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
 }
 // 읽어주기 모드면 v절을 읽기 시작하고 true(끝나면 cb). 아니면(또는 "(본문 없음)" 같은 절) false — 이때 cb는 안 불러요
 function tfSpeak(v,g,cb){
@@ -410,7 +411,8 @@ function tfSetBuild(){
     else{st.skin=st.skin==="dark"?"light":"dark";tfLook()}};
   const [lo,hi]=SIZES.kpt;
   const fs=d=>{const n=Math.max(lo,Math.min(hi,st.kpt+d));if(n===st.kpt)return;st.kpt=n;tfLook();requestAnimationFrame(tfRealign)};
-  const spd=d=>{const n=Math.round(Math.min(2,Math.max(.5,(st.raSpd||1)+d))*10)/10;st.raSpd=st.ttsSpd=n;stash("pos",st);tfSetPaint()};   // 읽는 속도 하나 = 스크롤·읽어주기 같이
+  const spd=d=>{const r=ttsSpdRange(),x=(st.raSpd||1)+Math.sign(d)*r.step,n=Math.round(Math.min(r.max,Math.max(r.min,Math.round((x-r.min)/r.step)*r.step+r.min))*10)/10;   // AI 목소리면 0.8~1.6(0.2씩)
+st.raSpd=st.ttsSpd=n;stash("pos",st);tfSetPaint()};   // 읽는 속도 하나 = 스크롤·읽어주기 같이
   const spdLab=el("b");
   tfSetEl.textContent="";
   tfSetEl.append(el("div",{className:"g"},

@@ -46,8 +46,421 @@ const VOICE_ENGINES={
     stop(){try{speechSynthesis.cancel()}catch{}}
   }
 };
-let VOICE_ENGINE_ID="web";   // 지금 쓰는 엔진
-const voiceEngine=()=>VOICE_ENGINES[VOICE_ENGINE_ID]||VOICE_ENGINES.web;
+/* ═══════════ AI 목소리: Supertonic 3 (2026-12-24 제이쌤) ═══════════
+   Supertone의 Supertonic 3(OpenRAIL-M)을 브라우저 안 onnxruntime-web으로 돌려요(WebGPU 먼저 → 안 되면 WASM). 서버·유료 API 없음.
+   - 읽는 글 = 낭독본(낭독본/결과/개역한글/NN.json). 화면 본문(data/bible/ko)은 그대로, 소리만 낭독본으로. 낭독본을 못 받으면 화면 글로.
+   - 한글만. 영어(Eng)는 기기 기본 음성(web)으로 넘김.
+   - 쉼표 하나 = 엔진의 짧은 쉼, ",," 부터는 잘라서 따로 만들고 쉼표 하나 늘 때마다 0.3초 무음(낭독본 공통-규칙 '쉼_표시', tts-test.html과 같은 코드).
+   - 모델(약 405MB)은 처음 읽어주기를 누를 때 받기(와이파이 권장) → 브라우저 저장소 'supertonic3-v1'(tts-test.html과 같은 저장소라 거기서 받았으면 안 받음).
+   - 지금 절을 읽는 동안 다음 1~2절(AI.ahead)만 미리 만들어 둠. 엔진은 AI.idleMs 동안 안 쓰면 메모리에서 내림.
+   - 화면이 꺼지면(다른 앱·화면 끔) 소리를 잠깐 멈추고, 돌아오면 이어서(화면 끄고 듣기는 나중에).
+   - 받기·엔진이 실패하면 "다시 시도 / 기기 기본 음성으로"를 물어요. 기기 음성을 고르면 st.ttsEng="web"(읽어 주기 창에서 다시 AI로).
+   - 설정: st.ttsEng(ai|web) · st.aiVm(auto = 책별 목소리 | fixed) · st.aiV(고정 목소리) · st.aiQ(auto|fast|clear 품질) · st.ttsSpd(빠르기 0.8~1.6)
+   ■ 나중에 확인: 폰(갤럭시 크롬)에서 모델 약 405MB가 메모리에 부담이 되는지 — 엔진 켤 때 앱이 꺼지거나 느려지지 않는지 */
+const AI={
+  ORT:"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/",
+  HF:"https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/",   // 한 시점에 고정(저장소가 바뀌어도 받은 파일과 안 어긋나게)
+  CACHE:"supertonic3-v1",
+  NB:"낭독본/결과/개역한글/",
+  VOICES:["M2","M3","M5","F1","F3","F5"],   // M1·M4는 뺌(제이쌤, M4는 억양)
+  SPEEDS:[.8,1,1.2,1.4,1.6],                 // 빠르기 0.8~1.6, 0.2씩
+  ahead:2,               // 미리 만들 절 수
+  idleMs:5*60*1000,      // 이만큼 안 쓰면 엔진을 메모리에서 내림
+  fade:.3,               // 켤 때 페이드인(초)
+  tail:.15,              // 절 끝에 붙이는 쉼(초)
+  comma:.3,              // 쉼표 하나 더할 때마다 쉼(초)
+  maxLen:120,            // 한 번에 만드는 최대 글자 수(공식 예제와 같음)
+  notice:"AI 음성 · Supertonic 3 (Supertone, OpenRAIL\u2011M)\n사람이 아닌 AI가 만든 목소리예요"
+};
+const AI_FILES=[
+  {k:"ort", url:AI.ORT+"ort.webgpu.min.mjs",size:66261},
+  {k:"glue",url:AI.ORT+"ort-wasm-simd-threaded.asyncify.mjs",size:51913},
+  {k:"wasm",url:AI.ORT+"ort-wasm-simd-threaded.asyncify.wasm",size:25499390},
+  {k:"cfg", url:AI.HF+"onnx/tts.json",size:8253},
+  {k:"idx", url:AI.HF+"onnx/unicode_indexer.json",size:277676},
+  {k:"dp",  url:AI.HF+"onnx/duration_predictor.onnx",size:3700147},
+  {k:"te",  url:AI.HF+"onnx/text_encoder.onnx",size:36416150},
+  {k:"ve",  url:AI.HF+"onnx/vector_estimator.onnx",size:256534781},
+  {k:"voc", url:AI.HF+"onnx/vocoder.onnx",size:101424195},
+  ...AI.VOICES.map(v=>({k:"v"+v,url:AI.HF+`voice_styles/${v}.json`,size:292000}))
+];
+const AI_F=Object.fromEntries(AI_FILES.map(f=>[f.k,f])),AI_TOTAL=AI_FILES.reduce((s,f)=>s+f.size,0);
+const aiMB=n=>Math.round(n/1048576);
+const aiVoiceName=v=>(v[0]==="F"?"여성 ":"남성 ")+v[1];
+// 책별 목소리(자동, 2026-12-24 제이쌤). b = 0 창세기 … 65 요한계시록
+function aiBookVoice(b){
+  if(b<=4||b===40)return "M2";                                        // 모세오경 · 마가
+  if((b>=44&&b<=56)||b===41||b===43||b===26||b===36)return "M3";     // 바울서신(롬~몬) · 누가·사도행전 · 다니엘 · 학개
+  if([42,61,62,63,65,15,31].includes(b))return "M5";                 // 요한 문서(요·요일·요이·요삼·계) · 느헤미야 · 요나
+  if([7,16,21].includes(b))return "F1";                              // 룻 · 에스더 · 아가
+  if(b===24)return "F5";                                             // 애가
+  return "M2";                                                       // 나머지(일단)
+}
+const aiVoiceFor=b=>st.aiVm==="fixed"&&AI.VOICES.includes(st.aiV)?st.aiV:aiBookVoice(b);
+const aiSpeed=()=>{const s=+st.ttsSpd||1;return AI.SPEEDS.reduce((a,x)=>Math.abs(x-s)<Math.abs(a-s)?x:a)};
+const aiQ=()=>st.aiQ==="fast"||st.aiQ==="clear"?st.aiQ:"auto";
+let aiAutoSteps=0,aiRtf=0;   // 품질 '자동' = 기기가 넉넉히 따라오는 만큼(3~8). 빠르게 = 4, 또렷하게 = 10
+const aiSteps=()=>aiQ()==="fast"?4:aiQ()==="clear"?10:(aiAutoSteps||5);
+function aiTune(sec,ms){   // 소리 길이 ÷ 만든 시간(배)을 보고 '자동' 품질을 한 칸씩 올리거나 내림
+  if(aiQ()!=="auto"||!(ms>0))return;
+  const r=sec/(ms/1000);aiRtf=aiRtf?aiRtf*.6+r*.4:r;
+  if(aiRtf<1.8&&aiAutoSteps>3)aiAutoSteps--;else if(aiRtf>3.5&&aiAutoSteps<8)aiAutoSteps++;
+}
+const aiSupported=()=>{try{return "caches" in self&&isSecureContext&&typeof WebAssembly==="object"&&!!(window.AudioContext||window.webkitAudioContext)}catch{return false}};
+
+// ── 저장소(Cache Storage) ──
+let aiHave=null;   // 모델을 다 받아 뒀나(한 번 보고 기억)
+async function aiHaveAll(){
+  if(aiHave)return true;
+  try{const c=await caches.open(AI.CACHE),h=await Promise.all(AI_FILES.map(f=>c.match(f.url)));aiHave=h.every(Boolean);return aiHave}catch{return false}
+}
+async function aiFile(k){const r=await (await caches.open(AI.CACHE)).match(AI_F[k].url);if(!r){aiHave=false;throw new Error("모델 파일이 없어요")}return r}
+const aiBytes=async k=>new Uint8Array(await (await aiFile(k)).arrayBuffer());
+const aiBlob=async(k,type)=>URL.createObjectURL(new Blob([await aiBytes(k)],{type}));
+// 받기: 한쪽은 저장소로, 한쪽은 진행률 세기 → 큰 파일도 메모리에 통째로 안 들고 있음. 받는 중 창을 닫아도 계속 받음
+let aiDl=null,aiDlGot=0,aiDlOn=null;
+function aiDownload(){
+  return aiDl||=(async()=>{
+    const c=await caches.open(AI.CACHE),hits=await Promise.all(AI_FILES.map(f=>c.match(f.url)));
+    aiDlGot=AI_FILES.reduce((s,f,i)=>s+(hits[i]?f.size:0),0);aiDlOn?.();
+    for(let i=0;i<AI_FILES.length;i++){
+      if(hits[i])continue;
+      const f=AI_FILES[i],res=await fetch(f.url,{mode:"cors"});
+      if(!res.ok)throw new Error("받기 실패 "+res.status);
+      const [a,b]=res.body.tee(),put=c.put(f.url,new Response(a,{headers:{"Content-Type":res.headers.get("content-type")||"application/octet-stream"}}));
+      const r=b.getReader();for(;;){const {done,value}=await r.read();if(done)break;aiDlGot+=value.length;aiDlOn?.()}
+      await put;
+    }
+    try{await navigator.storage?.persist?.()}catch{}
+    aiHave=true;
+  })().finally(()=>{aiDl=null});
+}
+
+// ── 엔진 켜기·내리기 ──
+let aiOrt=null,aiCfg=null,aiIdx=null,aiSes=null,aiEp="",aiLoading=null,aiStyles={},aiIdleT=0;
+function aiRelease(s){if(s)for(const x of Object.values(s))try{x.release?.()}catch{}}
+function aiLoad(){
+  if(aiSes)return Promise.resolve();
+  return aiLoading||=(async()=>{
+    if(!aiOrt){
+      const o=await import(await aiBlob("ort","text/javascript"));   // 저장소의 엔진 파일을 blob 주소로 → 인터넷 없이도 됨
+      o.env.wasm.wasmPaths={mjs:await aiBlob("glue","text/javascript"),wasm:await aiBlob("wasm","application/wasm")};
+      o.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;   // GitHub Pages는 스레드 하나
+      aiOrt=o;
+    }
+    aiCfg||=await (await aiFile("cfg")).json();aiIdx||=await (await aiFile("idx")).json();
+    const want=new URLSearchParams(location.search).get("ep");   // 시험용 ?ep=webgpu|wasm
+    let last;
+    for(const ep of want==="webgpu"||want==="wasm"?[want]:["webgpu","wasm"]){
+      const s={};
+      try{
+        if(ep==="webgpu"&&!(navigator.gpu&&await navigator.gpu.requestAdapter()))throw new Error("WebGPU 없음");
+        if(ep==="wasm"&&!aiOrt.env.__used)aiOrt.env.wasm.proxy=true;   // WASM은 뒤쪽 일꾼(worker)에서 → 소리를 만드는 동안 화면이 안 멈춤
+        aiOrt.env.__used=1;for(const k of ["dp","te","ve","voc"])s[k]=await aiOrt.InferenceSession.create(await aiBytes(k),{executionProviders:[ep],graphOptimizationLevel:"all"});
+        aiSes=s;aiEp=ep;aiStyles={};
+        await aiSynthOne("안녕하세요.",await aiStyle("M2"),2,1);   // 첫 준비 운동(한 번만)
+        break;
+      }catch(e){console.warn("AI 목소리",ep,e);last=e;aiRelease(s);aiSes=null}
+    }
+    if(!aiSes)throw last||new Error("엔진을 켤 수 없어요");
+    if(!aiAutoSteps)aiAutoSteps=aiEp==="webgpu"?8:5;
+    aiTouch();
+  })().finally(()=>{aiLoading=null});
+}
+// 몇 분 안 쓰면 엔진을 메모리에서 내림(모델은 저장소에 그대로 → 다음엔 몇 초 만에 다시 켜짐)
+function aiTouch(){clearTimeout(aiIdleT);aiIdleT=setTimeout(()=>{if(aiSrc||aiBusy||aiLoading){aiTouch();return}const s=aiSes;aiSes=null;aiStyles={};aiRelease(s)},AI.idleMs)}
+async function aiStyle(v){
+  if(aiStyles[v])return aiStyles[v];
+  const j=await (await aiFile("v"+v)).json(),t=j.style_ttl,d=j.style_dp;
+  return aiStyles[v]={ttl:new aiOrt.Tensor("float32",Float32Array.from(t.data.flat(Infinity)),t.dims),dp:new aiOrt.Tensor("float32",Float32Array.from(d.data.flat(Infinity)),d.dims)};
+}
+
+// ── 글 → 소리(tts-test.html에서 시험한 코드 그대로) ──
+function aiPrep(text){   // 공식 web 예제 helper.js의 preprocessText를 한국어용으로 줄임
+  text=text.normalize("NFKD");
+  const rep={"–":"-","‑":"-","—":"-","_":" ","\u201C":'"',"\u201D":'"',"\u2018":"'","\u2019":"'","´":"'","`":"'","[":" ","]":" ","|":" ","/":" ","#":" ","→":" ","←":" ","「":'"',"」":'"',"『":'"',"』":'"'};
+  for(const [k,v] of Object.entries(rep))text=text.replaceAll(k,v);
+  text=text.replace(/[♥☆♡©\\]/g,"").replace(/ ([,.!?;:'])/g,"$1");
+  while(text.includes('""'))text=text.replace('""','"');
+  while(text.includes("''"))text=text.replace("''","'");
+  text=text.replace(/\s+/g," ").trim();
+  if(!/[.!?;:,'"')\]}…。」』】〉》›»]$/.test(text))text+=".";
+  return `<ko>${text}</ko>`;
+}
+function aiGauss(n){const a=new Float32Array(n);for(let i=0;i<n;i+=2){const u1=Math.max(1e-4,Math.random()),u2=Math.random(),r=Math.sqrt(-2*Math.log(u1));a[i]=r*Math.cos(2*Math.PI*u2);if(i+1<n)a[i+1]=r*Math.sin(2*Math.PI*u2)}return a}
+async function aiSynthOne(text,sty,steps,speed){   // 글 한 조각 → 소리(Float32Array, 44.1kHz)
+  const T_=aiOrt.Tensor,t=aiPrep(text),L=t.length,ids=new BigInt64Array(L);
+  // 일꾼(proxy) 모드는 넣은 값을 일꾼에게 넘겨 버려서(다시 못 씀) 돌릴 때마다 복사본을 넣어요
+  const run=(ses,feeds)=>ses.run(Object.fromEntries(Object.entries(feeds).map(([k,x])=>[k,new T_(x.type,x.data.slice(),x.dims)])));
+  for(let j=0;j<L;j++){const cp=t.codePointAt(j);ids[j]=BigInt(cp<aiIdx.length?aiIdx[cp]:-1)}
+  const idsT=new T_("int64",ids,[1,L]),tMask=new T_("float32",new Float32Array(L).fill(1),[1,1,L]);
+  const dp=await run(aiSes.dp,{text_ids:idsT,style_dp:sty.dp,text_mask:tMask}),dur=dp.duration.data[0]/speed;
+  const te=await run(aiSes.te,{text_ids:idsT,style_ttl:sty.ttl,text_mask:tMask});
+  const sr=aiCfg.ae.sample_rate,chunk=aiCfg.ae.base_chunk_size*aiCfg.ttl.chunk_compress_factor,D=aiCfg.ttl.latent_dim*aiCfg.ttl.chunk_compress_factor;
+  const wavLen=Math.floor(dur*sr),T=Math.max(1,Math.ceil(wavLen/chunk));
+  let xt=aiGauss(D*T);
+  const lMask=new T_("float32",new Float32Array(T).fill(1),[1,1,T]),total=new T_("float32",new Float32Array([steps]),[1]);
+  for(let s=0;s<steps;s++){
+    const o=await run(aiSes.ve,{noisy_latent:new T_("float32",xt,[1,D,T]),text_emb:te.text_emb,style_ttl:sty.ttl,latent_mask:lMask,text_mask:tMask,current_step:new T_("float32",new Float32Array([s]),[1]),total_step:total});
+    xt=new Float32Array(o.denoised_latent.data);
+  }
+  const v=await run(aiSes.voc,{latent:new T_("float32",xt,[1,D,T])});
+  return v.wav_tts.data.slice(0,wavLen);
+}
+function aiPieces(t){   // 긴 글은 비슷한 길이로 띄어쓰기에서 나눔
+  t=t.trim();if(t.length<=AI.maxLen)return [t];
+  const n=Math.ceil(t.length/AI.maxLen),out=[];
+  while(out.length<n-1){
+    const target=Math.round(t.length/(n-out.length));let k=-1,best=1e9;
+    for(let i=1;i<t.length-1&&i<=AI.maxLen;i++)if(t[i]===" "&&Math.abs(i-target)<best){best=Math.abs(i-target);k=i}
+    if(k<0)k=Math.min(AI.maxLen,t.length);
+    out.push(t.slice(0,k).trim());t=t.slice(k).trim();
+  }
+  out.push(t);return out;
+}
+function aiTrimSil(w,head,tail){   // 소리 앞(head)·뒤(tail)의 조용한 부분 자르기, 0.04초 여유
+  const th=.012,keep=Math.floor(.04*aiCfg.ae.sample_rate);let a=0,b=w.length;
+  if(head){while(a<b&&Math.abs(w[a])<th)a++;a=Math.max(0,a-keep)}
+  if(tail){while(b>a&&Math.abs(w[b-1])<th)b--;b=Math.min(w.length,b+keep)}
+  return b-a>keep*2?w.subarray(a,b):w;
+}
+async function aiSynth(text,sty,steps,speed){   // 쉼표 여러 개(",,", ",,,") = 거기서 잘라 따로 만들고 사이에 무음
+  const sr=aiCfg.ae.sample_rate,segs=[],re=/\s*,{2,}\s*/g;let m,last=0;
+  while((m=re.exec(text))){
+    const t=text.slice(last,m.index).trim(),n=m[0].replace(/\s/g,"").length;
+    if(t)segs.push({t:t+",",pause:AI.comma*(n-1)});else if(segs.length)segs[segs.length-1].pause+=AI.comma*(n-1);
+    last=re.lastIndex;
+  }
+  const rest=text.slice(last).trim();if(rest)segs.push({t:rest,pause:0});
+  const parts=[];
+  for(const sg of segs){const ps=aiPieces(sg.t);for(let i=0;i<ps.length;i++)parts.push({wav:await aiSynthOne(ps[i],sty,steps,speed),gap:Math.floor((i<ps.length-1?.15:sg.pause)*sr),comma:i===ps.length-1&&sg.pause>0})}
+  if(parts.length)parts[parts.length-1].gap=0;
+  for(let i=0;i<parts.length-1;i++)if(parts[i].comma){parts[i].wav=aiTrimSil(parts[i].wav,false,true);parts[i+1].wav=aiTrimSil(parts[i+1].wav,true,false)}   // 쉼이 정해 둔 만큼만
+  const out=new Float32Array(parts.reduce((s,p)=>s+p.wav.length+p.gap,0));let o=0;
+  for(const p of parts){out.set(p.wav,o);o+=p.wav.length+p.gap}
+  return out;
+}
+
+// ── 낭독본(소리로 읽을 글) ──
+const aiNB={};
+function aiBook(b){return aiNB[b]||=fetch(encodeURI(AI.NB+String(b+1).padStart(2,"0")+".json")+"?v="+(typeof APP_VERSION!=="undefined"?APP_VERSION:"")).then(r=>{if(!r.ok)throw new Error("낭독본 "+r.status);return r.json()}).catch(e=>{delete aiNB[b];throw e})}
+async function aiVerseText(b,c,v){   // "" = 읽지 않는 절, null = 낭독본에 없음
+  const ch=(await aiBook(b)).chapters?.[c],x=ch&&(ch.verses[v]?.v===v+1?ch.verses[v]:ch.verses.find(y=>y.v===v+1));
+  return x?(x.skip?"":x.text):null;
+}
+const aiTitleText=async(b,c)=>(await aiBook(b)).chapters?.[c]?.title||null;
+// 읽을 것 하나: 절(ref) · 장 제목(title) · 그냥 글(미리 듣기 등)
+function aiItem(opt,text){
+  const sp=aiSpeed();
+  if(opt.title){const [b,c]=opt.title;return {id:`t${b}.${c}`,voice:aiVoiceFor(b),speed:sp,title:[b,c],text:()=>aiTitleText(b,c).catch(()=>null).then(t=>t||text)}}
+  if(opt.ref){const [b,c,v]=opt.ref;return {id:`v${b}.${c}.${v}`,voice:aiVoiceFor(b),speed:sp,ref:[b,c,v],text:()=>aiVerseText(b,c,v).catch(()=>null).then(t=>t??opt.full??text)}}
+  return {id:"x"+text,voice:aiVoiceFor(st.b||0),speed:sp,text:()=>Promise.resolve(text)};
+}
+
+// ── 만든 소리 보관 + 한 줄로 만들기(지금 읽을 것이 미리 만들기보다 먼저) ──
+const aiBufs=new Map();   // 열쇠 → {p:Promise<AudioBuffer|null>, q:줄에 서 있으면, t:마지막 쓴 때}
+const aiQueue=[];let aiBusy=false;
+const aiKey=it=>[it.voice,it.speed,aiQ(),it.id].join("|");
+function aiGet(it,urgent){
+  const k=aiKey(it);let e=aiBufs.get(k);
+  if(urgent)for(let i=aiQueue.length-1;i>=0;i--){const q=aiQueue[i];if(q.k!==k){aiQueue.splice(i,1);aiBufs.delete(q.k);q.res(null)}}   // 다른 곳으로 옮겼으면 옛 미리 만들기는 버림
+  if(e){e.t=performance.now();if(urgent&&e.q){const i=aiQueue.indexOf(e.q);if(i>0){aiQueue.splice(i,1);aiQueue.unshift(e.q)}}return e.p}
+  e={t:performance.now(),q:null};
+  e.p=new Promise((res,rej)=>{e.q={k,it,res,rej}});e.p.catch(()=>{});
+  urgent?aiQueue.unshift(e.q):aiQueue.push(e.q);
+  aiBufs.set(k,e);
+  if(aiBufs.size>12){const old=[...aiBufs].filter(([,x])=>!x.q).sort((a,b)=>a[1].t-b[1].t);for(const [kk] of old.slice(0,aiBufs.size-12))aiBufs.delete(kk)}
+  aiPump();return e.p;
+}
+async function aiPump(){
+  if(aiBusy)return;aiBusy=true;
+  try{while(aiQueue.length){const q=aiQueue.shift(),e=aiBufs.get(q.k);if(e)e.q=null;try{q.res(await aiMake(q.it))}catch(err){aiBufs.delete(q.k);q.rej(err)}}}
+  finally{aiBusy=false}
+}
+async function aiMake(it){
+  const text=await it.text();
+  if(!text||ttsSkip(text))return null;
+  await aiLoad();
+  const t0=performance.now(),wav=await aiSynth(text,await aiStyle(it.voice),aiSteps(),it.speed),sr=aiCfg.ae.sample_rate;
+  aiTune(wav.length/sr,performance.now()-t0);aiTouch();
+  const ab=new AudioBuffer({length:wav.length+Math.floor(AI.tail*sr),numberOfChannels:1,sampleRate:sr});ab.copyToChannel(wav,0);
+  return ab;
+}
+let aiTitles=false;   // 장 제목도 읽는 화면(통독)이면 다음 장 제목도 미리
+function aiAhead(it){   // 지금 읽는 것 다음 1~2절(장 끝이면 다음 장 제목·첫 절)을 미리
+  let b,c,v;
+  if(it.ref)[b,c,v]=it.ref;else if(it.title){[b,c]=it.title;v=-1}else return;
+  for(let n=0;n<AI.ahead;){
+    v++;
+    if(v>=vCount("ko",b,c)){c++;v=-2;if(c>=chCount(b)){b++;c=0;if(b>=KO.length)return}if(aiTitles){aiGet(aiItem({title:[b,c]}),false);n++}continue}
+    if(v<0)continue;
+    aiGet(aiItem({ref:[b,c,v]}),false);n++;
+  }
+}
+
+// ── 틀기 ──
+let aiAc=null,aiSrc=null,aiJob=null,aiLastEnd=-1e9;
+function aiCtx(){
+  if(!aiAc)aiAc=new (window.AudioContext||window.webkitAudioContext)();
+  if(aiAc.state==="suspended"&&document.visibilityState==="visible")aiAc.resume().catch(()=>{});
+  return aiAc;
+}
+function aiPlay(job,buf){
+  const ac=aiCtx(),src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;
+  const off=job.frac>0?Math.max(0,Math.min(buf.duration-.05,job.frac*buf.duration-.1)):0;   // 잠깐 멈췄다 이어 읽기 = 만든 소리를 그 자리부터(다시 안 만듦)
+  if(performance.now()-aiLastEnd>1500){const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+AI.fade)}   // 켤 때 0.3초 페이드인(절과 절 사이는 안 함)
+  src.connect(g);g.connect(ac.destination);
+  src.onended=()=>{if(aiSrc!==src)return;aiSrc=null;aiLastEnd=performance.now();if(aiJob===job)aiJob=null;aiTouch();job.on.end?.()};
+  aiSrc=src;src.start(0,off);job.on.start?.();
+}
+// 화면이 꺼지면 멈춤 → 돌아오면 이어서(2026-12-24 제이쌤: 화면 끄고 듣기는 나중에)
+document.addEventListener("visibilitychange",()=>{if(!aiAc)return;if(document.visibilityState==="hidden"){if(aiAc.state==="running")aiAc.suspend().catch(()=>{})}else if(aiAc.state==="suspended")aiAc.resume().catch(()=>{})});
+async function aiRun(job){
+  try{
+    if(!aiSes){if(!await aiPrepare(job)||job.dead)return}
+    const buf=await aiGet(job.it,true);
+    if(job.dead)return;
+    if(!buf){aiJob=null;job.on.end?.();return}   // 읽을 글이 없는 절
+    aiPlay(job,buf);aiAhead(job.it);
+  }catch(e){if(!job.dead){console.warn("AI 목소리",e);aiFail(job,e)}}
+}
+async function aiPrepare(job){
+  if(await aiHaveAll()){
+    const tm=setTimeout(()=>{if(!job.dead)toast("AI 목소리를 켜는 중이에요…",3000)},700);
+    try{await aiLoad()}finally{clearTimeout(tm)}
+    return true;
+  }
+  return aiAskDownload(job);
+}
+function aiUseWeb(job){
+  voiceUse("web");
+  if(job&&!job.dead){aiJob=null;VOICE_ENGINES.web.speak(job.text,"ko",job.opt,job.on)}
+  toast("기기 기본 음성으로 읽어요 — 🔊를 길게 누르면 AI 목소리로 바꿀 수 있어요",3500);
+}
+
+// ── 창: 모델 받기 · 실패 ──
+(()=>{const s=document.createElement("style");s.textContent=`
+.ai-dlg{width:min(320px,calc(100vw - 32px))}
+.ai-dlg .ai-body p{margin:10px 0 0;font-size:14px;line-height:1.55}
+.ai-dlg .ai-why{color:var(--muted);font-size:12.5px!important}
+.ai-dlg .ask-row{flex-direction:column;margin-top:14px}
+.ai-dlg .ask-row button{display:flex;align-items:center;justify-content:center;text-align:center}
+.ai-bar{height:10px;border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin:14px 0 6px}
+.ai-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e2bd62,#b8862a);transition:width .2s}
+.ai-num{display:flex;justify-content:center;font-size:12.5px;color:var(--muted)}
+.ai-seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;margin:0 0 6px}
+.ai-seg button.opt{min-height:40px;padding:4px 6px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;white-space:nowrap}
+.ai-note{white-space:pre-line;margin:10px 0 0!important;font-size:11.5px!important;line-height:1.45!important;color:var(--muted);text-align:center}
+`;document.head.append(s)})();
+let aiDlgNow=null;
+function aiDlg(title,onX,job){
+  aiDlgNow?.close();
+  const shade=el("div",{className:"ask-shade ai-shade",onclick:()=>d.x()}),body=el("div",{className:"ai-body"});
+  const box=el("div",{className:"ask-box ai-dlg"},el("div",{className:"x-head"},el("b",{textContent:title}),xBox(()=>d.x())),body);
+  box.setAttribute("role","dialog");box.setAttribute("aria-label",title);
+  const d={job,onX,
+    x(){d.close();d.onX?.()},
+    close(){shade.remove();box.remove();if(aiDlgNow===d)aiDlgNow=null},
+    set(...kids){body.textContent="";body.append(...kids)}};
+  document.body.append(shade,box);aiDlgNow=d;return d;
+}
+const aiBtns=(...bs)=>el("div",{className:"ask-row"},...bs.map(([t,fn,on])=>el("button",{type:"button",className:on?"on":"",textContent:t,onclick:fn})));
+function aiAskDownload(job){
+  return new Promise(res=>{
+    const d=aiDlg("AI 목소리 받기",()=>{res(false);job.on.error?.("cancel")},job);
+    const ask=why=>d.set(
+      el("p",{textContent:`처음 한 번 AI 목소리(약 ${aiMB(AI_TOTAL)}MB)를 받아야 해요.`}),
+      el("p",{textContent:"와이파이에서 받아 주세요. 받은 뒤엔 인터넷 없이도 읽어 드려요."}),
+      ...(why?[el("p",{className:"ai-why",textContent:why})]:[]),
+      aiBtns([why?"다시 시도":"받기",get,true],["기기 기본 음성으로",()=>{d.close();res(false);aiUseWeb(job)}]),
+      el("p",{className:"ai-note",textContent:AI.notice}));
+    const get=async()=>{
+      const bar=el("i"),num=el("span"),msg=el("p",{textContent:"AI 목소리를 받는 중이에요. 화면을 켜 둔 채 기다려 주세요."});
+      d.set(msg,el("div",{className:"ai-bar"},bar),el("div",{className:"ai-num"},num),el("p",{className:"ai-note",textContent:AI.notice}));
+      d.onX=()=>{res(false);job.on.error?.("cancel");toast("닫아도 계속 받아요 — 다 받으면 알려 드릴게요",3000)};   // 받는 중 닫기 = 창만 숨김
+      aiDlOn=()=>{bar.style.width=Math.min(100,aiDlGot/AI_TOTAL*100)+"%";num.textContent=`${aiMB(aiDlGot)} / ${aiMB(AI_TOTAL)} MB`};
+      try{
+        await aiDownload();
+        msg.textContent="음성 엔진을 켜는 중이에요…";bar.style.width="100%";
+        await aiLoad();
+        const alive=aiDlgNow===d&&!job.dead;
+        d.close();
+        if(alive)res(true);else toast("AI 목소리 준비가 끝났어요 — 🔊를 누르면 읽어 드려요",3500);
+      }catch(e){
+        console.warn("AI 목소리 받기",e);
+        if(aiDlgNow===d){d.onX=()=>{res(false);job.on.error?.("cancel")};ask((e instanceof TypeError?"인터넷 연결이 끊겨서":"받다가")+" 멈췄어요. 받은 만큼은 남아 있어서 이어서 받아요.")}
+        else toast("AI 목소리를 다 받지 못했어요 — 🔊를 누르면 이어서 받아요",3500);
+      }finally{aiDlOn=null}
+    };
+    ask("");
+  });
+}
+function aiFail(job,e){
+  const d=aiDlg("AI 목소리가 멈췄어요",()=>job.on.error?.("cancel"),job);
+  d.set(el("p",{textContent:"소리를 만들지 못했어요. 다시 해 볼까요, 기기 기본 음성으로 읽을까요?"}),
+    el("p",{className:"ai-why",textContent:"("+String(e?.message||e).slice(0,80)+")"}),
+    aiBtns(["다시 시도",()=>{d.close();const s=aiSes;aiSes=null;aiRelease(s);aiBufs.clear();aiQueue.length=0;if(!job.dead){aiJob=job;aiRun(job)}},true],
+           ["기기 기본 음성으로",()=>{d.close();aiUseWeb(job)}]));
+}
+
+VOICE_ENGINES.ai={
+  name:"AI 목소리",
+  ready:()=>aiSupported(),
+  voices(lang){return lang==="en"?VOICE_ENGINES.web.voices(lang):AI.VOICES.map(n=>({name:n,lang:"ko"}))},
+  onVoices(fn){VOICE_ENGINES.web.onVoices(fn)},
+  speak(text,lang,opt,on){
+    if(lang==="en")return VOICE_ENGINES.web.speak(text,lang,opt,on);   // 낭독본은 한글만 → 영어는 기기 음성
+    if(opt.title)aiTitles=true;
+    const job={text,opt,on,it:aiItem(opt,text),frac:opt.len>0?(opt.from||0)/opt.len:0,dead:false};
+    aiJob=job;aiCtx();   // 누른 순간에 소리 상자를 켜 둬야 폰이 소리를 허락해요
+    aiRun(job);
+  },
+  stop(){
+    if(aiJob){aiJob.dead=true;aiJob=null}
+    if(aiSrc){const s=aiSrc;aiSrc=null;try{s.onended=null;s.stop()}catch{}aiLastEnd=performance.now()}
+    if(aiDlgNow?.job?.dead&&!aiDl)aiDlgNow.close();   // 멈춘 절의 물음 창은 닫음(받는 중이면 그대로)
+    VOICE_ENGINES.web.stop();
+  }
+};
+let VOICE_ENGINE_ID="ai";   // 기본 엔진(2026-12-24 = AI 목소리). 사용자가 '기기 음성'을 고르면(st.ttsEng="web") 그것으로
+const voiceEngineId=()=>VOICE_ENGINE_ID==="ai"&&(st.ttsEng==="web"||!aiSupported())?"web":VOICE_ENGINE_ID;
+const voiceEngine=()=>VOICE_ENGINES[voiceEngineId()]||VOICE_ENGINES.web;
+function voiceUse(id){ttsStop();st.ttsEng=id;stash("pos",st)}
+// 자동넘김을 켜면 AI 엔진만 미리 메모리에(모델을 받아 둔 경우만, 물어보지 않음). ref = [책,장,절]이면 그 절부터 1~2절 소리도 미리
+// title = 장 맨 위라 장 제목부터 읽을 차례(통독)면 제목을 먼저
+function ttsWarm(ref,title){
+  if(voiceEngineId()!=="ai")return;
+  aiHaveAll().then(h=>{if(!h)return;aiTouch();return aiLoad().then(()=>{
+    if(!ref)return;
+    if(title){aiTitles=true;aiGet(aiItem({title:ref.slice(0,2)}),false)}
+    aiGet(aiItem({ref}),false);if(!title)aiAhead({ref});
+  })}).catch(()=>{});
+}
+const ttsAI=()=>voiceEngineId()==="ai";
+// 빠르기 범위: AI 목소리 = 0.8~1.6(0.2씩), 기기 음성 = 0.5~2(0.1씩)
+const ttsSpdRange=()=>ttsAI()?{min:.8,max:1.6,step:.2}:{min:.5,max:2,step:.1};
+// 읽어 주기 창의 AI 부분(성경읽기·카드·통독이 같이 씀). mark = 바뀌었다고 [적용]에 알림
+const aiSeg=(items,cur,pick)=>el("div",{className:"ai-seg",style:"--n:"+Math.min(3,items.length)},...items.map(([v,t])=>el("button",{type:"button",className:"opt"+(cur===v?" on":""),textContent:t,onclick:()=>pick(v)})));
+function ttsEngSeg(onSwitch){   // [AI 목소리 | 기기 음성]
+  const box=el("div"),draw=()=>{box.textContent="";box.append(aiSeg([["ai","AI 목소리"],["web","기기 음성"]],st.ttsEng==="web"?"web":"ai",v=>{if((st.ttsEng==="web"?"web":"ai")===v)return;st.ttsEng=v;stash("pos",st);draw();onSwitch?.()}))};
+  draw();return box;
+}
+function ttsAiPart(mark){
+  const box=el("div",{className:"ai-set"});
+  const set=(k,v)=>{st[k]=v;stash("pos",st);draw();mark?.()};
+  const draw=()=>{
+    box.textContent="";
+    const fixed=st.aiVm==="fixed";
+    box.append(el("b",{className:"spd-hd",textContent:"목소리"}),
+      aiSeg([["auto","자동 (책마다)"],["fixed","고정"]],fixed?"fixed":"auto",v=>{if(v==="fixed"&&!AI.VOICES.includes(st.aiV))st.aiV=aiBookVoice(st.b);set("aiVm",v)}));
+    if(fixed)box.append(aiSeg(AI.VOICES.map(v=>[v,aiVoiceName(v)]),st.aiV,v=>set("aiV",v)));
+    else box.append(el("p",{className:"spd-note",textContent:`지금 ${KO[st.b]}: ${aiVoiceName(aiBookVoice(st.b))}`}));
+    box.append(el("b",{className:"spd-hd",textContent:"품질"}),
+      aiSeg([["auto","자동"],["fast","빠르게"],["clear","또렷하게"]],aiQ(),v=>set("aiQ",v)),
+      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"더 또렷하지만 만드는 데 오래 걸려요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}));
+  };
+  draw();return box;
+}
 
 // ── 세 화면이 쓰는 이름 ──
 const ttsReady=()=>{try{return !!voiceEngine().ready()}catch{return false}};
@@ -57,24 +470,34 @@ const ttsOnVoices=fn=>{try{voiceEngine().onVoices?.(fn)}catch{}};
 const ttsOpt=lang=>({rate:TTS_RATE*(st.ttsSpd||1),pitch:st.ttsPitch||1,voice:(lang==="en"?st.ttsVe:st.ttsVk)||""});
 let ttsNow=null;   // {lang,b,c,v,done,fail}
 let ttsRatio=1/(st.ttsSpd||1);   // 목소리 걸린 시간 ÷ 1배 읽는 시간(autoSecsBase)
+/* 목소리 빠르기 기억(2026-12-24, 엔진마다): st.ttsR[엔진] = 빠르기 1배일 때의 ttsRatio. 빠르기·엔진을 바꾸면 거기에 맞춰 다시 계산
+   → 통독 자동넘김이 읽어주기와 같은 빠르기로 흘러서, 자동넘김 → 읽어주기로 바꿀 때 덜 버벅여요 */
+let ttsRatioSpd=st.ttsSpd||1,ttsRatioEng="";
+function ttsRatioNow(){
+  const e=voiceEngineId(),spd=st.ttsSpd||1;
+  if(e!==ttsRatioEng){ttsRatioEng=e;ttsRatio=((st.ttsR||{})[e]||1)/spd;ttsRatioSpd=spd}
+  else if(spd!==ttsRatioSpd){ttsRatio=ttsRatio*ttsRatioSpd/spd;ttsRatioSpd=spd}
+  return ttsRatio;
+}
 // 한 번에 한 절. 끝나면 ttsNow.done(걸린 초, 못 쟀으면 null)
 function ttsPlay(lang,b,c,v,done,fail,from=0){
-  ttsStop();
+  ttsStop();ttsRatioNow();
   const me={lang,b,c,v,done,fail};let t0=null;ttsNow=me;
-  try{voiceEngine().speak(verse(lang,b,c,v).slice(from),lang,ttsOpt(lang),{
+  const full=verse(lang,b,c,v);
+  try{voiceEngine().speak(full.slice(from),lang,{...ttsOpt(lang),ref:[b,c,v],from,len:full.length},{
     start:()=>{t0=performance.now()},
     end:()=>{if(ttsNow!==me)return;ttsNow=null;me.done?.(t0===null?null:(performance.now()-t0)/1000)},
     error:e=>{if(ttsNow!==me)return;ttsNow=null;me.fail?.(e)}
   })}catch{ttsNow=null;fail?.("speak")}
   return me;
 }
-function ttsStop(){ttsNow=null;try{voiceEngine().stop()}catch{}}
+function ttsStop(){ttsNow=null;for(const e of Object.values(VOICE_ENGINES))try{e.stop()}catch{}}   // 엔진을 바꿔도 앞 엔진 소리가 남지 않게 모두
 // 설정 창 ▶ 미리 듣기(읽는 중이 아닐 때만 부르기)
 function ttsSample(lang){
   ttsStop();
   try{voiceEngine().speak(lang==="en"?"In the beginning God created the heavens and the earth.":"태초에 하나님이 천지를 창조하시니라",lang,ttsOpt(lang),{})}catch{}
 }
-const ttsLearn=(d,base)=>{if(d!=null&&base>0)ttsRatio=Math.min(3,Math.max(.33,ttsRatio*.6+.4*d/base))};
-const ttsFailToast=e=>toast("읽어 주기가 안 돼요("+e+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요");
+const ttsLearn=(d,base)=>{if(d!=null&&base>0){ttsRatioNow();ttsRatio=Math.min(3,Math.max(.33,ttsRatio*.6+.4*d/base));(st.ttsR||={})[ttsRatioEng]=+(ttsRatio*ttsRatioSpd).toFixed(3);stash("pos",st)}};
+const ttsFailToast=e=>e==="cancel"||toast("읽어 주기가 안 돼요("+e+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요");
 
 // ── 듣기(음성인식, 통독모드 👂) 자리 — 듀로와 엔진·방식을 정한 뒤 여기에 ──

@@ -63,7 +63,7 @@ function raStart(voice=false){
   if(st.mode==="both"||tab!=="read"||raOn)return;
   raOn=true;raVoice=voice;raJoin=null;raSpinT0=document.timeline.currentTime;
   sel.clear();refresh();paintBar();   // 고른 구절 막대가 글을 가리지 않게
-  paintLang();autoWake(true);raChapter(false,voice);
+  paintLang();autoWake(true);ttsWarm();raChapter(false,voice);   // AI 엔진만 미리 메모리에(2026-12-24)
   if(!st.raHint){st.raHint=1;stash("pos",st);toast("자동넘김·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}   // 처음 한 번만(2026-12-20 제이쌤)
 }
 function raStop(){
@@ -181,7 +181,7 @@ async function raPressNext(id){
 }
 // 화면을 만지거나 키를 누르면 멈춤(자동넘김 버튼 자신은 빼고)
 // 🔊 버튼, 길게 눌러 연 빠르기·목소리 창(.ra-pop)과 그 바깥 어두운 곳, [카드로 읽기](카드가 이어 읽음, 2026-12-20)는 빼요
-const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto,#read-tts,nav button.card-go")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop,.ask-shade,.ask-box")))raStop()};
+const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto,#read-tts,nav button.card-go,.ai-dlg,.ai-shade")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop,.ask-shade,.ask-box")))raStop()};
 addEventListener("pointerdown",raInterrupt,true);
 addEventListener("wheel",raInterrupt,{capture:true,passive:true});
 addEventListener("keydown",raInterrupt,true);
@@ -219,12 +219,14 @@ function holdPress(btn,fn){
   btn.addEventListener("click",e=>{if(btn._held){btn._held=false;e.stopImmediatePropagation();e.preventDefault()}},true);
 }
 // 빠르기 줄: [−] 1.0배 [+] — 0.1배씩, 0.5~2배
+// 읽어 주기 빠르기(ttsSpd)는 엔진 따라: AI 목소리 0.8~1.6(0.2씩), 기기 음성 0.5~2(0.1씩) — js/voice.js ttsSpdRange (2026-12-24)
 function speedRow(key,onChange){
+  const R=()=>key==="ttsSpd"?ttsSpdRange():{min:SPD_MIN,max:SPD_MAX,step:.1};
   const val=el("b",{className:"spd-val"}),show=()=>{val.textContent=(st[key]||1).toFixed(1)+"배"};
-  const set=x=>{st[key]=Math.round(Math.min(SPD_MAX,Math.max(SPD_MIN,x))*10)/10;stash("pos",st);show();onChange?.()};
-  const b=(txt,d,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st[key]||1)+d)});x.setAttribute("aria-label",label);return x};
+  const set=x=>{const r=R();st[key]=Math.round(Math.min(r.max,Math.max(r.min,Math.round((x-r.min)/r.step)*r.step+r.min))*10)/10;stash("pos",st);show();onChange?.()};
+  const b=(txt,s,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st[key]||1)+s*R().step)});x.setAttribute("aria-label",label);return x};
   show();
-  return {row:el("div",{className:"spd-row"},b("−",-.1,"0.1배 느리게"),val,b("+",.1,"0.1배 빠르게")),reset:el("button",{type:"button",className:"spd-reset",textContent:"기본(1배)으로",onclick:()=>set(1)})};
+  return {show,fit:()=>set(st[key]||1),row:el("div",{className:"spd-row"},b("−",-1,"느리게"),val,b("+",1,"빠르게")),reset:el("button",{type:"button",className:"spd-reset",textContent:"기본(1배)으로",onclick:()=>set(1)})};
 }
 // 목소리 높낮이 줄(2026-12-20): [−] 보통 [+] — 0.1씩, 0.5~1.5. 삼성 폰은 남자 목소리를 골라도 브라우저가 기본(여자) 목소리로 읽어서, 낮게 하면 차분하게
 function pitchRow(onChange){
@@ -263,7 +265,7 @@ function openTtsSet(btn){
   const onCard=btn&&cardV!==null;
   const startVoice=onCard?(autoOn&&!autoVoice?()=>{if(autoOn&&!autoVoice)cardTtsTap()}:null)   // 자동넘김(카드는 자동읽기)만 켜져 있을 때
     :(raOn&&!raVoice?()=>{if(raOn&&!raVoice){raVoice=true;raJoin=true;paintLang()}}:null);
-  const ap=raApply(["ttsSpd","ttsPitch",key],startVoice);
+  const ap=raApply(["ttsSpd","ttsPitch",key,"ttsEng","aiVm","aiV","aiQ"],startVoice);
   const list=el("div",{className:"voice-list"});
   const playing=()=>(raOn&&raVoice)||(autoOn&&autoVoice);
   const sample=el("button",{type:"button",className:"spd-reset",textContent:"▶ 미리 듣기",onclick:()=>{
@@ -296,11 +298,16 @@ function openTtsSet(btn){
   };
   draw();
   if(!ttsVoices(lang).length)ttsOnVoices(draw);
-  const {row,reset}=speedRow("ttsSpd",ap.mark);
+  const {row,reset,fit}=speedRow("ttsSpd",ap.mark);
+  // AI 목소리(2026-12-24 제이쌤): 한글이면 [AI 목소리 | 기기 음성]. AI면 목소리(자동=책마다 | 고정)·품질, 기기 음성이면 예전처럼 높낮이·목소리 목록
+  const webPart=el("div",{},el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(ap.mark),el("b",{className:"spd-hd",textContent:"목소리"}),list);
+  const aiPart=el("div",{},ttsAiPart(ap.mark),el("p",{className:"ai-note",textContent:AI.notice}));
+  const showPart=()=>{const ai=lang==="ko"&&ttsAI();aiPart.hidden=!ai;webPart.hidden=ai};
+  showPart();
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),ap.btn,xBox(closePop)),
     row,el("div",{className:"spd-btns"},reset,sample),   // 자주 바꾸는 빠르기를 위에 — 자동넘김 창과 같은 자리(2026-12-20 제이쌤)
-    el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(ap.mark),
-    el("b",{className:"spd-hd",textContent:"목소리"}),list);
+    ...(lang==="ko"&&aiSupported()?[el("b",{className:"spd-hd",textContent:"목소리 종류"}),ttsEngSeg(()=>{fit();showPart();ap.mark()})]:[]),
+    aiPart,webPart);
   raPopTop(btn);ap.guard();
 }
 // 자동넘김 버튼 길게 누르기(2026-12-22 제이쌤): 🔊 읽어 주기 중이면 빠르기가 목소리를 따르니 읽어 주기 창, 아니면(둘 다 꺼짐·자동넘김만) 자동넘김 속도 창
