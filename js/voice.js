@@ -59,6 +59,7 @@ const VOICE_ENGINES={
    ■ 나중에 확인: 폰(갤럭시 크롬)에서 모델 약 405MB가 메모리에 부담이 되는지 — 엔진 켤 때 앱이 꺼지거나 느려지지 않는지 */
 const AI={
   ORT:"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/",
+  FP:new URL("ai/supertonic3-fp16/",document.baseURI).href,   // 반 정밀도(FP16) 엔진 모델 = 앱 저장소(깃허브)에 조각으로
   HF:"https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/",   // 한 시점에 고정(저장소가 바뀌어도 받은 파일과 안 어긋나게)
   CACHE:"supertonic3-v1",
   NB:"낭독본/결과/개역한글/",
@@ -78,12 +79,19 @@ const AI_FILES=[
   {k:"wasm",url:AI.ORT+"ort-wasm-simd-threaded.asyncify.wasm",size:25499390},
   {k:"cfg", url:AI.HF+"onnx/tts.json",size:8253},
   {k:"idx", url:AI.HF+"onnx/unicode_indexer.json",size:277676},
-  {k:"dp",  url:AI.HF+"onnx/duration_predictor.onnx",size:3700147},
-  {k:"te",  url:AI.HF+"onnx/text_encoder.onnx",size:36416150},
-  {k:"ve",  url:AI.HF+"onnx/vector_estimator.onnx",size:256534781},
-  {k:"voc", url:AI.HF+"onnx/vocoder.onnx",size:101424195},
+  // 엔진 모델 = 반 정밀도(FP16, 2026-12-24 제이쌤이 들어 보고 고름 — 원래와 거의 구별 안 됨, 받는 크기 절반).
+  // 원래 모델을 시안/20261224-1730_quant.py로 바꾼 것. 깃허브는 한 파일 100MB까지라 40MB 조각으로 나눠 두고 aiBytes가 이어 붙임
+  {k:"dp",  url:AI.FP+"duration_predictor.onnx",size:1993547},
+  {k:"te",  url:AI.FP+"text_encoder.onnx",size:18474396},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part1",size:41943040},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part2",size:41943040},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part3",size:41943040},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part4",size:2905227},
+  {k:"voc", url:AI.FP+"vocoder.onnx.part1",size:41943040},
+  {k:"voc", url:AI.FP+"vocoder.onnx.part2",size:8867600},
   ...AI.VOICES.map(v=>({k:"v"+v,url:AI.HF+`voice_styles/${v}.json`,size:292000}))
 ];
+const AI_OLD=["duration_predictor","text_encoder","vector_estimator","vocoder"].map(n=>AI.HF+`onnx/${n}.onnx`);   // 예전(원래 크기) 모델 — FP16을 다 받으면 저장소에서 지움
 const AI_F=Object.fromEntries(AI_FILES.map(f=>[f.k,f])),AI_TOTAL=AI_FILES.reduce((s,f)=>s+f.size,0);
 const aiMB=n=>Math.round(n/1048576);
 const aiVoiceName=v=>(v[0]==="F"?"여성 ":"남성 ")+v[1];
@@ -112,10 +120,26 @@ const aiSupported=()=>{try{return "caches" in self&&isSecureContext&&typeof WebA
 let aiHave=null;   // 모델을 다 받아 뒀나(한 번 보고 기억)
 async function aiHaveAll(){
   if(aiHave)return true;
-  try{const c=await caches.open(AI.CACHE),h=await Promise.all(AI_FILES.map(f=>c.match(f.url)));aiHave=h.every(Boolean);return aiHave}catch{return false}
+  try{const c=await caches.open(AI.CACHE),h=await Promise.all(AI_FILES.map(f=>c.match(f.url)));aiHave=h.every(Boolean);if(aiHave)aiPurge();return aiHave}catch{return false}
 }
 async function aiFile(k){const r=await (await caches.open(AI.CACHE)).match(AI_F[k].url);if(!r){aiHave=false;throw new Error("모델 파일이 없어요")}return r}
-const aiBytes=async k=>new Uint8Array(await (await aiFile(k)).arrayBuffer());
+async function aiBytes(k){   // 조각이 여러 개면 순서대로 이어 붙임
+  const fs=AI_FILES.filter(f=>f.k===k),c=await caches.open(AI.CACHE),bufs=[];
+  for(const f of fs){const r=await c.match(f.url);if(!r){aiHave=false;throw new Error("모델 파일이 없어요")}bufs.push(new Uint8Array(await r.arrayBuffer()))}
+  if(bufs.length===1)return bufs[0];
+  const out=new Uint8Array(bufs.reduce((s,b)=>s+b.length,0));let o=0;for(const b of bufs){out.set(b,o);o+=b.length}
+  return out;
+}
+// 겹친 것 지우기: 앱 서비스워커(sw.js)도 같은 주소의 파일을 자기 저장소에 한 벌 더 넣어서 → 그쪽 것은 지움. 예전 원래 크기 모델도 지움(약 380MB)
+let aiPurged=false;
+async function aiPurge(){
+  if(aiPurged)return;aiPurged=true;
+  try{
+    const mine=AI_FILES.filter(f=>f.url.startsWith(AI.FP)).map(f=>f.url);
+    for(const n of await caches.keys()){if(n===AI.CACHE)continue;const c=await caches.open(n);for(const u of mine)await c.delete(u)}
+    const c=await caches.open(AI.CACHE);for(const u of AI_OLD)await c.delete(u);
+  }catch{}
+}
 const aiBlob=async(k,type)=>URL.createObjectURL(new Blob([await aiBytes(k)],{type}));
 // 받기: 한쪽은 저장소로, 한쪽은 진행률 세기 → 큰 파일도 메모리에 통째로 안 들고 있음. 받는 중 창을 닫아도 계속 받음
 let aiDl=null,aiDlGot=0,aiDlOn=null;
@@ -132,7 +156,7 @@ function aiDownload(){
       await put;
     }
     try{await navigator.storage?.persist?.()}catch{}
-    aiHave=true;
+    aiHave=true;setTimeout(()=>{aiPurged=false;aiPurge()},3000);   // 서비스워커가 저장을 마칠 틈을 주고 지움
   })().finally(()=>{aiDl=null});
 }
 
