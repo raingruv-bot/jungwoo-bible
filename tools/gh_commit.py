@@ -33,6 +33,6 @@ for f in files:
         blob = api("POST", "git/blobs", {"content": base64.b64encode(fh.read()).decode(), "encoding": "base64"})
     tree.append({"path": f.replace("\\", "/"), "mode": "100644", "type": "blob", "sha": blob["sha"]})
 new_tree = api("POST", "git/trees", {"base_tree": base_tree, "tree": tree})["sha"]
-commit = api("POST", "git/commits", {"message": msg + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", "tree": new_tree, "parents": [head]})["sha"]
+commit = api("POST", "git/commits", {"message": msg + "\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", "tree": new_tree, "parents": [head]})["sha"]
 api("PATCH", f"git/refs/heads/{branch}", {"sha": commit})
 print(f"{branch} ← commit {commit[:10]} ({len(files)}개 파일)")

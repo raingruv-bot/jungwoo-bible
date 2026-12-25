@@ -1,7 +1,7 @@
 {
-  "name": "정우의 성경 테스트",
+  "name": "별성경 테스트",
   "short_name": "성경 테스트",
-  "description": "정우의 성경 테스트 버전(개발 중)",
+  "description": "별성경 테스트 버전(개발 중)",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

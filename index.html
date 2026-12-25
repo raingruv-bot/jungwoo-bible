@@ -14,7 +14,7 @@
     document.body.innerHTML=
       '<div style="min-height:100vh;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f7f1e3;text-align:center;font:17px/1.7 -apple-system,sans-serif;color:#3a3226">'+
       '<div style="max-width:420px;padding:28px 24px;border:1.5px solid #d8c9a8;border-radius:18px;background:#fffaf0">'+
-      '<div style="font-size:22px;font-weight:700;margin-bottom:12px">정우의 성경</div>'+
+      '<div style="font-size:22px;font-weight:700;margin-bottom:12px">별성경</div>'+
       '이 기기의 브라우저가 너무 오래되어<br>앱을 열 수 없어요.<br><br>'+
       '<b>iOS 13.4 이상</b>의 아이폰·아이패드,<br>또는 <b>안드로이드 크롬</b>에서 열어 주세요.'+
       '<div style="margin-top:16px;font-size:13px;color:#8a7d66">This browser is too old to open this app.<br>Please use iOS 13.4+ or Chrome on Android.</div>'+
@@ -58,7 +58,7 @@ if(IS_TEST){
   css.textContent=`html,body{height:100%;margin:0;background:#0e1015!important}body{display:flex;align-items:center;justify-content:center}body::before{display:none!important}body>*:not(iframe){display:none!important}iframe{position:absolute;width:${DEVICE_W}px;height:min(${DEVICE_H}px,100vh);border:0;background:#fff;box-shadow:0 0 0 1px #000a,0 0 60px #000c}`;
   document.head.append(css);
   document.addEventListener("DOMContentLoaded",()=>{
-    const f=document.createElement("iframe");f.src=location.href;f.title="정우의 성경";document.body.append(f);
+    const f=document.createElement("iframe");f.src=location.href;f.title="별성경";document.body.append(f);
     // 틀을 화면 가운데에 두되 늘 '온 픽셀' 자리에(2026-12-21): 창 크기가 홀수면 가운데가 448.5px처럼 반 픽셀이 돼서,
     // 앱 전체가 반 픽셀에 걸려 스크롤 때 위 메뉴·아래 탭이 1px씩 들썩이고 틈으로 밑 글씨가 비쳤음(제이쌤 PC 엣지)
     const place=()=>{const d=devicePixelRatio||1,snap=v=>Math.floor(v*d)/d;
@@ -75,7 +75,7 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121550;
+const APP_VERSION=2026121564;
 const APP_JS=["core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","nav","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
@@ -87,7 +87,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
   if(pos.mode==="en"||pos.mode==="both")pre(`data/bible/en/${n}.json`,"fetch");
 })();
 </script>
-<title>정우의 성경</title>
+<title>별성경</title>
 <!-- (2026-12-18) 이 앱은 밝은 화면·어두운 화면을 스스로 그려요. 폰 브라우저의 "웹페이지도 어둡게"(강제 다크)가 위에 한 번 더 어둡게 칠하지 않게 알려 줘요 -->
 <meta name="color-scheme" content="light dark">
 <meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
@@ -97,25 +97,36 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121550">
-<link rel="stylesheet" href="css/read.css?v=2026121550">
-<link rel="stylesheet" href="css/notes.css?v=2026121550">
-<link rel="stylesheet" href="css/marks.css?v=2026121550">
-<link rel="stylesheet" href="css/books.css?v=2026121550">
-<link rel="stylesheet" href="css/search.css?v=2026121550">
-<link rel="stylesheet" href="css/settings.css?v=2026121550">
-<link rel="stylesheet" href="css/cards.css?v=2026121550">
+<link rel="stylesheet" href="css/base.css?v=2026121564">
+<link rel="stylesheet" href="css/read.css?v=2026121564">
+<link rel="stylesheet" href="css/notes.css?v=2026121564">
+<link rel="stylesheet" href="css/marks.css?v=2026121564">
+<link rel="stylesheet" href="css/books.css?v=2026121564">
+<link rel="stylesheet" href="css/search.css?v=2026121564">
+<link rel="stylesheet" href="css/settings.css?v=2026121564">
+<link rel="stylesheet" href="css/cards.css?v=2026121564">
 <!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] 두 버튼.
      성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
      통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
      시작 화면은 이 파일(index.html)에만 있어요. tong.html에는 없음 -->
 <style>
-#start{position:fixed;inset:0;z-index:9990;background:#7d7568;color:#fbf6ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#start .st-title{font:700 26px/1.2 Hahmlet,var(--ko),serif;letter-spacing:.02em;margin:0;text-align:center;text-shadow:0 1px 3px #0004}
+#start{position:fixed;inset:0;z-index:9990;background:#161a22;color:#fbf6ea;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 배경 그림(계절마다 바꿔요): img/start/에 새 그림을 넣고 아래 --st-bg 한 줄만 고치기. 가운데는 비고 성경이 맨 아래인 세로 9:16 그림 */
+#start{--st-bg:url(img/start/xmas.webp?v=1)}
+#start::before{content:"";position:absolute;inset:0;z-index:-3;background:var(--st-bg) center/cover}
+@media (min-aspect-ratio:7/10){#start::before{background-size:auto 100%;background-repeat:no-repeat;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 28.1vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28.1vh));mask:linear-gradient(90deg,#0000 calc(50% - 28.1vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28.1vh))}}   /* 태블릿처럼 넓으면 그림을 가운데에 다 보이게, 양옆은 스르르 */
+#start canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#start #st-fx{z-index:-2}#start #st-fx2{z-index:3}
+#start .st-head{position:absolute;left:0;right:0;top:12.6%;text-align:center}
+#start .st-title{font:700 min(17.5vw,68px,10.5vh)/1.15 Hahmlet,var(--ko),serif;letter-spacing:.05em;text-indent:.05em;margin:0;text-shadow:0 2px 6px #0007}
+#start .st-sub{margin:9px 0 0;font:400 min(5.6vw,22px,3.2vh)/1.38 Hahmlet,var(--ko),serif;color:#f0d9a8;text-shadow:0 1px 4px #0009}
+#start .st-btns{position:absolute;left:0;right:0;top:44%;display:flex;flex-direction:column;align-items:center;gap:14px}
 #start .st-byeol{position:relative;display:inline-block}
-#start .st-star{position:absolute;z-index:-1;left:-.42em;top:-.5em;width:1.12em;height:1.12em;transform:rotate(-12deg);filter:drop-shadow(0 0 4px #f5c84aaa) drop-shadow(0 1px 1px #0005);pointer-events:none}
-#start .st-bar{width:96px;height:3px;border-radius:2px;background:#f0cf7a;margin:8px 0}   /* 제목과 [성경읽기] 사이 한가운데 */
-#start button.st-go{position:relative;overflow:hidden;width:min(270px,80vw);min-height:78px;border-radius:18px;font:700 22px/1.2 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 16px;touch-action:none;-webkit-touch-callout:none}
+#start .st-star{position:absolute;z-index:-1;left:-.5em;top:-.42em;width:.98em;height:.98em;transform:rotate(-12deg);filter:drop-shadow(0 0 4px #f5c84aaa) drop-shadow(0 1px 1px #0005);pointer-events:none;animation:st-breathe 5s ease-in-out infinite}
+@keyframes st-breathe{50%{filter:drop-shadow(0 0 9px #f5c84acc) drop-shadow(0 1px 1px #0005)}}
+@media (prefers-reduced-motion:reduce){#start .st-star{animation:none}}
+#start .st-bar{width:110px;height:3px;border-radius:2px;background:#f0cf7a;margin:18px auto 0}
+#start button.st-go{position:relative;overflow:hidden;width:240px;min-height:62px;border-radius:18px;font:700 22px/1.2 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 16px;touch-action:none;-webkit-touch-callout:none}
 #start button.st-read{background:#f0d58f;border-color:#f6e2ac;color:#3a2e18;box-shadow:0 0 0 1px #f6e2ac,0 0 14px 1px #f0d58f88}
 #start button.st-tong{font-size:19px;background:#ffffff1c;border-color:#ffffff55;color:#fbf6ea;box-shadow:0 2px 4px #0002}
 #start button.st-tong>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -125,10 +136,17 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 #start button.st-tong.hold{transform:none}
 </style>
 <div id="start" role="dialog" aria-label="시작 화면">
-  <h1 class="st-title">나의 <span class="st-byeol">별<svg class="st-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="st-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#f5c84a"/><stop offset="1" stop-color="#c8901c"/></linearGradient></defs><path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" fill="url(#st-gold)" stroke="#a8761a" stroke-width=".6"/></svg></span>난 오늘성경</h1>
-  <div class="st-bar"></div>
-  <button type="button" class="st-go st-read">성경읽기</button>
-  <button type="button" class="st-go st-tong" aria-label="통독모드(개발중)"><i class="st-fill"></i><span>통독모드(개발중)</span></button>
+  <canvas id="st-fx" aria-hidden="true"></canvas>
+  <div class="st-head">
+    <h1 class="st-title"><span class="st-byeol">별<svg class="st-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="st-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#f5c84a"/><stop offset="1" stop-color="#c8901c"/></linearGradient></defs><path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" fill="url(#st-gold)" stroke="#a8761a" stroke-width=".6"/></svg></span>성경</h1>
+    <p class="st-sub">늘 손이 가는,<br>나의 별난 성경</p>
+    <div class="st-bar"></div>
+  </div>
+  <div class="st-btns">
+    <button type="button" class="st-go st-read">성경읽기</button>
+    <button type="button" class="st-go st-tong" aria-label="통독모드(개발중)"><i class="st-fill"></i><span>통독모드(개발중)</span></button>
+  </div>
+  <canvas id="st-fx2" aria-hidden="true"></canvas>
 </div>
 <script>
 (()=>{
@@ -151,6 +169,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
   addEventListener("pageshow",e=>{if(e.persisted)stop()});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
 })();
 </script>
+<script src="js/start.js?v=2026121564" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
 
 <header><div class="wrap">
   <div class="row location-row">
@@ -198,7 +217,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121550"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121564"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));
@@ -223,12 +242,12 @@ if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script 
   addLink("manifest",`./manifest${T}.webmanifest`);
   addLink("apple-touch-icon",`./apple-touch-icon${T}.png`);
   addLink("icon",`./apple-touch-icon${T}.png`);
-  if(IS_TEST){document.title="정우의 성경 테스트";addMeta("robots","noindex,nofollow")}   // 검색 엔진에 안 나오게   // 탭 아이콘: 없는 favicon.ico를 찾다가 나는 오류를 막아요
+  if(IS_TEST){document.title="별성경 테스트";addMeta("robots","noindex,nofollow")}   // 검색 엔진에 안 나오게   // 탭 아이콘: 없는 favicon.ico를 찾다가 나는 오류를 막아요
   if(window.setThemeColor)setThemeColor(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());   // 띠 색(화면 색이 바뀌면 applyLook이 다시 맞춰요)
   addMeta("mobile-web-app-capable","yes");
   addMeta("apple-mobile-web-app-capable","yes");
   addMeta("apple-mobile-web-app-status-bar-style","default");
-  addMeta("apple-mobile-web-app-title",IS_TEST?"성경 테스트":"정우의 성경");
+  addMeta("apple-mobile-web-app-title",IS_TEST?"성경 테스트":"별성경");
   if("serviceWorker" in navigator&&window.isSecureContext){
     // 앱이 다 열린 뒤(load)에 등록해요 → 처음 열 때 성경 66권 저장이 첫 화면 받기와 다투지 않게(2026-12-18)
     window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js")

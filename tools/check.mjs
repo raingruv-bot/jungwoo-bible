@@ -122,7 +122,7 @@ await check("1-6", "자동넘김 길게 누르기 → 빠르기 창(+ = 1.1배),
   await click("#pop .x-box"); await sleep(300);
   await ev(`window.scrollTo(0,0);return 1`); await sleep(300);
   // 시험용 브라우저엔 목소리가 없어서 가짜 목소리(절마다 2초)로
-  await ev(`let tm=null,cu=null;speechSynthesis.speak=u=>{cu=u;setTimeout(()=>u.onstart?.(),0);tm=setTimeout(()=>{cu=null;u.onend?.()},2000)};speechSynthesis.cancel=()=>{clearTimeout(tm);if(cu){const x=cu;cu=null;x.onerror?.({error:"interrupted"})}};return 1`);
+  await ev(`st.ttsEng="web";let tm=null,cu=null;speechSynthesis.speak=u=>{cu=u;setTimeout(()=>u.onstart?.(),0);tm=setTimeout(()=>{cu=null;u.onend?.()},2000)};speechSynthesis.cancel=()=>{clearTimeout(tm);if(cu){const x=cu;cu=null;x.onerror?.({error:"interrupted"})}};return 1`);
   await tap("#read-tts"); await sleep(400);
   ok(await ev(`return raOn&&raVoice&&document.querySelector("#read-tts").classList.contains("run")`), "🔊를 눌러도 자동넘김+소리가 안 켜짐");
   await tap("#read-tts"); await sleep(300);
@@ -132,7 +132,9 @@ await check("1-6", "자동넘김 길게 누르기 → 빠르기 창(+ = 1.1배),
   await ev(`window.scrollTo(0,0);return 1`);
 });
 await check("1-7", "🔊 읽는 중 [카드로 읽기] → 카드가 그 절부터 끊김 없이 이어 읽음, 뒤로 → 읽기 화면에서 이어 읽음", async () => {
-  await tap("#read-tts"); await sleep(700);   // (1-6의 가짜 목소리 그대로, 절마다 2초)
+  await tap("#read-tts"); await sleep(700);   // (1-6의 가짜 목소리 그대로, 제목·절마다 2초)
+  ok(await ev(`return raOn&&raVoice&&!ttsNow`), "1절보다 장 제목을 먼저 읽지 않음");   // 2026-12-25: 장 제목 → 0.6초 → 1절
+  await until(`return !!ttsNow`, 5000, "장 제목 다음 1절 읽기"); await sleep(200);
   const v = await ev(`window.__t=ttsNow;return ttsNow&&ttsNow.v`);
   ok(v !== null && v !== undefined, "🔊를 눌러도 읽지 않음");
   await tap("nav button.card-go"); await sleep(300);
