@@ -16,7 +16,13 @@ const bookLabel=b=>{
 const modeLabel=mode=>mode==="ko"?el("span",{className:"mode-label"},el("span",{className:"mode-han",textContent:"한"}),"글"):mode==="en"?el("span",{className:"mode-label",textContent:"Eng"}):el("span",{className:"mode-label"},el("span",{className:"mode-han",textContent:"한"}),"/Eng");
 const titleIcon=id=>{const svg=$(`#${id} svg`).cloneNode(true);svg.removeAttribute("id");svg.setAttribute("aria-hidden","true");return svg};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+/* 화면 색·글꼴·크기·속도·목소리는 일반읽기와 통독모드가 같이 써요(2026-12-26 제이쌤). 저장 이름 "look".
+   읽던 자리 등 나머지는 pos(통독은 tong:pos)에 따로. 새 설정을 같이 쓰려면 LOOK_KEYS에 이름만 더하면 돼요 */
+const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol"];
+const lookPick=o=>Object.fromEntries(LOOK_KEYS.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
+const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k==="pos")localStorage.setItem("look",JSON.stringify(lookPick(v)))}catch{}};
+// 같이 쓰는 설정을 st에 넣기(없는 값은 지워서 기본값으로)
+const lookInto=(o,look)=>{if(look)for(const k of LOOK_KEYS)if(look[k]===undefined)delete o[k];else o[k]=look[k];return o};
 
 // 메모 손글씨: [글꼴, 이름, 겉보기 크기 보정, 굵기]
 // 보정값은 글자 잉크 높이×폭을 재서 푸어스토리(1.0)와 같은 크기로 보이게 맞춘 값(2026-12-16). 줄 간격은 보정과 상관없이 일정
@@ -28,7 +34,9 @@ const KFONTS=[["Noto Serif KR","노토 세리프 KR","단정한 명조"],["Hahml
 // 영문: [글꼴, 이름, 설명, 겉보기 크기 보정] — 보정은 Source Serif 4와 비슷한 크기로 보이게(Inter는 원래 커서 줄이고, EB Garamond는 작아서 조금 키움)
 const EFONTS=[["Source Serif 4","Source Serif 4","또렷한 명조",1],["EB Garamond","EB Garamond","옛 성경책 활자",1.1],["Inter","Inter","깔끔한 고딕",.91],["Almendra","Almendra","중세 필사본 느낌",1]];
 const SKINS=[["ivory","ivory","#f7f1e1","#2b2f36","#1f3a5f"],["snow","pure white","#f4f6fa","#2b2f36","#1f3a5f"],["sage","sage","#f1f4ee","#263029","#4a6b52"],["navy","deep blue","#121a2b","#f1e9d6","#d9bd7c"],["ink","black","#14151a","#ece8df","#d9bd7c"],["espresso","espresso","#1b1612","#f0e6d2","#d6b06a"]];
-const st=Object.assign({b:0,c:0,mode:"ko",fx:"slide",hand:HANDS[0][0],skin:"auto"},load("pos",{}));
+const st=lookInto(Object.assign({b:0,c:0,mode:"ko",fx:"slide",hand:HANDS[0][0],skin:"auto"},load("pos",{}),window.READ_LOOK?lookPick(window.READ_LOOK):{}),load("look",null));   // READ_LOOK = 처음 합칠 때 일반읽기 설정(tong.html)
+// 다른 모드에서 설정을 바꾸고 돌아왔을 때(폰이 화면을 그대로 되살린 경우) 새 설정으로
+addEventListener("pageshow",e=>{if(e.persisted){lookInto(st,load("look",null));applyLook()}});
 const FX=["slide","cover"],FXN={slide:"밀기",cover:"겹쳐 덮기"};
 // 화면 색(2026-12-18): st.skin = "auto"(폰 설정) | "light" | "dark"(수동). 밝은 색 하나(st.light), 어두운 색 하나(st.dark)를 늘 골라 둬요
 const LIGHTS=SKINS.slice(0,3).map(s=>s[0]),DARKS=SKINS.slice(3).map(s=>s[0]);
@@ -51,6 +59,7 @@ if(!st.pr||!(st.pr.e>0)||!(st.pr.m>0))rememberRatio();
 if(!KFONTS.some(f=>f[0]===st.kf))st.kf=KFONTS[0][0];   // 읽기 한글 글꼴
 if(!EFONTS.some(f=>f[0]===st.ef))st.ef=EFONTS[0][0];   // 읽기 영문 글꼴
 st.kb=st.kb===true;                                     // 한글 굵게
+st.hb=st.hb===true;                                     // 메모 굵게(2026-12-26, 새 설정창)
 st.eb=st.eb===true;                                     // 영어 굵게(2026-12-19, 화면 설정 '영어' 옆 체크. 시험 중)
 if(!FX.includes(st.fx))st.fx="slide";
 // 성경 본문은 책 한 권씩 받아요(코드 나누기 3단계, 2026-12-18). data.ko[책] = [장][절] 글자. 아직 안 받은 책은 비어 있어요.
@@ -170,7 +179,7 @@ const ROVE=[
   {box:"#sheet .ch-grid",item:".grid.num button",grid:true},             // 장 고르기
   {box:".stars-pane",item:".star-row",grid:false},                       // 별 목록
   {box:".seven-sheet",item:".seven-ghead,.seven-item",grid:false}];      // '성서 속의 7'
-const LAYERS=["#start",".ask-box",".fpk",".seven-sheet","#auto-back","#wheel","#pop:not([hidden])","#search:not([hidden])","#sheet:not([hidden])","#cards:not([hidden])"];
+const LAYERS=["#start",".ask-box","#sp-det.on","#sp.on",".fpk",".seven-sheet","#auto-back","#wheel","#pop:not([hidden])","#search:not([hidden])","#sheet:not([hidden])","#cards:not([hidden])"];
 let kbOn=false,kbQ=0,kbLost=null;
 const kbSeen=x=>x&&x.isConnected&&x.getClientRects().length>0&&!x.disabled;
 const kbLayer=()=>{for(const s of LAYERS){const n=document.querySelector(s);if(kbSeen(n))return n}return null};

@@ -116,7 +116,7 @@ button.sw.on{background:var(--sw-bg);color:var(--sw-ink);border:2px solid var(--
    좌우 = 작아졌다 왼쪽 → 가운데서 작아졌다 오른쪽 / 위아래(카드) = 같은 방식으로 위 → 아래 */
 #hint{padding:0;overflow:hidden;min-width:262px;line-height:1.3}
 .hint-row{display:flex;align-items:center;gap:10px;height:48px;padding:0 12px 0 16px}
-.hint-row:nth-child(2){background:color-mix(in srgb,var(--ink) 5%,var(--panel))}
+.hint-row:nth-child(even):not(:last-child){background:color-mix(in srgb,var(--ink) 5%,var(--panel))}
 .hint-row b{flex:none;min-width:58px;font-size:16px;font-weight:800;color:var(--ink)}
 .hint-row span{flex:1;text-align:right;font-size:12.5px;color:var(--muted)}
 .hint-ic{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(#f1d58c,#c49a3a);display:flex;align-items:center;justify-content:center;color:#fff}
@@ -145,6 +145,7 @@ button.spd-reset{width:100%;min-height:42px;font-weight:700}
 .spd-btns{display:flex;gap:8px;margin-top:4px}.spd-btns button{flex:1}
 .spd-hd{display:block;margin:14px 0 6px;font-size:14px;color:var(--muted)}
 .voice-list{display:flex;flex-direction:column;gap:6px}.voice-list button.opt{min-height:42px;font-size:14px;overflow-wrap:anywhere}
+#pop.ra-bot{align-items:flex-end}#pop.ra-bot>.wrap{padding-bottom:var(--ra-bot,67px)}   /* 아래 메뉴 버튼 바로 위(2026-12-26) */
 #pop.ra-top{align-items:flex-start}#pop.ra-top>.wrap{padding-top:var(--ra-top,120px);padding-bottom:16px}   /* 위 버튼 바로 밑(raPopTop) */
 .ra-hd>svg{width:22px;height:22px}.ra-hd #read-auto,.ra-hd .ring{transform:none}   /* 빠르기·목소리 창 제목 왼쪽 아이콘 */
 /* 목소리가 하나뿐일 때 안내(2026-12-20) */

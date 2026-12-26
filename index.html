@@ -75,8 +75,8 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121569;
-const APP_JS=["core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","nav","main"];
+const APP_VERSION=2026121597;
+const APP_JS=["core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","top","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
   APP_JS.forEach(n=>pre(`js/${n}.js?v=${APP_VERSION}`,"script"));
@@ -95,16 +95,18 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <!-- 글꼴 서버에 미리 연결해 두면 글꼴이 조금 더 빨리 와요(2026-12-18) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121569">
-<link rel="stylesheet" href="css/read.css?v=2026121569">
-<link rel="stylesheet" href="css/notes.css?v=2026121569">
-<link rel="stylesheet" href="css/marks.css?v=2026121569">
-<link rel="stylesheet" href="css/books.css?v=2026121569">
-<link rel="stylesheet" href="css/search.css?v=2026121569">
-<link rel="stylesheet" href="css/settings.css?v=2026121569">
-<link rel="stylesheet" href="css/cards.css?v=2026121569">
+<link rel="stylesheet" href="css/base.css?v=2026121597">
+<link rel="stylesheet" href="css/read.css?v=2026121597">
+<link rel="stylesheet" href="css/notes.css?v=2026121597">
+<link rel="stylesheet" href="css/marks.css?v=2026121597">
+<link rel="stylesheet" href="css/books.css?v=2026121597">
+<link rel="stylesheet" href="css/search.css?v=2026121597">
+<link rel="stylesheet" href="css/settings.css?v=2026121597">
+<link rel="stylesheet" href="css/cards.css?v=2026121597">
+<link rel="stylesheet" href="css/orb.css?v=2026121597">
+<link rel="stylesheet" href="css/setpanel.css?v=2026121597">
 <!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] 두 버튼.
      성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
      통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
@@ -155,7 +157,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
   const HOLD_MS=3000;   // 통독모드: 이만큼 꾹 눌러야 들어가요
   const read=box.querySelector(".st-read"),tong=box.querySelector(".st-tong");
   read.onclick=()=>{box.remove();
-    if(typeof hideHint==="function"){hideHint();showHint()}};   // 읽기 화면 안내(#hint)는 시작 화면이 걷힌 뒤 처음부터 다시 보여 줘요
+    if(typeof hideHint==="function"){hideHint();showHint()}if(typeof topStart==="function")topStart()};   // 읽기 화면 안내(#hint)는 시작 화면이 걷힌 뒤 처음부터 다시 보여 줘요
   let timer=0,who=null;
   const start=k=>{if(timer)return;who=k;tong.classList.add("hold");timer=setTimeout(()=>{timer=0;
     navigator.vibrate?.(30);location.href="tong.html"+location.search},HOLD_MS)};
@@ -169,9 +171,11 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
   addEventListener("pageshow",e=>{if(e.persisted)stop()});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
 })();
 </script>
-<script src="js/start.js?v=2026121569" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
+<script src="js/start.js?v=2026121597" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
 
-<header><div class="wrap">
+<!-- (2026-12-26 제이쌤) 위는 얇은 손잡이 바 하나(js/setpanel.js, 끌어 내리면 설정창) + 왼쪽 위 진행 구슬(js/orb.js, 누르면 책 고르기).
+     예전 위 메뉴는 옛 코드가 찾기 때문에 숨겨만 둠. [한글|Eng]는 설정창 안으로 옮겨 가요(js/top.js) -->
+<header><div id="sp-bar"></div><div class="wrap old-hide">
   <div class="row location-row">
     <div class="location-control book-control">
       <button id="book-prev" aria-label="이전 성경 책">‹</button>
@@ -189,8 +193,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
       <div class="lang-split" role="group" aria-label="언어">
         <button data-lang="ko" aria-pressed="false"><span class="mode-label"><span class="mode-han">한</span>글</span></button><button data-lang="en" aria-pressed="false">Eng</button>
       </div>
-      <span class="ra-grp"><button id="read-auto" aria-label="자동넘김" aria-pressed="false" title="자동넘김(길게 누르면 빠르기)"></button><button id="read-tts" aria-label="읽어 주기" aria-pressed="false" title="읽어 주기(길게 누르면 목소리·빠르기)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button></span>
-    </div>
+          </div>
     <button id="aa" aria-label="화면 설정" title="화면 설정"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.78a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg><span>Aa</span></button>
   </div>
   <button id="back" hidden>‹ 검색 결과로</button>
@@ -203,7 +206,8 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <button id="highlight" aria-label="형광펜 색 선택" title="형광펜 색 선택">
 <svg id="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="hl-band" x="2.5" y="12" width="19" height="8" rx="2" fill="#f5e61b" stroke="none"/><text x="12" y="18.2" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" style="font-family:var(--ui)">가</text></svg><i id="highlight-color">가</i></button>
 <button id="clear" aria-label="선택 해제" title="선택 해제">✕</button></div></div></div>
-<nav><div class="wrap"><button data-tab="read">성경 읽기</button><button id="find" aria-label="검색" title="검색"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button data-tab="notes"><b class="m-chip">M</b> 마이노트</button></div></nav>
+<!-- (2026-12-26 제이쌤 나안) [검색 | 카드 | M 메모 | 자동넘김 | 읽어주기] 다섯 칸, 카드·메모만 크게(2026-12-27). 유사시엔 [성경 계속 읽기][↩ …로] 두 개(js/nav.js) -->
+<nav><div class="wrap"><button id="find" class="nb" aria-label="검색" title="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><b class="nm">검색</b></button><button data-tab="read" class="nb"></button><button data-tab="notes" class="nb" aria-label="마이노트"><b class="m-chip">M</b><b class="nm">메모</b></button><button id="read-auto" class="nb" aria-label="자동넘김" aria-pressed="false" title="자동넘김(길게 누르면 빠르기)"></button><button id="read-tts" class="nb" aria-label="읽어 주기" aria-pressed="false" title="읽어 주기(길게 누르면 목소리·빠르기)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><b class="nm">읽어주기</b></button></div></nav>
 <div id="search" class="over" hidden></div>
 <div id="cards" role="dialog" aria-label="카드성경" hidden></div>
 <div id="sheet" class="over" hidden></div>
@@ -213,11 +217,13 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <div class="hint-row"><b>선택</b><span>짧게 누르기</span><i class="hint-ic g-tap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/></svg></i></div>
 <div class="hint-row"><b>여러 절 선택</b><span>길게 눌러 끌기</span><i class="hint-ic g-drag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="5.2" r="3"/><path d="M12 10.5v10M7.5 16.5 12 21l4.5-4.5"/></svg></i></div>
 <div class="hint-row"><b>장 이동</b><span>좌우로 쓸기</span><i class="hint-ic g-lr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 7.5 2.5 12 7 16.5M17 7.5l4.5 4.5-4.5 4.5"/></svg></i></div>
+<div class="hint-row"><b>책 고르기</b><span>구슬 누르기(길게 = 장)</span><i class="hint-ic g-tap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/></svg></i></div>
+<div class="hint-row"><b>설정</b><span>맨 위 손잡이 끌기</span><i class="hint-ic g-drag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="5.2" r="3"/><path d="M12 10.5v10M7.5 16.5 12 21l4.5-4.5"/></svg></i></div>
 <p class="hint-foot-note">화면을 누르면 사라져요</p>
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121569"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121597"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));

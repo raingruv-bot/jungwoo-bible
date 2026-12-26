@@ -41,7 +41,7 @@ function viewFromNotes(b,c,v){
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
 function closeTopLayer(){
   const ask=$(".ask-shade");if(ask){ask.click();return true}
-  if(!$("#tf-set").hidden){tfSetClose();return true}                     // 통독 설정 띠(tong/js/flow.js)            // "바꾼 설정을 취소할까요?" → 물음만 닫고 설정 계속
+  if(tfPanel.back())return true;                                         // 글꼴 목록 → 상세 상자 → 설정창(js/setpanel.js)
   const fpk=$(".fpk-shade");if(fpk){fpk.click();return true}            // 글꼴 고르기 창
   const seven=$(".seven-shade");if(seven){seven.click();return true}    // 별 탭의 '7' 목록
   if(!$("#pop").hidden){                                                 // 설정·메모·형광펜 등 팝업

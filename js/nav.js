@@ -9,18 +9,20 @@ function notesNav(kind){
   const [r,n]=[$("nav [data-tab=read]"),$("nav [data-tab=notes]")];
   $("nav").classList.toggle("from-notes",!!kind);
   paintReadBtn(!!kind);
-  n.textContent="";
+  n.textContent="";n.setAttribute("aria-label",kind?NAV_BACK[kind][2].trim()+" 돌아가기":"마이노트");
   if(kind){const [cls,mark,text]=NAV_BACK[kind];const t=document.createElement("template");t.innerHTML='<svg class="ret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';n.append(t.content.firstChild);
     if(mark)n.append(el("b",{className:cls,textContent:mark}));else{t.innerHTML='<svg class="search-chip" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';n.append(t.content.firstChild)}
     n.append(text)}
-  else n.append(el("b",{className:"m-chip",textContent:"M"})," 마이노트");
+  else n.append(el("b",{className:"m-chip",textContent:"M"}),el("b",{className:"nm",textContent:"메모"}));
 }
-// 아래 탭 왼쪽 버튼(2026-12-20 제이쌤): 읽기 화면 = [카드로 읽기](비둘기 그림, 누르면 카드성경) / 마이노트 탭 = [성경 읽기] / 유사시 = [성경 계속 읽기]
+// 아래 메뉴 둘째 칸(2026-12-26 제이쌤): 읽기 화면 = [카드](비둘기 그림, 누르면 카드성경) / 마이노트 화면 = [성경](책 그림) / 유사시 = [성경 계속 읽기]
+const BOOK_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2C10 4.7 7 4.2 3.5 4.5v13.8c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7V4.5C17 4.2 14 4.7 12 6.2z"/><path d="M12 6.2V20"/></svg>';
 let readBtnLock=0;
 function paintReadBtn(from=navBack(backTo)){
   const r=$("nav [data-tab=read]");if(!r)return;
   const card=!from&&tab==="read",label=from?"성경 계속 읽기":card?"카드로 읽기":"성경 읽기";
-  if(r.textContent!==label){r.textContent=label;readBtnLock=Date.now()+500}
+  if(r.dataset.label!==label){r.dataset.label=label;readBtnLock=Date.now()+500;r.setAttribute("aria-label",label);
+    if(from)r.textContent=label;else r.innerHTML=(card?"":BOOK_IC)+`<b class="nm">${card?"카드":"성경"}</b>`}
   r.classList.toggle("card-go",card);if(card)r.classList.remove("on");
 }
 const navBack=k=>k==="notes"||k==="stars"||k==="search";
@@ -40,6 +42,7 @@ function viewFromNotes(b,c,v){
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
 function closeTopLayer(){
   const ask=$(".ask-shade");if(ask){ask.click();return true}            // "바꾼 설정을 취소할까요?" → 물음만 닫고 설정 계속
+  if(setPanel.back())return true;                                       // 글꼴 목록 → 상세 상자 → 설정창(js/setpanel.js)
   const fpk=$(".fpk-shade");if(fpk){fpk.click();return true}            // 글꼴 고르기 창
   const seven=$(".seven-shade");if(seven){seven.click();return true}    // 별 탭의 '7' 목록
   if(!$("#pop").hidden){                                                 // 설정·메모·형광펜 등 팝업

@@ -13,30 +13,20 @@
      읽는 중·스크롤 중에 누르면 = 옮기려는 것 → 그 자리에서 잠깐 멈춤(자동넘김 버튼 깜빡) · 옮기는 동안 글자가 줄을 따라옴 · 놓으면 멈춘 자리부터 이어서
    ■ 체크 기다림(동그라미 깜빡) 동안엔 자동넘김 버튼도 같이 깜빡
    ■ 화면을 손으로 밀면(스크롤) 수동넘김. 짧게 누르기는 아무 일 없음, 길게 누르기 = 형광펜 숨은 창(자동은 그대로 계속)
-   ■ ⚙Aa = 통독 설정 띠(C안): 화면 색 토글 · 글자 크기 · 읽는 속도(스크롤·읽어주기 같이)
-   바꿔 볼 숫자는 TF·TF_ZAP. 꾸밈 그림은 TF_DECO.img(왼쪽 가지 그림 하나, 오른쪽은 거울) */
+   ■ 설정 = 위 손잡이 바를 끌어 내리는 설정창(js/setpanel.js), 진행 = 왼쪽 위 구슬(js/orb.js, tong/js/plan.js) — 2026-12-26
+   바꿔 볼 숫자는 TF·TF_ZAP */
 const TF={earDelay:2000,dropMs:1400,endMs:1300,hold:1000,lines:2,lineH:35,mid:.4,early:2/3,titleGap:600};   // mid = 체크 동그라미 처음 자리(헤더 밑 ~ 아래 탭 위 사이 40%), early = 마지막 줄을 이만큼 읽으면 체크·아멘 준비
 const TF_ZAP={min:900,max:3000,len:[45,130],amp:4.5};   // 번개: 다음 번개까지(ms), 길이(px), 위아래 흔들림(px)
-const TF_DECO={img:""};   // ★ 핀터레스트 그림으로 바꿀 때 여기에 주소(비우면 올리브 가지)
 var flowOn=false;   // 자동넘김 계열이 켜져 있나(화면 꺼짐 막기 — tong/js/cards.js autoWake가 봐요)
 
 const TF_IC={
   auto:'<g><path d="M4.8 9.2A7.6 7.6 0 0 1 18.4 7.2"/><path d="M18.8 3.9v3.6h-3.6"/><path d="M19.2 14.8a7.6 7.6 0 0 1-13.6 2"/><path d="M5.2 20.1v-3.6h3.6"/></g><text x="12" y="15.3" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor" stroke="none">A</text>',
   tts:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/>',
   ear:c=>`<path d="M11.3 8.7a5.6 5.6 0 0 1 11.2 0c0 3.2-1.7 4.6-3 5.8-1.2 1.1-1.7 2-1.8 3.6a3.3 3.3 0 0 1-6.1 1.6"/><path d="M19.7 10.2a2.9 2.9 0 0 0-5.5-1.2c-.4 1.4.3 2.4 1.3 3 .8.5 1 1.2.9 2.2"/><path stroke-width="1" style="stroke:${c}" d="M.8 13.2h2.4l.8-2.6 1.1 5.8 1.3-9.6 1.2 7.8.8-1.4h3.6"/>`,
-  hand:'<path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3"/><path d="M12.2 9.6a1.6 1.6 0 0 1 3.2 0v1.2"/><path d="M15.4 10.2a1.6 1.6 0 0 1 3.2 0v4.3a6 6 0 0 1-6 6h-.8a5.5 5.5 0 0 1-4.4-2.2l-2.6-3.6a1.5 1.5 0 0 1 2.3-1.9L9 14.6"/>',
-  sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.85 1.85M16.85 16.85l1.85 1.85M5.3 18.7l1.85-1.85M16.85 7.15l1.85-1.85"/>',
-  arc:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.6h-3.6"/>'
+  hand:'<path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3"/><path d="M12.2 9.6a1.6 1.6 0 0 1 3.2 0v1.2"/><path d="M15.4 10.2a1.6 1.6 0 0 1 3.2 0v4.3a6 6 0 0 1-6 6h-.8a5.5 5.5 0 0 1-4.4-2.2l-2.6-3.6a1.5 1.5 0 0 1 2.3-1.9L9 14.6"/>'
 };
 const tfIc=(p,s)=>`<svg class="tf-ic" viewBox="0 0 24 24" style="width:${s}px;height:${s}px" aria-hidden="true">${p}</svg>`;
 const TF_MODES={man:["수동넘김 중","#e6e0d0",TF_IC.hand],auto:["자동넘김 중","#f5de9a",TF_IC.auto],tts:["읽어주기 중","#f5de9a",TF_IC.tts],ear:["음성인식 중","#8fe0d2",TF_IC.ear("#8fe0d2")]};
-
-// 올리브 가지(왼쪽 모양 — 오른쪽은 CSS로 뒤집음)
-const TF_OLIVE=(()=>{const L='stroke="#c49a3a" fill="none" stroke-linecap="round"';const leaf=(x,y,a)=>`<ellipse cx="${x}" cy="${y}" rx="3.6" ry="1.5" transform="rotate(${a} ${x} ${y})" fill="#c49a3a" opacity=".85"/>`;
-  let h=`<path d="M40 13 Q26 16 12 9" ${L} stroke-width="1"/>`;
-  [[34,13.6,-35],[30,16.8,35],[25,12.0,-45],[21,16.0,45],[17,10.0,-55],[14,12.0,50]].forEach(([x,y,a])=>h+=leaf(x,y,a));
-  return `<svg viewBox="0 0 42 22" aria-hidden="true">${h}</svg>`})();
-for(const id of ["tf-dl","tf-dr"])$("#"+id).innerHTML=TF_DECO.img?`<img src="${TF_DECO.img}" alt="">`:TF_OLIVE;
 
 const tfLine=$("#tf-line"),tfChk=$("#tf-chk"),tfTip=$("#tf-chktip");
 /* 상태는 셋으로 나눠 둬요(2026-12-23 다시 짬 — 수동에서 장 끝 알약이 보인 뒤 [읽어주기]를 누르면 '이미 장 끝'으로 착각해 6:1로 보이고 목소리도 안 났음)
@@ -46,12 +36,14 @@ const tfLine=$("#tf-line"),tfChk=$("#tf-chk"),tfTip=$("#tf-chktip");
    tfCan   = 아직 읽는 중(drop·run)이지만 체크를 눌러도 됨(마지막 줄 2/3부터)
    tfGen   = 흐름 번호: 모드·장이 바뀌거나 멈출 때마다 +1 → 예전 흐름의 늦은 신호(타이머·목소리 끝·스크롤 끝)가 끼어들지 못하게 */
 let tfMode="man",tfState="idle",tfReady=false,tfCan=false,tfGen=0,tfCur=0,tfKey="",tfAnim=0,tfWaitT=0,tfLineY=0,tfCY=0,tfVoice=null;
+const tfDone=new Set();   // 이 장에서 정말로 읽은(체크했거나 끝까지 읽어 준) 절 = 초록 숫자. 스크롤로 지나가기만 한 절은 안 넣음(2026-12-26)
+const tfMarkDone=v=>{tfDone.add(v);tfRows()[v]?.classList.add("tf-done")};
 const tfRows=()=>$$("#main .v");
 const tfAmenEl=()=>$("#main .tf-amen");
 const tfHB=()=>$("header").getBoundingClientRect().bottom;
 const tfNavTop=()=>$("nav").getBoundingClientRect().top;
 const tfEnd=row=>(row.querySelector("p.ko")||row).getBoundingClientRect().bottom-3;   // 절 끝줄 밑(글자 바로 아래)
-const tfSetLine=y=>{tfLineY=y;tfLine.style.transform=`translateY(${y}px)`};
+const tfSetLine=y=>{tfLineY=y;tfLine.style.transform=`translateY(${y}px)`;tongSoon()};   // 구슬 띠도 줄을 따라
 const tfEase=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const tfText=v=>verse("ko",st.b,st.c,v);
 const tfSecs=v=>autoSecsBase(tfText(v),"ko")*ttsRatioNow();   // 자동넘김도 읽어주기 목소리 빠르기 그대로(2026-12-24 제이쌤 — 바꿀 때 덜 버벅이게). 처음엔 1 ÷ 읽는 속도   // 한 절 읽는 시간 = 성경읽기·카드 자동읽기와 같은 숫자(AUTO_READ ÷ 읽는 속도)
@@ -67,7 +59,7 @@ function tfUnpause(){if(!tfPauseAt)return;tfPausedMs+=performance.now()-tfPauseA
 // 하던 흐름을 모두 멈춤(스크롤·타이머·목소리·깜빡임)
 function tfStop(){tfGen++;tfCan=false;tfAnim++;clearTimeout(tfWaitT);tfVoiceStop();if(tfPauseAt){tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0}tfChk.classList.remove("wait","pop")}
 const TF_RUNNING=["drop","run","wait","end","done"];
-const tfAt=()=>tfMode!=="man"&&TF_RUNNING.includes(tfState)?Math.min(tfCur,tfRows().length-1)+1:null;   // 위 '지금 읽는 구절'(tong/js/plan.js) — 수동이면 화면에 보이는 첫 절
+const tfAt=()=>tfMode!=="man"&&TF_RUNNING.includes(tfState)?Math.min(tfCur,tfRows().length-1)+1:null;   // 구슬 띠(tong/js/plan.js)가 봐요. 수동이면 null
 
 // ── 아래 탭 ──
 $("#tf-tts").innerHTML=tfIc(TF_IC.tts,18)+"<b>읽어주기</b>";
@@ -221,7 +213,7 @@ function tfEarly(v,g){
   if(g!==tfGen||v!==tfCur||tfCan||!["drop","run"].includes(tfState))return;
   if(v<tfRows().length-1){tfCan=true;tfChk.classList.add("wait");tfPaint();return}
   if(tfReady)return;
-  const am=tfAmenEl();tfAmenReady();
+  const am=tfAmenEl();tfMarkDone(v);tfAmenReady();
   if(tfReady&&am.getBoundingClientRect().bottom>tfNavTop()-8)tfToAmen();   // 동그라미를 아래로 옮겨 둬서 알약이 아직 화면 밖이면 바로 올라오게(목소리는 계속)
 }
 // 읽어주기: 스크롤이 아니라 목소리가 읽은 만큼으로 봐요(예상 시간 기준)
@@ -236,7 +228,7 @@ function tfVoiceWatch(at){
 // 한 절이 끝나는 조건 = 스크롤 끝 + (읽어주기면) 목소리 끝. 목소리가 먼저 끝나면 남은 스크롤을 0.35초에 마저
 function tfVerseEnd(v,g,onDone,at){
   let scrolled=false,voiced=true;
-  const fin=()=>{if(g===tfGen&&scrolled&&voiced)onDone()};
+  const fin=()=>{if(g===tfGen&&scrolled&&voiced){if(v===tfRows().length-1)tfMarkDone(v);onDone()}};   // 마지막 절은 체크가 없으니 다 읽었을 때 초록으로
   voiced=!tfSpeak(v,g,()=>{voiced=true;tfEarly(v,g);if(g!==tfGen||!["drop","run"].includes(tfState))return;if(scrolled)fin();else if(tfState==="run")tfCatchUp(v,g,()=>{scrolled=true;fin()})});
   tfVoiceWatch(at);
   return ()=>{scrolled=true;fin()};   // 스크롤이 끝나면 부를 것
@@ -292,7 +284,7 @@ function tfCheck(){
   tfState="run";tfPaint();
   if(tfLineY!==tfCY){const y0=tfLineY;tfTween(300,k=>tfSetLine(y0+(tfCY-y0)*tfEase(k)))}   // 첫 절에서 미리 누르면 줄이 아직 내려오는 중 → 부드럽게 제자리로
   tfChk.classList.add("pop");navigator.vibrate?.(15);
-  tfRows()[tfCur]?.classList.add("tf-done");
+  tfMarkDone(tfCur);
   setTimeout(()=>{if(g!==tfGen)return;tfChk.classList.remove("pop");tfTp(0);tfCur++;
     if(tfCur>=tfRows().length)tfToAmen();else tfRunVerse()},450);
 }
@@ -306,13 +298,14 @@ function tfToAmen(){
 }
 function tfAmenReady(){
   const am=tfAmenEl();if(!am||am.classList.contains("last"))return;
-  tfReady=true;tfRows().at(-1)?.classList.add("tf-done");am.classList.add("ready");tfPaint();
+  tfReady=true;am.classList.add("ready");tfPaint();
 }
 // 밀어서 다음 장(= '아멘'이라고 말한 것과 같아요). 음성인식에서 '아멘'을 알아들으면 tfAmenSaid()를 부르면 돼요
 function tfAmenSaid(){
   if(!tfReady)return false;
-  if(!nextPlace(1))return false;
+  const nx=nextPlace(1);if(!nx)return false;
   tfReady=false;tfStop();tfState="idle";navigator.vibrate?.(20);
+  tongOrb.chapter(...nx,tongLevel(...nx),tongSoon);   // 구슬 붓기는 장 넘김과 한꺼번에 시작(2026-12-26 제이쌤 — 큰 구슬이 너무 오래 떠 있지 않게)
   turn(1,true);   // 다음 장은 늘 첫 절부터(장 넘김 자리 기억 안 씀) → render → tfChapter
   return true;
 }
@@ -337,20 +330,23 @@ addEventListener("scroll",()=>{if(tab==="read")tfManualCheck()},{passive:true});
 function tfChapter(){
   const main=$("#main");if(!main.querySelector(".v"))return;
   document.body.classList.toggle("tf-ot",st.b<39);document.body.classList.toggle("tf-nt",st.b>=39);
-  const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(pad):main.prepend(pad);   // 띄움 칸은 제목 밑, 첫 절 위
+  const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(pad):main.prepend(pad);
+  h1?.append(el("small",{textContent:(st.b===18?"Psalm":EN[st.b])+" "+(st.c+1)}));   // 제목 밑 작은 영어(확정 시안)
+    // 띄움 칸은 제목 밑, 첫 절 위
   const next=nextPlace(1),am=el("div",{className:"tf-amen"+(next?"":" last")},el("div",{className:"fill"}),
-    el("div",{className:"txt"},el("b",{textContent:next?"아멘,":"아멘"}),next?el("small",{textContent:"밀면 다음장"}):""),el("div",{className:"knob",textContent:"›"}));
+    el("div",{className:"txt"},el("b",{textContent:next?"아멘,":"아멘"}),next?el("small",{textContent:"밀면 다음"+(next[0]===18?"편":"장")}):""),el("div",{className:"knob",textContent:"›"}));
   am.setAttribute("aria-label",next?"아멘, 밀면 다음 장":"아멘");
   main.querySelector(".foot")?.replaceWith(am);tfBindAmen(am);
   tfBottom();
   const key=st.b+":"+st.c,same=key===tfKey;tfKey=key;
   if(same){
-    tfRows().forEach((r,i)=>r.classList.toggle("tf-done",i<tfCur||(tfReady&&i===tfCur)));
+    tfRows().forEach((r,i)=>r.classList.toggle("tf-done",tfDone.has(i)));
     if(tfReady)am.classList.add("ready");
     if(tfMode!=="man"&&TF_RUNNING.includes(tfState)){tfStop();tfResume(false,true)}else tfPaint();
     return;
   }
-  tfStop();tfReady=false;tfCur=0;tfState="idle";tfTp(0);tfPaint();
+  tfStop();tfReady=false;tfDone.clear();tfCur=0;tfState="idle";tfTp(0);tfPaint();
+  tongLast=false;tongOrb.chapter(st.b,st.c,tongLevel(),tongSoon);   // 구슬이 커지며 띠가 안으로 부어지고 새 장 숫자로
   if(tfMode!=="man"){const g=tfGen;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(g===tfGen)tfDropIn()}))}
 }
 // 알약 가운데가 줄까지 올라올 만큼 아래 여백
@@ -402,12 +398,12 @@ function tfRealign(){
 }
 
 // ── 손으로 밀면(스크롤·휠·키) 수동넘김. 짧게 누르기·길게 누르기는 그대로 ──
-const TF_KEEP="header,nav,#tf-chk,#tf-set,#pop,#pop-backdrop,.tf-amen,.ask-box,.ask-shade,#sheet,#search,#cards";
+const TF_KEEP="header,nav,#tf-chk,#orb,#sp,#sp-det,#sp-mask,#pop,#pop-backdrop,.tf-amen,.ask-box,.ask-shade,#sheet,#search,#cards";
 let tfTouch=null;
 document.addEventListener("touchstart",e=>{const t=e.touches[0];tfTouch=e.target.closest?.(TF_KEEP)?null:{x:t.clientX,y:t.clientY}},{capture:true,passive:true});
 document.addEventListener("touchmove",e=>{if(!tfTouch||tfMode==="man")return;const t=e.touches[0];if(Math.hypot(t.clientX-tfTouch.x,t.clientY-tfTouch.y)>10){tfTouch=null;tfSetMode("man")}},{capture:true,passive:true});
 addEventListener("wheel",e=>{if(tfMode!=="man"&&!e.target.closest?.(TF_KEEP))tfSetMode("man")},{capture:true,passive:true});
-addEventListener("keydown",e=>{if(tfMode!=="man"&&["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(e.key)&&!e.target.closest?.("input,textarea,#pop,#tf-set,#tf-chk,nav"))tfSetMode("man")},true);
+addEventListener("keydown",e=>{if(tfMode!=="man"&&["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(e.key)&&!e.target.closest?.("input,textarea,#pop,#sp,#sp-det,#sp-bar,#tf-chk,nav"))tfSetMode("man")},true);
 
 // ── 길게 누르기 = 형광펜 숨은 창(2026-12-23 제이쌤): 자동은 그대로, 색 바꾸기·지우기·마이노트 담기만, 고르면 바로 통독 화면 ──
 // 성경읽기의 bindRow(tong/js/read.js)를 통독용으로 바꿔 끼워요: 짧게 누르기 = 아무 일 없음(메모 글씨만 열림), 끌어서 여러 절 고르기 없음
@@ -444,55 +440,10 @@ function tfMarks(v){
     p.style.setProperty("--tf-top",Math.round(Math.max(lo,top))+"px");p.classList.add("tf-at")}
 }
 
-// ── ⚙Aa = 통독 설정 띠(C안) ──
-const tfSetEl=$("#tf-set");
-function tfSetOpen(){
-  if(!tfSetEl.hidden){tfSetClose();return}
-  tfSetEl.style.top=Math.round(tfHB())+"px";tfSetBuild();tfSetEl.hidden=false;$("#aa").classList.add("on");
-}
-function tfSetClose(){tfSetEl.hidden=true;tfSetEl.textContent="";$("#aa").classList.remove("on")}
-const tfSkin=k=>SKINS.find(x=>x[0]===k)||SKINS[0];
-let tfSetRef=null;
-// 한 번 만들고(tfSetBuild), 바뀔 때는 모양만 고침(tfSetPaint) — 그래야 화면 색 토글의 사선·글로우가 미끄러지듯 움직여요
-function tfSetBuild(){
-  const sz=(t,d,label)=>{const b=el("button",{type:"button",className:"sz",onclick:()=>d()});b.innerHTML=t;b.setAttribute("aria-label",label);return b};
-  const tog=el("button",{type:"button",className:"tf-tog"});tog.innerHTML=`<i class="l"><svg viewBox="0 0 24 24">${TF_IC.sun}</svg></i><i class="r"><svg viewBox="0 0 24 24">${TF_IC.sun}</svg></i>`;
-  const bdg=el("span",{className:"tf-bdg"});bdg.innerHTML=`<svg viewBox="0 0 24 24">${TF_IC.arc}</svg>`;
-  const tip=el("span",{className:"tf-tip"});tip.innerHTML=`<svg viewBox="0 0 24 24">${TF_IC.arc}</svg>다시 길게 누르면 자동`;
-  const togw=el("div",{className:"tf-togw"},tog,bdg,tip);
-  // 누름 = 자동 풀리고 수동(보이는 색의 반대로) + 아이콘 밑에 잠깐 안내 / 수동이면 밝게↔어둡게 / 길게 누름 = 다시 자동
-  let tm=0,held=false,tipT=0;
-  const showTip=()=>{tip.classList.add("on");clearTimeout(tipT);tipT=setTimeout(()=>tip.classList.remove("on"),2400)};
-  tog.addEventListener("pointerdown",()=>{held=false;clearTimeout(tm);tm=setTimeout(()=>{held=true;navigator.vibrate?.(15);tip.classList.remove("on");st.skin="auto";tfLook();toast("화면 색 자동(폰 설정)으로 돌아왔어요",2200)},550)});
-  for(const k of ["pointerup","pointercancel","pointerleave"])tog.addEventListener(k,()=>clearTimeout(tm));
-  tog.addEventListener("contextmenu",e=>e.preventDefault());
-  tog.onclick=()=>{if(held){held=false;return}
-    if(st.skin==="auto"){st.skin=DARKS.includes(skinId())?"light":"dark";tfLook();showTip()}
-    else{st.skin=st.skin==="dark"?"light":"dark";tfLook()}};
-  const [lo,hi]=SIZES.kpt;
-  const fs=d=>{const n=Math.max(lo,Math.min(hi,st.kpt+d));if(n===st.kpt)return;st.kpt=n;tfLook();requestAnimationFrame(tfRealign)};
-  const spd=d=>{const r=ttsSpdRange(),x=(st.raSpd||1)+Math.sign(d)*r.step,n=Math.round(Math.min(r.max,Math.max(r.min,Math.round((x-r.min)/r.step)*r.step+r.min))*10)/10;   // AI 목소리면 0.8~1.6(0.2씩)
-st.raSpd=st.ttsSpd=n;stash("pos",st);tfSetPaint()};   // 읽는 속도 하나 = 스크롤·읽어주기 같이
-  const spdLab=el("b");
-  tfSetEl.textContent="";
-  tfSetEl.append(el("div",{className:"g"},
-    el("div",{className:"cel"},el("b",{textContent:"화면 색"}),togw),
-    el("div",{className:"cel"},el("b",{textContent:"글자 크기"}),el("div",{className:"pair"},sz("가<small>−</small>",()=>fs(-1),"글자 작게"),sz("<small>+</small>가",()=>fs(1),"글자 크게"))),
-    el("div",{className:"cel"},spdLab,el("div",{className:"pair"},sz("−",()=>spd(-.1),"읽는 속도 느리게"),sz("+",()=>spd(.1),"읽는 속도 빠르게")))));   // 손잡이 막대는 뺌(2026-12-23 제이쌤) — 닫기 = ⚙Aa 다시 누르기·띠 바깥 누르기·◁
-  tfSetRef={tog,togw,spdLab};tfSetPaint();
-}
-function tfSetPaint(){
-  if(!tfSetRef||!tfSetRef.tog.isConnected)return;
-  const {tog,togw,spdLab}=tfSetRef,L=tfSkin(st.light),D=tfSkin(st.dark),auto=st.skin==="auto",dark=DARKS.includes(skinId());
-  tog.style.cssText=`--tl-bg:${L[2]};--tl-ink:${L[3]};--td-bg:${D[2]};--td-ink:${D[3]}`;
-  togw.classList.toggle("auto",auto);togw.classList.toggle("dk",dark);   // 밝으면 사선이 오른쪽(밝은 면 넓게·왼쪽 위 글로우), 어두우면 왼쪽(오른쪽 아래 글로우)
-  tog.setAttribute("aria-label",auto?`화면 색: 자동, 지금 ${dark?"어둡게":"밝게"}(누르면 수동, 길게 누르면 자동)`:`화면 색: ${dark?"어둡게":"밝게"}(누르면 바꿈, 길게 누르면 자동)`);
-  spdLab.textContent=(st.raSpd||1).toFixed(1)+"배";
-}
-function tfLook(){stash("pos",st);applyLook();tfSetPaint()}
-sysDark.addEventListener?.("change",()=>setTimeout(tfSetPaint));   // 자동일 때 폰이 밝음↔어두움을 바꾸면 토글도 따라 움직임
-// 띠 바깥을 누르면 닫힘(위 메뉴의 ⚙Aa는 열고 닫기)
-document.addEventListener("pointerdown",e=>{if(!tfSetEl.hidden&&!e.target.closest?.("#tf-set,#aa"))tfSetClose()},true);
+// ── 위 손잡이 바 → 설정창(js/setpanel.js, 일반읽기와 같이 쓰는 파일) ──
+const tfPanel=createSetPanel({bar:$("#sp-bar"),orb:tongOrb,isAuto:()=>flowOn,
+  onResize:()=>tfRealign(),                                         // 글자 크기·글꼴이 바뀌면 읽던 줄을 다시 맞춤
+  beforeDelete:()=>{if(tfMode==="tts")tfSetMode("auto")}});         // AI 엔진을 지우기 전에 읽어주기만 멈춤
 
 // ── 번개: 가끔 아주 가는 번개가 줄을 감싸며 반짝 ──
 const tfZap=$("#tf-zap"),tfCx=tfZap.getContext("2d");

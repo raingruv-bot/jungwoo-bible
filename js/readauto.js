@@ -60,12 +60,12 @@ let raVoice=false,raJoin=null,raCur=0;   // 🔊 읽어 주기 = 자동넘김에
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
   if(!raOn){raLineOn(false);raPadOff();$("#main .next-ch")?.classList.remove("ra-on")}   // 멈춤·카드로 넘겨줌 → 금빛 줄 사라짐
-  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=st.mode==="both";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
+  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=st.mode==="both"||tab!=="read";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
   $$("[data-lang]").forEach(x=>{const on=x.dataset.lang==="ko"?st.mode!=="en":st.mode!=="ko";x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
   $(".lang-split")?.classList.toggle("both",st.mode==="both");   // 둘 다 켜짐: 가운데 이음매 빛 자르기(css/base.css)
   const btn=$("#read-auto");if(!btn)return;
-  if(!btn.firstChild)btn.append(autoIcon());
-  btn.disabled=st.mode==="both";
+  if(!btn.firstChild)btn.append(autoIcon(),el("b",{className:"nm",textContent:"자동넘김"}));
+  btn.disabled=st.mode==="both"||tab!=="read";   // 마이노트 화면에서도 흐리게(2026-12-26)
   btn.classList.toggle("run",raOn);btn.setAttribute("aria-pressed",String(raOn));
   // 우리가 만든 돌기·숨쉬기만 봐요(손가락으로 누르면 버튼 '눌림' 전환 효과도 getAnimations에 잡혀서,
   // 예전엔 "이미 돌고 있다"로 착각해 폰에서 안 돌았어요 2026-12-19)
@@ -85,7 +85,7 @@ function raStart(voice=false){
   raOn=true;raVoice=voice;raJoin=null;raSpinT0=document.timeline.currentTime;
   sel.clear();refresh();paintBar();   // 고른 구절 막대가 글을 가리지 않게
   paintLang();autoWake(true);ttsWarm();raChapter(false,voice);   // AI 엔진만 미리 메모리에(2026-12-24)
-  if(!st.raHint){st.raHint=1;stash("pos",st);toast("자동넘김·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}   // 처음 한 번만(2026-12-20 제이쌤)
+  if(!st.raHint){st.raHint=1;stash("pos",st);toast("자동넘김·읽어주기 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}   // 처음 한 번만(2026-12-20 제이쌤)
 }
 function raStop(){
   if(!raOn)return;
@@ -116,6 +116,7 @@ function raPadSet(px){raPad=px;$("#main").style.paddingBottom=px?`calc(180px + $
 function raPadOff(){if(raPad&&!raOn&&scrollY<=document.documentElement.scrollHeight-innerHeight-raPad+1)raPadSet(0)}
 addEventListener("scroll",raPadOff,{passive:true});
 // fromMid = 🔊로 시작: 화면 중간 조금 위(RA_MID)에 걸친 절부터. {at:절, adopt:true} = 카드에서 돌아옴(그 절부터, 읽던 목소리 이어받기)
+let raPart=0,raRefit=false;   // raPart = 이 장을 읽은 비율(구슬 띠), raRefit = 글자 크기가 바뀌었으니 줄 자리를 다시 재요(js/top.js)
 function raChapter(fromTop,fromMid=false){
   const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.mode,{b,c}=st;
   if(!n){raStop();return}
@@ -156,6 +157,7 @@ function raChapter(fromTop,fromMid=false){
     const want=r.getBoundingClientRect().top-(view().top+gap);
     const max=document.documentElement.scrollHeight-innerHeight;
     if(s===0&&raVoice&&!fromMid?.adopt){if(scrollY>1)align={from:scrollY,to:0,t0:null}}   // 장 제목부터 읽음 → 제목이 보이게 맨 위로
+    else if(s===0&&scrollY<=8);   // 장 맨 위에서 1절부터면 그대로(제목이 구슬 밑에 있어 1절이 조금 아래, 2026-12-26)
     else if(want>gap*.5)align={from:scrollY,to:Math.min(max,scrollY+want),t0:null};
   }
   // 금빛 줄(통독모드와 같은 움직임, 체크에서 멈추지만 않음): 시작 절은 줄이 첫 줄에서 내려오며 그 절 끝줄과 함께 줄 높이(cy)에 닿고,
@@ -166,16 +168,17 @@ function raChapter(fromTop,fromMid=false){
   const btnMid=()=>{const r=($("#main .next-ch")||rows[n-1]).getBoundingClientRect();return (r.top+r.bottom)/2+scrollY};
   const nxt=$("#main .next-ch");nxt?.classList.add("ra-on");   // 줄이 버튼 뒤로 지나가게
   raPadSet(Math.max(0,Math.ceil(btnMid()-cyOf(view())-(document.documentElement.scrollHeight-innerHeight-raPad))));
-  let ly=null,ya=null,endFrom=0;
+  let ly=null,ya=null,endFrom=0;raPart=0;
   const follow=(dt,now)=>{
+    if(raRefit){raRefit=false;ly=null;ya=null;y=0;raPadSet(Math.max(0,Math.ceil(btnMid()-cyOf(view())-(document.documentElement.scrollHeight-innerHeight-raPad))))}
     const vw=view(),cy=cyOf(vw);let to,at=cy;   // at = 줄이 있어야 할 화면 높이
     if(raVoice&&titling||t<0){ly=vw.top+2+y;raLineAt(vw.top+2);raLineOn(true);return}
     if(doneAt!==null){   // 다 읽음: 버튼 한가운데로
       const k=Math.min(1,(now-doneAt)/RA_END),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-      ly=endFrom+(btnMid()-endFrom)*e;
+      ly=endFrom+(btnMid()-endFrom)*e;raPart=1;
     }else{
       let v=0;while(v<n-1&&T[v+1]<=t)v++;
-      const k=Math.max(0,Math.min(1,(t-T[v])/secs[v])),r=box(v),from=v===s?r.top:box(v-1).end;
+      const k=Math.max(0,Math.min(1,(t-T[v])/secs[v])),r=box(v),from=v===s?r.top:box(v-1).end;raPart=(v+k)/n;
       to=from+(r.end-from)*k;
       if(ya===null)ya=box(s).top-y;
       if(v===s)at=ya+(cy-ya)*k;
@@ -228,7 +231,8 @@ async function raPressNext(id){
 }
 // 화면을 만지거나 키를 누르면 멈춤(자동넘김 버튼 자신은 빼고)
 // 🔊 버튼, 길게 눌러 연 빠르기·목소리 창(.ra-pop)과 그 바깥 어두운 곳, [카드로 읽기](카드가 이어 읽음, 2026-12-20)는 빼요
-const raInterrupt=e=>{if(raOn&&!e.target?.closest?.("#read-auto,#read-tts,nav button.card-go,.ai-dlg,.ai-shade")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop,.ask-shade,.ask-box")))raStop()};
+// 설정창(위 손잡이)을 여닫거나 만지는 동안에도 안 멈춤 — 보면서 크기·속도를 맞춰요(2026-12-26)
+const raInterrupt=e=>{if(raOn&&!setPanel.isOpen&&!e.target?.closest?.("#sp-bar,#read-auto,#read-tts,nav button.card-go,.ai-dlg,.ai-shade")&&!($("#pop .ra-pop")&&e.target?.closest?.("#pop,#pop-backdrop,.ask-shade,.ask-box")))raStop()};
 addEventListener("pointerdown",raInterrupt,true);
 addEventListener("wheel",raInterrupt,{capture:true,passive:true});
 addEventListener("keydown",raInterrupt,true);
@@ -261,6 +265,8 @@ function holdPress(btn,fn){
   for(const k of ["pointerup","pointercancel","pointerleave"])btn.addEventListener(k,cancel);
   // 길게 누른 뒤 손을 뗄 때 생기는 click이 방금 뜬 창 바깥(어두운 곳)에 떨어져 창이 바로 닫히던 것 막기
   btn.addEventListener("pointerup",()=>{if(btn._held)holdSwallow=Date.now()+350});
+  // 창이 버튼을 덮으면 click이 안 와서 표시가 남아, 다음 키보드 Enter가 먹혔음(2026-12-26) → 잠시 뒤 지움
+  for(const k of ["pointerup","pointercancel"])btn.addEventListener(k,()=>setTimeout(()=>{btn._held=false},400));
   btn.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)cancel()});
   btn.addEventListener("contextmenu",e=>e.preventDefault());
   btn.addEventListener("click",e=>{if(btn._held){btn._held=false;e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -299,7 +305,9 @@ function raApply(keys,start){
 }
 function raPopTop(btn){   // btn = 카드 버튼이면 그 밑에(카드엔 위 메뉴가 없어요)
   const p=$("#pop");$("#pop .box").classList.add("ra-pop");
-  p.style.setProperty("--ra-top",Math.round((btn&&cardV!==null?btn.getBoundingClientRect().bottom+8:$("header").getBoundingClientRect().bottom+6))+"px");p.classList.add("ra-top");$("#pop-backdrop").classList.add("lite");
+  if(btn&&cardV!==null){p.style.setProperty("--ra-top",Math.round(btn.getBoundingClientRect().bottom+8)+"px");p.classList.add("ra-top")}
+  else{p.style.setProperty("--ra-bot",Math.round(innerHeight-$("nav").getBoundingClientRect().top+8)+"px");p.classList.add("ra-bot")}   // 읽기 화면은 버튼이 아래 메뉴에 있어 그 바로 위(2026-12-26)
+  $("#pop-backdrop").classList.add("lite");
 }
 function openRaSpeed(btn){
   const ap=raApply(["raSpd"]),{row,reset}=speedRow("raSpd",ap.mark);

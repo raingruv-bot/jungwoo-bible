@@ -203,6 +203,7 @@ function stopDragSelection(){const d=selectionDrag;if(!d)return;clearInterval(d.
 document.addEventListener("touchstart",e=>{if(e.touches.length>1)stopDragSelection()},{capture:true,passive:true});
 ["touchend","touchcancel"].forEach(t=>document.addEventListener(t,e=>{if(!e.touches.length){downPointers.clear();setTimeout(()=>{if(!touchCount)stopDragSelection()},0)}},{capture:true,passive:true}));
 
+let readKey="";   // 지금 화면에 그려진 장("책:장") — 장이 바뀌는 중인지 구슬이 봐요(js/top.js)
 async function render(focusVerse){
   stash("pos",st);
   applyLook();
@@ -218,7 +219,7 @@ async function render(focusVerse){
   if(tab!=="read"||want!==st.b+":"+st.c+":"+st.mode)return;
   const {b,c}=st;
   paintHead();
-  const main=$("#main");main.textContent="";
+  const main=$("#main");main.textContent="";readKey=b+":"+c;
   main.append(el("h1",{textContent:st.mode==="en"?`${EN[b]} ${c+1}`:refKo(b,c)}));
   for(let v=0;v<verseCount(b,c);v++){
     const box=el("div");
@@ -327,6 +328,7 @@ async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터,
   if(!p||turning){clearFx(m);return}
   turning=true;
   chKeep(st.b,st.c,readSpot());
+  topTurn(p,d);   // 끝까지 읽고 다음 장이면 구슬 붓기를 장 넘김과 한꺼번에(js/top.js)
   const goP=async()=>{await go(...p);const s=!fresh&&chRecall(...p);if(s)readRestore(s)};
   try{
     navigator.vibrate?.(8);
@@ -342,7 +344,7 @@ async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터,
       m.getAnimations().forEach(x=>{if(x!==a)x.cancel()});m.style.transform=m.style.opacity="";
       await waitFor(a);
     }
-  }finally{clearFx(m);turning=false;document.documentElement.style.overflowX=document.body.style.overflowX=""}
+  }finally{clearFx(m);turning=false;topSoon();document.documentElement.style.overflowX=document.body.style.overflowX=""}
 }
 /* 읽기 화면 두 손가락 확대·축소: 한글·메모·영어가 같은 비율로 천천히.
    오동작을 줄이려고 두 손가락이 PINCH_DELAY 동안 닿아 있어야 시작해요(기다리는 동안은 스크롤·선택·넘기기 안 함).

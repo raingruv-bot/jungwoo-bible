@@ -2,7 +2,7 @@
    (코드 나누기 4단계, 2026-12-18) index.html이 js 파일을 차례대로 불러요. 앞 파일의 함수·변수를 그대로 써요. */
 /* ───── 버튼 ───── */
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("#book-prev").onclick=()=>stepBook(-1);$("#book-next").onclick=()=>stepBook(1);$("#where").onclick=openBooks;$("#chapter").onclick=()=>openChapters();
-$("#find").onclick=openSearch;$("#aa").onclick=()=>tfSetOpen();   // 통독 설정 띠(tong/js/flow.js, 2026-12-23)
+$("#find").onclick=openSearch;$("#aa").onclick=()=>tfPanel.open();   // 숨겨 둔 옛 버튼(설정은 위 손잡이 바, js/setpanel.js)
 
 $("#back").onclick=async()=>{
   if(backTo==="notes"){hideBack();tab="notes";sel.clear();await render();window.scrollTo(0,notesY)}

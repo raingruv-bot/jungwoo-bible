@@ -1,5 +1,4 @@
-/* 통독모드 — tong/js/plan.js : 오늘 읽을 분량 진행 막대 + 지금 읽는 곳 상자 (2026-12-21 제이쌤)
-   위 메뉴: [시작 책·장] (지금 읽는 구절 / ━ 오늘 N% ━ 막대) [끝 책·장] / 아래 줄: [새 기능 자리][자동][🔊][⚙Aa]
+/* 통독모드 — tong/js/plan.js : 오늘 읽을 분량 + 왼쪽 위 진행 구슬(2026-12-26, 예전 위 메뉴의 진행 막대·지금 읽는 구절 대신)
    통독 일정을 정하는 화면을 만들기 전까지는 '신약을 하루 5장씩, 오늘은 이틀째'로 가정해요(TONG_PLAN만 고치면 됨).
    main.js보다 먼저 불려서, 처음 그리기 전에 한글 보기·오늘 분량 안 자리로 맞춰 둬요. */
 const TONG_PLAN={from:39,per:5,day:2,at:[51,0]};   // from = 마태복음(0부터 센 책 번호), per = 하루 장 수, day = 오늘이 며칠째
@@ -21,31 +20,30 @@ if(tongIdx(st.b,st.c)<0){const [b,c]=tongToday()[0];st.b=b;st.c=c}
 // 처음 안내 팝업(#hint)은 통독모드에선 당분간 안 띄움(2026-12-21 제이쌤 — 기능이 정해지면 다른 모습으로 다시)
 showHint=()=>{};
 
-const tongLab=([b,c])=>`${KO[b]}<small>${c+1}${b===18?"편":"장"}</small>`;
-function tongPaint(){
-  const day=tongToday();if(!day.length)return;
-  $("#tg-from").innerHTML=tongLab(day[0]);$("#tg-to").innerHTML=tongLab(day[day.length-1]);
-  // 긴 책 이름(데살로니가전서 7글자 등)은 글자를 줄여 양쪽이 잘리지 않게: 4글자까지 14px · 5글자 13 · 6글자 12 · 7글자 이상 11px(2026-12-23)
-  for(const [id,[b]] of [["#tg-from",day[0]],["#tg-to",day[day.length-1]]])$(id).style.fontSize=([14,14,14,14,14,13,12][KO[b].length]??11)+"px";
-  // 지금 읽는 절 = 헤더 밑으로 24px 넘게 보이는 첫 절(장 넘김 자리 기억과 같은 기준)
-  const hb=$("header").getBoundingClientRect().bottom,rows=$$("#main .v");
-  let i=rows.findIndex(x=>x.getBoundingClientRect().bottom>hb+24);if(i<0)i=Math.max(0,rows.length-1);   // 모든 절이 위로 지나갔으면(장 끝 알약만 보임) 마지막 절 — 예전엔 1절로 보였음(2026-12-23)
-  const v=(typeof tfAt==="function"?tfAt():null)??(rows[i]?+rows[i].dataset.verse+1:1);   // 자동넘김 중이면 줄에 걸린 절(tong/js/flow.js)
-  if(typeof tfAt==="function"&&tfAt())i=tfAt()-1;   // 자동 흐름 중이면 %도 줄에 걸린 절 기준(위 표시와 같게)
-  const at=$("#tg-at");at.textContent=`${KO[st.b]} ${st.c+1}:${v}`;
-  let fs=22;at.style.fontSize=fs+"px";   // 넘치면(데살로니가전서 12:34처럼 긴 것) 0.5px씩 줄임, 최소 14px(2026-12-23 함렛 22px)
-  while(fs>14&&at.scrollWidth>at.clientWidth){fs-=.5;at.style.fontSize=fs+"px"}
-  // 오늘 분량 중 어디까지: 끝난 장 + 이 장 안에서 (지금 절 앞까지 ÷ 절 수). 장 끝까지 내리면 그 장은 다 읽음
-  const k=tongIdx(st.b,st.c);let p;
-  if(k<0)p=0;
-  else{
-    const atEnd=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
-    const part=atEnd||!rows.length?1:i/rows.length;
-    p=(k+part)/day.length;
+/* 진행 구슬(js/orb.js, 2026-12-26 제이쌤 확정 시안): 띠 = 이 장을 읽은 만큼(스크롤 따라),
+   금빛 물 = 오늘 분량 중 '마친 장'만큼(스크롤로는 안 움직이고, 장을 마칠 때 띠가 부어지며 한 칸씩 — 2026-12-26 제이쌤) */
+const tongOrb=createOrb({label2:"오늘분량"});
+// 이 장을 읽은 비율(0~1). 수동 = 장 끝 아멘 알약이 다 보일 때까지 내린 만큼 / 자동 = 금빛 줄이 지나간 절
+function tongPart(){
+  const rows=$$("#main .v"),n=rows.length;if(!n)return 0;
+  if(typeof tfReady!=="undefined"){
+    if(tfReady||tfState==="end"||tfState==="done")return 1;
+    if(tfAt()){const r=rows[tfAt()-1].getBoundingClientRect();return (tfAt()-1+(tfState==="wait"?1:Math.max(0,Math.min(1,(tfLineY-r.top)/Math.max(1,r.height)))))/n}
   }
-  const pc=Math.round(p*100);
-  $("#tg-fill").style.width=pc+"%";$("#tg-pct").textContent=$("#tg-pct2").textContent=`오늘 ${pc}%`;
-  $(".tg-track").style.setProperty("--p",pc+"%");   // 금색이 찬 부분 위 글자만 진한 갈색(.tg-pct.on)
+  const am=$("#main .tf-amen");if(!am)return 0;
+  const need=am.getBoundingClientRect().bottom+scrollY-($("nav").getBoundingClientRect().top-8);
+  return need>0?Math.min(1,scrollY/need):1;
+}
+// 금빛 물 높이 = 오늘 마친 장 ÷ 오늘 장 수. 오늘 분량을 넘겨 더 읽으면 100% 그대로
+let tongLast=false;   // 다음 장이 없는 맨 끝 장(요한계시록 22장)을 다 읽음
+function tongLevel(b=st.b,c=st.c){
+  const day=tongToday(),k=tongIdx(b,c),at=([b,c])=>TONG_LIST.findIndex(x=>x[0]===b&&x[1]===c);
+  return k>=0?(k+(tongLast?1:0))/day.length:at([b,c])>at(day.at(-1))?1:0;
+}
+function tongPaint(){
+  if(typeof tfKey==="undefined"||tfKey!==st.b+":"+st.c)return;   // 장이 바뀌는 중(글이 아직 옛 장)
+  const p=tongPart();if(!nextPlace(1)){if(p>=1)tongLast=true}else tongLast=false;
+  tongOrb.ring(p);tongOrb.level(tongLevel());
 }
 let tongRaf=0;
 const tongSoon=()=>{if(tongRaf)return;tongRaf=requestAnimationFrame(()=>{tongRaf=0;tongPaint()})};

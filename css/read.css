@@ -29,9 +29,7 @@ textarea.m0::placeholder{color:var(--m0);opacity:.45}textarea.m1::placeholder{co
 .foot{justify-content:flex-end}.foot>.next-ch{flex:0 1 50%}   /* 다음 장으로 버튼은 오른쪽 반 */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:6}
 nav .wrap{display:flex;gap:6px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}nav button{flex:1}
-/* 검색 = 아래 탭 가운데 52px 네모(2026-12-20 제이쌤, 위 책 박스를 넓히려고 옮김). 마이노트·별·검색에서 들어왔을 땐(유사시) 숨김 */
-nav button#find{flex:0 0 52px;padding:0;display:flex;align-items:center;justify-content:center}
-nav.from-notes button#find{display:none}
+nav.from-notes button#find,nav.from-notes button#read-auto,nav.from-notes button#read-tts{display:none}   /* 유사시엔 큰 버튼 두 개만 */
 nav.from-notes button[data-tab="read"]{font-size:14px}   /* '성경 계속 읽기'는 조금 작게 */
 nav.from-notes button[data-tab]{flex:1 1 0;min-width:0;padding-inline:6px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
 nav.from-notes button[data-tab="read"]{flex-grow:.8}nav.from-notes button[data-tab="notes"]{flex-grow:1.2}
@@ -51,9 +49,6 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 #vbar{position:fixed;right:2px;top:0;width:4px;height:40px;border-radius:2px;background:var(--muted);opacity:0;pointer-events:none;z-index:4;transition:opacity .4s}
 #vbar.show{opacity:.55;transition:opacity .12s}
 
-/* (2026-12-20 제이쌤) 읽기 화면 아래 탭 왼쪽 = [카드로 읽기]: 42 누가복음 카드 그림의 비둘기(img/card-dove.webp, 오른쪽은 바탕색으로 스르르)가 왼쪽에 걸림.
-   어두운 화면에서도 카드처럼 밝은 종이 그대로. 그림을 바꾸면 ?v=를 올리고 sw.js도 같이 */
-nav .wrap>button.card-go{background:url(../img/card-dove.webp?v=1) 0 50%/auto 100% no-repeat,#ecd8ae;border-color:#b99b63;color:#4a3412;font-weight:800;padding-left:34px;text-shadow:0 0 3px #fff8e8,0 0 6px #fff8e8;box-shadow:inset 0 1px 0 #fff6,0 2px 3px var(--button-shadow)}
 /* 형광펜 왼쪽 색 줄 1.5px(2026-12-20 제이쌤): 어두운 화면만 --l0..l5 색, 밝은 화면은 투명. 줄 색은 JS가 --hline으로 넣음 */
 .v,.card>p{background-image:linear-gradient(90deg,var(--hline,transparent) 1.5px,transparent 1.5px);background-origin:border-box;background-repeat:no-repeat}
 :root[data-skin="navy"] .card>p:first-of-type[style*="--hline"],:root[data-skin="ink"] .card>p:first-of-type[style*="--hline"],:root[data-skin="espresso"] .card>p:first-of-type[style*="--hline"]{padding-left:6px}   /* 마이노트: 줄과 글자 사이 숨 */
@@ -68,3 +63,25 @@ nav .wrap>button.card-go{background:url(../img/card-dove.webp?v=1) 0 50%/auto 10
 @keyframes raHum{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @media(prefers-reduced-motion:reduce){#ra-line.on{animation:none}}
 .foot .next-ch.ra-on{position:relative;z-index:4}   /* 자동넘김 중: 줄이 버튼 뒤로 꿰인 모양(통독모드 아멘 알약처럼) */
+
+/* ── 읽기 화면 새 모양(2026-12-26 제이쌤): 장 제목은 작은 구슬 밑에서 가운데로 ── */
+header:not([hidden])~#main{padding-top:52px}
+#main>h1{font:700 26px/1.2 "Hahmlet",var(--ko),serif;text-align:center;margin:0 0 18px}
+/* ── 아래 메뉴 나안: 같은 크기 다섯 칸(아이콘 + 작은 이름) ── */
+nav:not(.from-notes) .wrap{gap:4px}
+nav:not(.from-notes) .wrap>button.nb{flex:1 1 0;width:auto;min-width:0;height:42px;min-height:42px;margin:0;padding:0;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;-webkit-touch-callout:none}
+nav .nb .nm{font:700 10.5px/1 var(--ui);letter-spacing:-.03em;white-space:nowrap}
+nav .nb svg:not(.ret):not(.search-chip){width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+nav:not(.from-notes) .nb .m-chip{display:block;width:20px;height:20px;margin:0;padding:0;border-radius:6px;font:800 13px/20px var(--ui);text-align:center;background:#1f8f86;color:#fff!important}
+nav:not(.from-notes) .wrap>button.nb.run,nav:not(.from-notes) .wrap>button.nb.on{background:linear-gradient(180deg,#f5de9a,#d0a74c);border-color:#c49a3a;color:#3b2a12;box-shadow:0 0 0 1px #fff8 inset,0 0 10px rgba(226,190,100,.75)}
+nav .wrap>button.nb:disabled{opacity:.35}
+/* [카드] = 42 누가복음 카드 그림의 비둘기. 어두운 화면에서도 밝은 종이 그대로. 그림을 바꾸면 ?v=를 올리고 sw.js도 같이 */
+nav:not(.from-notes) .wrap>button.nb.card-go{background:url(../img/card-dove.webp?v=1) 0 30%/auto 100% no-repeat,#ecd8ae;border-color:#b99b63;color:#4a3412;justify-content:flex-end;padding-bottom:5px;text-shadow:0 0 3px #fff8e8,0 0 5px #fff8e8,0 0 5px #fff8e8}
+/* 칸 크기(2026-12-27 제이쌤 나안): 검색·자동넘김·읽어주기는 작게 46px(그림 위, 이름 아래), 카드(마이노트에선 성경)·메모는 크게 — 그림 옆에 큰 글씨 */
+body nav:not(.from-notes) .wrap>button.nb{flex:0 0 46px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab]{flex:1 1 0;flex-direction:row;gap:6px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab] .nm{font-size:15px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab] .m-chip{width:24px;height:24px;font-size:15px;line-height:24px;border-radius:7px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab] svg{width:23px;height:23px}
+body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0;background-position:0 50%}body nav:not(.from-notes) .wrap>button.nb.card-go .nm{margin-right:10px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab="read"]{margin-left:5px}body nav:not(.from-notes) .wrap>button.nb[data-tab="notes"]{margin-right:5px;gap:5px}   /* 검색 ↔ 카드, 메모 ↔ 자동넘김 사이는 9px(나머지 4px) — 작은 칸·큰 칸 묶음이 나뉘어 보이게(2026-12-27 제이쌤) */

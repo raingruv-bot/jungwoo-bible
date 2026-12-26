@@ -13,7 +13,7 @@ function applyLook(){
   const px=pt=>(pt*PT).toFixed(2)+"px";
   r.style.setProperty("--size",px(st.kpt));r.style.setProperty("--esize",px(st.ept));r.style.setProperty("--msize",px(st.mpt));
   r.style.setProperty("--hand",`"${h[0]}","Gowun Batang",cursive`);
-  r.style.setProperty("--hs",h[2]);r.style.setProperty("--hw",h[3]);
+  r.style.setProperty("--hs",h[2]);r.style.setProperty("--hw",st.hb?700:h[3]);
   r.style.setProperty("--rko",`"${st.kf}","Noto Serif KR",serif`);r.style.setProperty("--ren",`"${st.ef}",Georgia,serif`);r.style.setProperty("--rkw",st.kb?700:400);r.style.setProperty("--rew",st.eb?700:400);
   r.style.setProperty("--efs",ef[3]);
   r.dataset.skin=skinId();

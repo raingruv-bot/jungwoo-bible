@@ -149,16 +149,4 @@ button{-webkit-user-select:none;user-select:none}
 #tong-mark{display:none!important;position:fixed;z-index:9998;left:0;top:env(safe-area-inset-top,0px);width:17px;height:17px;display:flex;align-items:center;justify-content:center;border-radius:0 0 7px 0;background:#2f8f7e;color:#fff;font:700 10.5px/1 var(--ui);pointer-events:none;opacity:.92}
 /* 통독모드의 [카드로 읽기] = d/t(disabled·transparent): 누를 수 없고 반투명. 살릴지는 나중에(tong/js/nav.js paintReadBtn) */
 nav .wrap>button.card-go:disabled{opacity:.4;cursor:default;filter:saturate(.6)}
-/* 통독모드 위 메뉴(2026-12-21 제이쌤, tong/js/plan.js): [시작 책·장] (지금 읽는 구절 / 막대 안 '오늘 N%') [끝 책·장]
-   막대 줄은 아래 버튼 줄과 간격을 줄임(margin-bottom -3px). 아래 줄 상자(.tg-cur) = 예전 [한글|Eng] 자리, 새 기능 넣을 곳 */
-.tg-hide{display:none!important}
-header .wrap>.tg-row{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 2px 0 8px;margin:-1px 0 -3px}
-.tg-lab{font:700 13px/1.15 var(--ui);color:var(--ink);white-space:nowrap;text-align:center}
-.tg-lab small{display:block;font-size:10.5px;font-weight:500;color:var(--muted)}
-.tg-mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
-.tg-at{max-width:100%;font:800 14px/1.1 var(--ui);color:var(--ink);white-space:nowrap;overflow:hidden}
-.tg-track{position:relative;align-self:stretch;height:18px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.15);overflow:hidden}
-.tg-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:9px;background:var(--gold-fill);box-shadow:0 0 8px var(--gold-glow)}
-.tg-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 11px/1 var(--ui);color:var(--ink)}
-.tg-pct.on{color:var(--gold-ink);clip-path:inset(0 calc(100% - var(--p,0%)) 0 0)}   /* 같은 글자를 한 번 더: 금색이 찬 부분만 보임 → 막대 위·바탕 위 둘 다 또렷(어두운 화면도) */
-.tg-cur{flex:1;display:flex;align-items:center;justify-content:center;height:36px;min-width:0;padding:0 6px;border:1px dashed var(--button-border);border-radius:12px;background:transparent;font:500 12px var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;opacity:.7}
+.tg-hide{display:none!important}   /* 옛 코드가 찾아서 지우지 않고 숨겨 둔 것 */

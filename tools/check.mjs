@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const [W = "320", H = "617"] = process.argv.slice(2);
 const APP_URL = process.env.CHECK_URL || "http://localhost:8000/?noframe";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const PORT = 9335;
+const PORT = +(process.env.CHECK_PORT || 9335);   // 320·384를 함께 돌릴 땐 한쪽에 CHECK_PORT=9336
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "check-out");
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "jwb-check-"));
@@ -91,7 +91,7 @@ await check("1-3", "한글 / Eng / 한·Eng 보기", async () => {
   ok(await ev(`return !document.querySelector("#main .v p.en")&&!!document.querySelector("#main .v p.ko")`), "한글로 안 돌아옴");
 });
 await check("1-4", "책 고르기 → 출애굽기 3장", async () => {
-  await click("#where"); await until(`return !document.querySelector("#sheet").hidden`);
+  await until(`return !document.querySelector("#orb").classList.contains("big")`, 6000, "구슬이 작아짐"); await click("#orb .hit"); await until(`return !document.querySelector("#sheet").hidden`);
   ok(await ev(`return document.querySelectorAll("#sheet .book-option").length===39`), "구약 책 39권이 아님");
   await clickText("#sheet .book-option", "출애굽기"); await sleep(500);
   await clickText("#sheet .grid.num button", "3"); await sleep(1000);
@@ -105,7 +105,7 @@ await check("1-5", "읽기 화면 자동넘김: 켜면 내려가고, 만지면 �
   await until(`return scrollY>window.__y0+20`, 40000);   // 화면 반쯤 읽은 뒤 내려가기 시작
   const ln = () => ev(`const l=document.querySelector("#ra-line"),y=l.getBoundingClientRect().top;return l.classList.contains("on")&&y>=document.querySelector("header").getBoundingClientRect().bottom-1&&y<document.querySelector("nav").getBoundingClientRect().top`);
   ok(await ln(), "금빛 줄이 읽는 화면 안에 안 보임");
-  await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);   // 화면(헤더 빈 곳)을 만지면
+  await touch("touchStart", 3, 300); await sleep(60); await touch("touchEnd", 3, 300); await sleep(400);   // 본문을 만지면
   ok(!(await ln()), "멈췄는데 금빛 줄이 남음");
   ok(await ev(`return !document.querySelector("#read-auto").classList.contains("run")`), "만져도 안 멈춤");
   const y=await ev(`return scrollY`); await sleep(1200);
@@ -130,7 +130,7 @@ await check("1-6", "자동넘김 길게 누르기 → 빠르기 창(+ = 1.1배),
   ok(await ev(`return raOn&&raVoice&&document.querySelector("#read-tts").classList.contains("run")`), "🔊를 눌러도 자동넘김+소리가 안 켜짐");
   await tap("#read-tts"); await sleep(300);
   ok(await ev(`return raOn&&!raVoice`), "🔊를 다시 눌렀을 때 소리만 꺼지지 않음");
-  await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);
+  await touch("touchStart", 3, 300); await sleep(60); await touch("touchEnd", 3, 300); await sleep(400);
   ok(!(await ev(`return raOn`)), "만져도 안 멈춤");
   await ev(`window.scrollTo(0,0);return 1`);
 });
@@ -148,7 +148,7 @@ await check("1-7", "🔊 읽는 중 [카드로 읽기] → 카드가 그 절부�
   ok(await ev(`return cardV>${v}&&autoVoice`), "목소리가 끝나도 다음 절로 안 넘어감");
   await tap("#card-back"); await sleep(1200);
   ok(await ev(`return document.querySelector("#cards").hidden&&raOn&&raVoice`), "뒤로 와서 이어 읽지 않음");
-  await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);
+  await touch("touchStart", 3, 300); await sleep(60); await touch("touchEnd", 3, 300); await sleep(400);
   ok(!(await ev(`return raOn||autoOn`)), "만져도 안 멈춤");
   await ev(`window.scrollTo(0,0);return 1`);
 });
@@ -175,6 +175,29 @@ await check("1-8", "장 넘김 자리 기억: 10절쯤 읽다 → 다음 장 →
   ok(await visible(".ask-box"), "적용 안 하고 X인데 '취소할까요?'가 안 뜸");
   await ev(`[...document.querySelectorAll(".ask-box button")].find(b=>b.textContent==="취소하고 닫기").click();return 1`); await sleep(300);
   ok(await ev(`return document.querySelector("#pop").hidden&&(st.raSpd||1)===1`), "취소했는데 창이 남거나 값이 안 돌아옴");
+});
+
+await check("1-10", "구슬: 띠 = 이 장, 물 = 이 책의 어디쯤, 다 읽고 넘기면 부어짐 · 덜 읽으면 숫자만 / 손잡이 끌면 설정창(언어 줄) / 아래 메뉴 다섯 칸", async () => {
+  const orb = () => ev(`const o=document.querySelector("#orb");return {ring:+o.dataset.ring,pour:!!o.dataset.pour,big:o.classList.contains("big"),pc:document.querySelector("#orb .tb2").textContent,no:document.querySelector("#orb .no").textContent}`);
+  const names = await ev(`return [...document.querySelectorAll("nav .nb")].map(b=>b.querySelector(".nm").textContent+Math.round(b.offsetWidth))`);
+  ok(names.map(x => x.replace(/\d+/, "")).join() === "검색,카드,메모,자동넘김,읽어주기" && (w => w[0] === 46 && w[3] === 46 && w[4] === 46 && w[1] > 60 && Math.abs(w[1] - w[2]) < 2)(names.map(x => +x.replace(/\D+/, ""))), "아래 메뉴 다섯 칸이 아니거나 크기(작게·크게·크게·작게·작게)가 다름: " + names);
+  ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>20&&h<30`), "위가 얇은 바 하나가 아님");
+  const n = await ev(`return chCount(st.b)`), c = await ev(`return st.c+1`);
+  await ev(`scrollTo(0,0);return 1`); await sleep(400);
+  const o0 = await orb(); ok(o0.ring < .05 && o0.no === String(c) && o0.pc === Math.round(c / n * 100) + "%", "맨 위에서 구슬이 다름: " + JSON.stringify(o0));
+  await click("#next"); await sleep(1200);
+  const o1 = await orb(); ok(!o1.pour && !o1.big && o1.no === String(c + 1), "덜 읽고 넘겼는데 부어지거나 숫자가 안 바뀜: " + JSON.stringify(o1));
+  await ev(`scrollTo(0,1e6);return 1`); await sleep(400); ok((await orb()).ring === 1, "끝까지 내려도 띠가 안 참");
+  await click("#next"); await until(`return !!document.querySelector("#orb").dataset.pour`, 2000, "띠가 부어지는 장면");
+  await until(`return !document.querySelector("#orb").dataset.pour&&!document.querySelector("#orb").classList.contains("big")`, 6000, "구슬이 다시 작아짐");
+  const o2 = await orb(); ok(o2.no === String(c + 2) && o2.ring < .05, "부은 뒤 새 장 숫자·빈 띠가 아님: " + JSON.stringify(o2));
+  const [hx, hy] = await center("#orb .hit"); await touch("touchStart", hx, hy); await sleep(800); await touch("touchEnd", hx, hy); await sleep(500);
+  ok(await ev(`return !document.querySelector("#sheet").hidden&&!!document.querySelector("#sheet .ch-head")&&document.querySelectorAll("#sheet .grid.num button").length===${n}`), "구슬을 길게 눌러도 지금 책의 장 고르기가 안 열림");
+  await back(); ok(await ev(`return document.querySelector("#sheet").hidden`), "◁로 장 고르기가 안 닫힘");
+  await swipe(W / 2, 12, W / 2, 170); await sleep(600);
+  ok(await ev(`return document.querySelector("#sp").classList.contains("on")&&!!document.querySelector("#sp .lang-split").offsetWidth`), "손잡이를 끌어도 설정창·언어 줄이 안 보임");
+  await back(); ok(await ev(`return !document.querySelector("#sp").classList.contains("on")`), "◁로 설정창이 안 닫힘");
+  await ev(`window.scrollTo(0,0);return 1`);
 });
 
 // ── 2. 검색 ──
@@ -252,7 +275,7 @@ await check("5-1", "마이노트 담기 → 마이노트에 보임 → 빼기", 
   await tap("#main .v:nth-of-type(3)"); await click("#keep"); await sleep(600);
   await click('nav [data-tab="notes"]'); await sleep(900);
   ok((await text("#main")).includes("창세기"), "마이노트에 담은 구절이 없음");
-  ok((await text('nav [data-tab="read"]')).trim()==="성경 읽기" && !(await ev(`return document.querySelector('nav [data-tab="read"]').classList.contains("card-go")`)), "마이노트 탭 왼쪽 버튼이 [성경 읽기]가 아님");
+  ok((await text('nav [data-tab="read"]')).trim()==="성경" && !(await ev(`return document.querySelector('nav [data-tab="read"]').classList.contains("card-go")`)), "마이노트 탭 둘째 칸이 [성경]이 아님");
   await clickText("#main .note-acts button", "빼기"); await sleep(600);
   await click('nav [data-tab="read"]'); await sleep(900);
 });
@@ -327,36 +350,29 @@ await check("7-7", "카드 형광펜: 말씀 길게 → 창(색·구절 담기·
 });
 
 // ── 8. 화면 설정 ──
-await check("8-1", "화면 설정: 수동 누를 때마다 다크↔브라이트, 자동으로 되돌리기", async () => {
-  await click("#aa"); await until(`return (document.querySelector("#pop")?.textContent||"").includes("화면 설정")`);
-  await click("#pop .man-skin"); await sleep(300);
-  const d = await ev(`return document.documentElement.dataset.skin`);
-  await click("#pop .man-skin"); await sleep(300);
-  const l = await ev(`return document.documentElement.dataset.skin`);
-  ok(d === "navy" && l === "ivory", `다크/브라이트가 안 바뀜(${d}, ${l})`);
-  await click("#pop .auto-skin"); await sleep(200);
-  await click("#pop .x-box"); await sleep(300);
+await check("8-1", "설정창 색상 토글: 누를 때마다 밝게↔어둡게, 길게 누르면 자동", async () => {
+  await click("#aa"); await until(`return document.querySelector("#sp").classList.contains("on")`); await sleep(500);
+  const skin = () => ev(`return document.documentElement.dataset.skin`), s0 = await skin();
+  await click("#sp .tog"); await sleep(300); const a = await skin();
+  await click("#sp .tog"); await sleep(300); const b = await skin();
+  ok(a !== b && b === s0 && await ev(`return st.skin!=="auto"`), `토글로 화면 색이 안 바뀜(${s0} → ${a} → ${b})`);
+  const [x, y] = await center("#sp .tog"); await touch("touchStart", x, y); await sleep(800); await touch("touchEnd", x, y); await sleep(300);
+  ok(await ev(`return st.skin==="auto"`), "길게 눌러도 자동으로 안 돌아옴");
+  await back(); ok(await ev(`return !document.querySelector("#sp").classList.contains("on")`), "◁로 설정창이 안 닫힘");
 });
-await check("8-2", "화면 설정: [적용]은 흐림→바꾸면 켜짐, 적용 안 하고 X → '취소할까요?'", async () => {
-  const size = () => ev(`return getComputedStyle(document.documentElement).getPropertyValue("--size").trim()`);
-  const s0 = await size();
-  const open = async () => { await click("#aa"); await until(`return (document.querySelector("#pop")?.textContent||"").includes("화면 설정")`); };
-  const bigger = async () => { await ev(`document.querySelectorAll("#pop button.sz")[1].click();return 1`); await sleep(300); };
-  await open();
-  ok(await ev(`return document.querySelector("#pop .apply-btn").disabled`), "아무것도 안 바꿨는데 [적용]이 켜져 있음");
-  await bigger();
-  ok(!(await ev(`return document.querySelector("#pop .apply-btn").disabled`)), "바꿨는데 [적용]이 안 켜짐");
-  await click("#pop .x-box"); await until(`return !!document.querySelector(".ask-box")`);
-  await clickText(".ask-box button", "취소하고 닫기"); await sleep(300);
-  ok(await size() === s0 && await ev(`return document.querySelector("#pop").hidden`), "취소하고 닫기 뒤 크기가 안 돌아오거나 창이 안 닫힘");
-  await open(); await bigger();
-  await click("#pop .apply-btn"); await sleep(300);
-  ok(await ev(`return document.querySelector("#pop .apply-btn").disabled&&!document.querySelector("#pop").hidden`), "[적용] 뒤 다시 흐려지지 않거나 창이 닫힘");
-  await click("#pop .x-box"); await sleep(300);
-  ok(await size() !== s0 && !(await ev(`return !!document.querySelector(".ask-box")`)), "적용한 뒤 X인데 물어보거나 크기가 안 남음");
-  await open(); await ev(`document.querySelectorAll("#pop button.sz")[0].click();return 1`); await sleep(200);   // 원래대로 돌려 두기
-  await click("#pop .apply-btn"); await sleep(200); await click("#pop .x-box"); await sleep(300);
-  ok(await size() === s0, "원래 크기로 못 돌려 둠");
+await check("8-2", "설정창 크기 +/−: 바로 바뀌고 읽던 절이 제자리에", async () => {
+  const size = () => ev(`return getComputedStyle(document.documentElement).getPropertyValue("--size").trim()`), s0 = await size();
+  await ev(`const r=document.querySelector('#main .v[data-verse="9"]');window.scrollBy(0,r.getBoundingClientRect().top-document.querySelector("header").getBoundingClientRect().bottom-30);return 1`); await sleep(400);
+  const v0 = await ev(`return readSpot().v`);
+  await click("#aa"); await sleep(500);
+  await click('#sp [data-k="1"]'); await sleep(400); await click('#sp [data-k="1"]'); await sleep(500);
+  ok(await size() !== s0, "크기 +를 눌러도 글자가 안 커짐");
+  ok(await ev(`return readSpot().v`) === v0, "글자 크기를 바꿨더니 읽던 절이 달라짐");
+  await click('#sp [data-k="-1"]'); await sleep(300); await click('#sp [data-k="-1"]'); await sleep(300);
+  ok(await size() === s0, "원래 크기로 안 돌아옴");
+  await touch("touchStart", 3, 450); await sleep(60); await touch("touchEnd", 3, 450); await sleep(400);
+  ok(await ev(`return !document.querySelector("#sp").classList.contains("on")`), "창 밖을 만져도 안 닫힘");
+  await ev(`window.scrollTo(0,0);return 1`);
 });
 
 // ── 10. 블루투스 키보드 ──
@@ -364,7 +380,7 @@ const KC = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, ArrowLef
 const key = async (k, shift) => { const p = { key: k, code: k, windowsVirtualKeyCode: KC[k], modifiers: shift ? 8 : 0 }; await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...p }); if (k === "Enter") await send("Input.dispatchKeyEvent", { type: "char", text: "\r", ...p }); await send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); await sleep(400); };
 const act = () => ev(`const a=document.activeElement;return (a.className||a.id||a.tagName)+"|"+(a.querySelector?.(".n")?.textContent||a.textContent.trim().slice(0,12))`);
 await check("10-1", "키보드: 책 상자 Enter → 화살표로 책 고르기 → Esc, Tab으로 본문 → ↓ 다음 절 → Enter 고르기 → Esc → → 다음 장", async () => {
-  await ev(`document.querySelector("#where").focus();return 1`);
+  await ev(`document.querySelector("#orb .hit").focus();return 1`);
   await key("Enter"); await until(`return !document.querySelector("#sheet").hidden`);
   ok((await act()).startsWith("book-option on"), "책 창이 열렸는데 지금 책에 안 들어감: " + await act());
   await key("ArrowDown"); ok(/^book-option\|/.test(await act()), "↓로 다른 책에 안 감: " + await act());
@@ -404,7 +420,7 @@ await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'",
 });
 
 // ── 통독모드(시작 화면에서 꾹 누르기) — 다른 페이지로 가니 맨 마지막에 ──
-await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD][읽어주기][자동넘김][음성인식], 자동넘김 → 금빛 줄·체크 동그라미", async () => {
+await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD][읽어주기][자동넘김][음성인식], 자동넘김 → 금빛 줄·체크 동그라미, 손잡이 바·구슬·설정창", async () => {
   await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
   const [x, y] = await center("#start .st-tong");
   await touch("touchStart", x, y); await sleep(1200);
@@ -421,10 +437,58 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   await ev(`document.querySelector("#tf-auto").click()`);
   ok(await ev(`return !document.querySelector("#tf-line").classList.contains("on")&&!!document.querySelector("#main .tf-amen")`), "수동으로 돌아가도 줄이 남거나 장 끝 아멘 알약이 없음");
   ok(!(await ev(`return !!document.querySelector("#start")`)), "통독모드에 시작 화면이 뜸");
-  // 읽던 자리·설정은 따로(tong:pos), 메모 등(saved)은 같이
+  // (2026-12-26) 위 얇은 손잡이 바 + 진행 구슬 + 끌어 내리는 설정창
+  const has = (s, c) => ev(`return document.querySelector(${JSON.stringify(s)}).classList.contains(${JSON.stringify(c)})`);
+  ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>20&&h<30&&!document.querySelector("header .wrap").offsetWidth`), "위 메뉴가 얇은 바 하나가 아님");
+  await until(`return !document.querySelector("#orb").classList.contains("big")`, 6000, "구슬이 작아지기");
+  ok((await text("#orb .bk")) === "살전" && (await text("#orb .no")) === "1", "작은 구슬 글자가 '살전 1'이 아님");
+  const cx = W / 2;
+  await touch("touchStart", cx, 12); await sleep(60); await touch("touchEnd", cx, 12); await sleep(700);
+  ok(!(await has("#sp", "on")), "손잡이를 그냥 눌렀는데 설정창이 열림");
+  await swipe(cx, 12, cx, 160); await sleep(600);
+  ok(await has("#sp", "on") && await has("#orb", "up"), "손잡이를 끌어 내려도 설정창이 안 열리거나 구슬이 안 비킴");
+  for (const k of ["color", "size", "speed"]) {
+    await click(`#sp .gear[data-d=${k}]`); await sleep(350);
+    ok(await ev(`const d=document.querySelector("#sp-det");return d.classList.contains("on")&&d.scrollHeight<=d.clientHeight+1`), k + " 상자가 안 뜨거나 한 화면에 안 들어감");
+    if (k === "size") {
+      await click("#sp-det [data-font=memo]"); await click("#sp-det [data-a=bold]");
+      ok(await ev(`return !!document.querySelector("#sp-det .fpop")&&JSON.parse(localStorage.look).hb===true&&JSON.parse(localStorage.look).kb!==true`), "메모만 따로 굵게가 안 됨");
+      await click("#sp-det [data-a=bold]"); await click("#sp-det .fpop .fi.on");
+      ok(!(await ev(`return !!document.querySelector("#sp-det .fpop")`)), "글꼴을 골라도 목록이 안 닫힘");
+    }
+    if (k === "speed") { await click("#sp-det [data-spd='1.2']"); ok((await text("#sp [data-s=speed]")) === "1.2", "속도 1.2가 바로 안 바뀜"); await click("#sp-det [data-spd='1']"); }
+    await click("#sp-det [data-a=x]"); await sleep(250);
+  }
+  // (2026-12-26) 화면 색 토글: 설정창과 색상 상자에 똑같이(사선·글로우), 누르면 바뀌고 길게 누르면 자동
+  const togs = () => ev(`const m=[...document.querySelectorAll("#sp .togw,#sp-det .togw")].map(w=>w.className);return m.length===2&&m[0]===m[1]?m[0]:"다름 "+m`);
+  await click("#sp .gear[data-d=color]"); await sleep(350); const t0 = await togs();
+  await click("#sp-det .tog"); await sleep(700); const t1 = await togs();
+  ok(!t0.startsWith("다름") && t0.includes("dk") !== t1.includes("dk") && !t1.includes("auto"), "색상 상자 토글을 눌러도 두 토글이 같이 안 바뀜: " + t0 + " → " + t1);
+  { const [x, y] = await center("#sp-det .tog"); await touch("touchStart", x, y); await sleep(750); await touch("touchEnd", x, y); await sleep(200); }
+  ok((await togs()).includes("auto"), "토글을 길게 눌러도 자동이 안 됨");
+  await click("#sp-det [data-a=x]"); await sleep(250); await click("#sp .tog"); const skin = await ev(`return document.documentElement.dataset.skin`);
+  await tap("#main .v:nth-of-type(3)"); await sleep(500);
+  ok(!(await has("#sp", "on")), "설정창 밖을 만져도 안 접힘");
+  await click("#orb .hit"); await sleep(300); ok(await has("#orb", "big"), "작은 구슬을 눌러도 안 커짐");
+  await until(`const o=document.querySelector("#orb");if(o.querySelector(".rail").classList.contains("up"))window.__zero=1;return !o.classList.contains("big")`, 5000, "구슬이 저절로 작아지기");
+  ok(!(await ev(`return !!window.__zero`)), "0%인데 '오늘분량 0%'를 보여 줌");
+  await click("#orb .hit"); await sleep(300);
+  await click("#orb .hit"); await sleep(700); ok(!(await has("#orb", "big")), "커진 구슬을 눌러도 안 작아짐");
+  // (2026-12-26) 띠 = 이 장(스크롤 따라), 금빛 물 = 오늘 마친 장(스크롤로는 그대로) → 장이 넘어가면 띠가 부어지며 물이 20%로
+  const orb = () => ev(`return {ring:+document.querySelector("#orb").dataset.ring,today:document.querySelector("#orb .tb2").textContent,no:document.querySelector("#orb .no").textContent}`);
+  await ev(`scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*.5)`); await sleep(500);
+  const mid = await orb(); ok(mid.ring > .2 && mid.ring < .8 && mid.today === "0%", "스크롤하면 띠만 차고 금물은 0%여야 함: " + JSON.stringify(mid));
+  await ev(`scrollTo(0,1e6)`); await sleep(500);
+  ok(await ev(`return document.querySelector("#main .tf-amen").classList.contains("ready")&&!document.querySelector("#main .v.tf-done")`), "읽지 않고 끝까지 내리기만 했는데 절 숫자가 초록(읽음)이 됨");
+  // 읽던 자리는 따로(tong:pos), 메모 등(saved)과 화면 색·글꼴·크기·속도(look)는 같이
   await click("#next"); await sleep(1200);
+  await until(`return !!document.querySelector("#orb").dataset.pour`, 3000, "띠가 안으로 부어지는 장면");
+  await until(`return document.querySelector("#orb .no").textContent==="2"&&document.querySelector("#orb .tb2").textContent==="20%"&&!document.querySelector("#orb").dataset.pour`, 4000, "부어진 뒤 2장·오늘분량 20%");
   ok(await ev(`return !!localStorage["tong:pos"]&&localStorage["tong:pos"]!==localStorage["pos"]`), "통독모드 자리가 따로 저장 안 됨(tong:pos)");
+  await swipe(cx, 12, cx, 160); await sleep(500); await back();
+  ok(await ev(`return location.pathname.endsWith("tong.html")&&!document.querySelector("#sp").classList.contains("on")`), "설정창이 열렸을 때 ◁가 설정창만 닫지 않음");
   await back(); await sleep(1500);
+  ok(await ev(`return document.documentElement.dataset.skin===${JSON.stringify(skin)}`), "통독모드에서 바꾼 화면 색이 일반읽기에 안 이어짐");
   ok(await ev(`return !location.pathname.endsWith("tong.html")&&!!document.querySelector("#start .st-read")`), "◁가 시작 화면으로 바로 안 감");
 });
 
