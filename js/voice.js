@@ -218,6 +218,7 @@ const AI_SEED=1;let aiRndA=0;
 // 다시 읽기 목록: 1번으로 읽으면 발음이 뭉개지거나 이상하게 쉬는 절만 다른 번호로. "책.장.절"(모두 0부터): 번호 — 이상한 절을 찾으면 여기 한 줄 더하기
 const AI_SEED_FIX={
   "42.0.0":2,    // 요 1:1 "함께 계셨으니"가 "함게셨으니"로 들림
+  "18.118.16":2, // 시 119:17 "하소서"가 "하소소서"로 들림(제이쌤 폰, M2·0.8배·품질 5)
   "10.0.36":3,   // 왕상 1:37 "함께 (긴 쉼) 계심 같이"
 };
 // 이 기기에서 [다시 읽기]로 고친 절(읽어 주기 창 맨 아래 작은 줄): "책.장.절|목소리|빠르기|품질" → 번호. 이 셋이 바뀌면 소리도 달라져서 같이 기억
@@ -327,6 +328,43 @@ function aiTrimEnds(w,sr){
   for(let i=0;i<f;i++)out[out.length-1-i]*=i/f;
   return out;
 }
+// 군소리 지우기(2026-12-26 제이쌤: 요 1:1 끝에 '톡', 시 119:17 '하소소서'): 앞뒤가 조용한데 혼자 떨어져 있는 희미하고 짧은 소리만 스르르 0으로
+// 말소리는 이보다 크거나 길거나 옆 소리와 붙어 있어서 안 건드림. log에 지운 곳을 적음(시험용)
+function aiClean(w,sr,log){
+  const N=Math.round(sr*.01),e=[];let pk=0;
+  for(let i=0;i+N<=w.length;i+=N){let q=0;for(let j=0;j<N;j++)q+=w[i+j]**2;e.push(q=Math.sqrt(q/N));if(q>pk)pk=q}
+  if(!pk)return w;
+  const lo=pk*10**(-46/20),hi=pk*10**(-26/20),n=e.length,isl=[];
+  for(let i=0;i<n;i++)if(e[i]>lo){let j=i,m=0;while(j<n&&e[j]>lo)m=Math.max(m,e[j++]);isl.push({a:i,b:j,m});i=j}
+  const out=w.slice();
+  isl.forEach((x,k)=>{
+    const before=k?x.a-isl[k-1].b:99,after=k<isl.length-1?isl[k+1].a-x.b:99;
+    if(x.m>hi||x.b-x.a>45||before<7||after<7)return;
+    log?.push({at:x.a/100,len:(x.b-x.a)/100,db:Math.round(20*Math.log10(x.m/pk)),end:k===isl.length-1});
+    const a=Math.max(0,(x.a-3)*N),b=Math.min(w.length,(x.b+3)*N);
+    for(let i=a;i<b;i++)out[i]*=Math.max(0,1-(i-a)/N,1-(b-i)/N);
+  });
+  return out;
+}
+// 천천히 틀기(1배보다 느릴 때, 2026-12-26 제이쌤이 들어 보고 고름): AI에게 느리게 만들라고 하면 쉼이 3초까지 늘고 군소리가 낌
+// → 1배로 만든 소리를 높이는 그대로 k배 길게(WSOLA: 0.03초 조각을 닮은 자리끼리 겹쳐 이음). 화면이 안 멈추게 중간중간 쉬어 감
+async function aiStretch(w,k,sr){
+  const H=Math.round(sr*.015),N=H*2,S=Math.round(sr*.01),L=Math.floor(w.length*k),out=new Float32Array(L+N),win=new Float32Array(N);
+  for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const like=(a,p,st)=>{if(p<0||p+H>w.length||a+H>w.length)return -1e9;let x=0,e=1e-9;for(let i=0;i<H;i+=st){x+=w[a+i]*w[p+i];e+=w[p+i]*w[p+i]}return x/Math.sqrt(e)};
+  let prev=0,cnt=0;
+  for(let o=0;o<L;o+=H){
+    const c=Math.round(o/k);let best=c;
+    if(o){
+      const a=prev+H;let bv=-1e9;
+      for(let d=-S;d<=S;d+=8){const v=like(a,c+d,8);if(v>bv){bv=v;best=c+d}}
+      const m=best;bv=-1e9;for(let d=-7;d<=7;d++){const v=like(a,m+d,4);if(v>bv){bv=v;best=m+d}}
+    }
+    for(let i=0;i<N;i++)out[o+i]+=(w[best+i]||0)*(o||i>=H?win[i]:1);
+    prev=best;if(++cnt%120===0)await new Promise(r=>setTimeout(r));
+  }
+  return out.slice(0,L);
+}
 // 절 가운데 마침표 뒤 쉼 늘리기(2026-12-25 제이쌤): 절은 한 번에 읽고, 마침표 자리의 조용한 곳에만 쉼을 더함(나눠 읽히면 안쪽 쉼이 줄어 급해짐)
 // 자리 찾기 = 쉼을 뺀 '말한 시간'으로 견줘, 글자 비율에 가장 가까운 쉼. 가까운 쉼이 없으면 그 마침표는 그대로 둠
 function aiStopSpots(w,text,sr){
@@ -362,9 +400,12 @@ async function aiMake(it){
   const text=await it.text();
   if(!text||ttsSkip(text))return null;
   await aiLoad();
-  const t0=performance.now(),raw=await aiSynth(text,await aiStyle(it.voice),aiSteps(),it.speed,aiSeedOf(it)),sr=aiCfg.ae.sample_rate;
+  const slow=it.speed<1,sp=slow?1:it.speed;   // 느리게 = 1배로 만들어서 천천히 틀기(aiStretch)
+  const t0=performance.now(),raw=await aiSynth(text,await aiStyle(it.voice),aiSteps(),sp,aiSeedOf(it)),sr=aiCfg.ae.sample_rate;
   aiTune(raw.length/sr,performance.now()-t0);aiTouch();
-  const wav=it.title?aiTrimEnds(raw,sr):aiStopPause(aiTrimEnds(raw,sr),text,sr,AI.stopIn/it.speed),rest=(it.title?AI.gap.title:/[,，、]["'”’)\]]*\s*$/.test(text)?AI.gap.comma:AI.gap.stop)/it.speed;
+  let wav=aiTrimEnds(aiClean(raw,sr),sr);if(!it.title)wav=aiStopPause(wav,text,sr,AI.stopIn/sp);
+  if(slow)wav=await aiStretch(wav,1/it.speed,sr);
+  const rest=(it.title?AI.gap.title:/[,，、]["'”’)\]]*\s*$/.test(text)?AI.gap.comma:AI.gap.stop)/it.speed;
   const ab=new AudioBuffer({length:wav.length+Math.floor(rest*sr),numberOfChannels:1,sampleRate:sr});ab.copyToChannel(wav,0);
   return ab;
 }

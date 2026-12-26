@@ -133,6 +133,8 @@ class Ctx:
         self.link = s10.get("이음_말", [])
         self.link_ex = set(s10.get("제외_낱말", []))
         self.link_next_ex = s10.get("다음_낱말_제외_시작", [])
+        self.link_short = s10.get("짧은_이음_말", [])
+        self.link_short_n = s10.get("짧은_이음_최소_글자수", 8)
 
     def is_end(self, w):
         return any(w.endswith(e) for e in self.end) and not any(w.endswith(e) for e in self.end_ex)
@@ -275,13 +277,15 @@ def step10(text, ctx):
             continue
         if i == len(toks) - 1:
             break
-        if t in ctx.link_ex or not t.endswith(tuple(ctx.link)):
+        short = t.endswith(tuple(ctx.link_short)) if ctx.link_short else False   # '~매'처럼 늘 절이 끊기는 말은 더 짧아도 쉼표(2026-12-26)
+        if t in ctx.link_ex or not (short or t.endswith(tuple(ctx.link))):
             continue
         if core(toks[i + 1]).startswith(tuple(ctx.link_next_ex)):
             continue
-        if run >= mn and hangul_n(" ".join(toks[i + 1:])) >= mn_after:
+        if run >= (min(mn, ctx.link_short_n) if short else mn) and hangul_n(" ".join(toks[i + 1:])) >= mn_after:
             toks[i] += ","
-            run = 0
+            if run >= mn and t.endswith(tuple(ctx.link)):   # 짧은 이음 쉼표는 더하기만 — 뒤에 있던 쉼표 자리는 그대로
+                run = 0
     return " ".join(toks)
 
 
