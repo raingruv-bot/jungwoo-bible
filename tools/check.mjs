@@ -103,7 +103,10 @@ await check("1-5", "읽기 화면 자동넘김: 켜면 내려가고, 만지면 �
   ok(await ev(`return document.querySelector("#read-auto").classList.contains("run")`), "자동넘김 버튼이 안 켜짐");
   await ev(`window.__y0=scrollY;return 1`);
   await until(`return scrollY>window.__y0+20`, 40000);   // 화면 반쯤 읽은 뒤 내려가기 시작
+  const ln = () => ev(`const l=document.querySelector("#ra-line"),y=l.getBoundingClientRect().top;return l.classList.contains("on")&&y>=document.querySelector("header").getBoundingClientRect().bottom-1&&y<document.querySelector("nav").getBoundingClientRect().top`);
+  ok(await ln(), "금빛 줄이 읽는 화면 안에 안 보임");
   await touch("touchStart", 3, 3); await sleep(60); await touch("touchEnd", 3, 3); await sleep(400);   // 화면(헤더 빈 곳)을 만지면
+  ok(!(await ln()), "멈췄는데 금빛 줄이 남음");
   ok(await ev(`return !document.querySelector("#read-auto").classList.contains("run")`), "만져도 안 멈춤");
   const y=await ev(`return scrollY`); await sleep(1200);
   ok(Math.abs(await ev(`return scrollY`)-y)<2, "멈춘 뒤에도 계속 내려감");

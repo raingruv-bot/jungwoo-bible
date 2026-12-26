@@ -3,8 +3,8 @@
    켜진 쪽이 하나뿐일 때 그쪽을 또 누르면 반대쪽으로 바뀜(둘 다 꺼지는 일은 없음).
    자동넘김(A 화살표 버튼, 한/Eng 보기에선 흐리게·못 누름):
    - 빠르기는 카드 자동읽기와 같은 숫자(js/cards.js AUTO_READ: 한 절 = 1.5초 + 글자 수 × 한글 .19 / 영어 .06초, 최소 4초).
-   - 처음 보이는 절부터 읽는다고 보고, 읽는 자리가 화면 가운데에 닿으면(화면 반쯤 읽었을 때) 천천히 스크롤 시작 → 그 뒤로는 읽는 자리가 가운데에 머물게.
-   - 장 끝까지 읽으면 2초(AUTO_READ.hold) 멈췄다가 [다음 장으로 ›]가 저절로 눌리며 넘김 효과와 함께 다음 장 → 이어서 계속.
+   - 처음 보이는 절부터. 금빛 줄이 내려와 화면 위 1/3(RA_LINE)에 닿으면 줄은 제자리, 구절이 읽는 빠르기로 올라옴(2026-12-26).
+   - 장 끝까지 읽으면 줄이 [다음 장으로 ›] 한가운데에 걸리고(2초, AUTO_READ.hold) 버튼이 저절로 눌리며 넘김 효과와 함께 다음 장 → 이어서 계속.
    - 화면을 만지거나(스크롤·버튼 등) 키를 누르면 멈춤. 다시 누르면 지금 보이는 자리부터. */
 
 // 자동넘김 스크롤은 폰 화면 점(기기 픽셀) 단위로만 — 0.3px처럼 소수점으로 내리면 위 메뉴(sticky)가 글자와 다르게 반올림돼
@@ -35,10 +35,31 @@ function langTap(l){
 }
 $$("[data-lang]").forEach(x=>x.onclick=()=>langTap(x.dataset.lang));
 
+// 금빛 글로우 줄(2026-12-26 제이쌤: 통독모드처럼, 체크 동그라미는 없이): 자동넘김·🔊 동안 지금 읽는 자리를 지나가요.
+// 구약 금빛 / 신약 플래티넘, 가끔 아주 가는 번개. 모양은 css/read.css #ra-line, 번개 느낌은 RA_ZAP(통독모드 TF_ZAP과 같은 값)
+const RA_ZAP={min:900,max:3000,len:[45,130],amp:4.5};
+const raLine=el("div",{id:"ra-line"}),raZap=el("canvas");raLine.setAttribute("aria-hidden","true");raLine.append(raZap);document.body.append(raLine);
+const raLineAt=y=>{raLine.style.transform=`translateY(${y}px)`};
+const raLineOn=on=>{raLine.classList.toggle("nt",st.b>=39);raLine.classList.toggle("on",on)};
+function raBolt(){
+  if(!raLine.classList.contains("on")||document.hidden||calm.matches)return;
+  const d=devicePixelRatio||1,W=raLine.offsetWidth,H=30,g=raZap.getContext("2d"),len=RA_ZAP.len[0]+Math.random()*(RA_ZAP.len[1]-RA_ZAP.len[0]),x0=Math.random()*Math.max(1,W-len);
+  raZap.width=W*d;raZap.height=H*d;g.setTransform(d,0,0,d,0,0);
+  const cs=getComputedStyle(raLine),col=cs.getPropertyValue("--zap"),glow=cs.getPropertyValue("--zapg"),clear=()=>g.clearRect(0,0,W,H);
+  const draw=al=>{
+    const p=[];for(let x=x0;x<=x0+len;x+=3+Math.random()*4)p.push([x,H/2+(Math.random()*2-1)*Math.sin(Math.PI*(x-x0)/len)*RA_ZAP.amp]);
+    clear();g.globalAlpha=al;g.lineJoin="round";g.shadowColor=glow;g.shadowBlur=6*d;g.strokeStyle=col;g.lineWidth=.7;
+    g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  };
+  draw(1);setTimeout(()=>draw(.8),55);setTimeout(clear,110);setTimeout(()=>draw(.6),170);setTimeout(clear,230);
+}
+(function loop(){setTimeout(()=>{raBolt();loop()},RA_ZAP.min+Math.random()*(RA_ZAP.max-RA_ZAP.min))})();
+
 let raOn=false,raRun=0,raSpinT0=0,raAnims=[];
 let raVoice=false,raJoin=null,raCur=0;   // 🔊 읽어 주기 = 자동넘김에 소리 켜기(맨 아래, 2026-12-20). raCur = 지금 읽는 절(카드로 넘겨줄 때)
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
+  if(!raOn){raLineOn(false);raPadOff();$("#main .next-ch")?.classList.remove("ra-on")}   // 멈춤·카드로 넘겨줌 → 금빛 줄 사라짐
   const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=st.mode==="both";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
   $$("[data-lang]").forEach(x=>{const on=x.dataset.lang==="ko"?st.mode!=="en":st.mode!=="ko";x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
   $(".lang-split")?.classList.toggle("both",st.mode==="both");   // 둘 다 켜짐: 가운데 이음매 빛 자르기(css/base.css)
@@ -85,7 +106,15 @@ function raResume(v){
   paintLang();autoWake(true);raChapter(false,{at:v,adopt:true});
 }
 // 한 장 읽기. fromTop = 다음 장으로 막 넘어옴(장 제목 1초 보고 첫 절부터), 아니면 지금 보이는 첫 절부터
-const RA_TITLE=1,RA_CREEP=6,RA_WAIT_AT=1/3,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)   // RA_CREEP = 처음 아주 천천히 내려가는 빠르기(px/초), RA_WAIT_AT = 처음 기다림이 끝나는 화면 높이(헤더 밑~아래 탭 위 중 위에서 1/3)
+const RA_TITLE=1,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)
+// (2026-12-26 제이쌤) 금빛 줄 자리 = 안 보이는 체크 동그라미가 있는 것처럼: 헤더 밑~아래 탭 위 중 위에서 1/3. 줄 높이는 RA_LINE만 고치면 돼요.
+// RA_END = 마지막 절 다음, [다음 장으로 ›] 버튼 한가운데가 줄에 걸릴 때까지 가는 시간(ms). 그 뒤 AUTO_READ.hold까지 잠깐 쉬고 눌림
+const RA_LINE=1/3,RA_END=1300;
+// 장 끝 버튼이 줄 높이까지 올라올 수 있게 자동넘김 동안만 맨 아래 빈자리를 늘려요. 멈추면 치우되, 맨 아래를 보는 중이면 화면이 튀지 않게 위로 올라간 뒤에
+let raPad=0;
+function raPadSet(px){raPad=px;$("#main").style.paddingBottom=px?`calc(180px + ${px}px)`:""}
+function raPadOff(){if(raPad&&!raOn&&scrollY<=document.documentElement.scrollHeight-innerHeight-raPad+1)raPadSet(0)}
+addEventListener("scroll",raPadOff,{passive:true});
 // fromMid = 🔊로 시작: 화면 중간 조금 위(RA_MID)에 걸친 절부터. {at:절, adopt:true} = 카드에서 돌아옴(그 절부터, 읽던 목소리 이어받기)
 function raChapter(fromTop,fromMid=false){
   const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.mode,{b,c}=st;
@@ -99,10 +128,8 @@ function raChapter(fromTop,fromMid=false){
   // (2026-12-25 제이쌤) 1절 맨 윗줄이 아직 화면에 보이면 1절부터
   const midV=()=>{const vw=view();if(rows[0].querySelector("p").getBoundingClientRect().top>=vw.top-2)return 0;const y0=vw.top+(vw.bot-vw.top)*RA_MID,k=rows.findIndex(r=>r.getBoundingClientRect().bottom>y0);return k<0?n-1:k};
   if(!fromTop){s=fromMid?.at!=null?Math.min(n-1,fromMid.at):fromMid?midV():rows.findIndex(r=>r.querySelector(".n").getBoundingClientRect().top>=view().top);if(s<0)s=n-1}
-  // 처음 기다림 = 시작 절을 절반 읽는 시간. 그동안은 아주 천천히(RA_CREEP) 내려가고, 그 뒤로는 읽는 빠르기로
   raCur=s;
-  const wait=T[s]+secs[s]/2;
-  let t=fromTop&&!raVoice?-RA_TITLE:T[s],last=null,y=scrollY,doneAt=null,anchor=null;
+  let t=fromTop&&!raVoice?-RA_TITLE:T[s],last=null,y=scrollY,doneAt=null;
   // 🔊 목소리: vv = 지금 읽는 절(null = 아직 안 읽음, n = 다 읽음). 목소리 빠르기(ttsRatio)는 읽을 때마다 배움(카드와 같이)
   let vv=null;
   const say=k=>{
@@ -131,6 +158,34 @@ function raChapter(fromTop,fromMid=false){
     if(s===0&&raVoice&&!fromMid?.adopt){if(scrollY>1)align={from:scrollY,to:0,t0:null}}   // 장 제목부터 읽음 → 제목이 보이게 맨 위로
     else if(want>gap*.5)align={from:scrollY,to:Math.min(max,scrollY+want),t0:null};
   }
+  // 금빛 줄(통독모드와 같은 움직임, 체크에서 멈추지만 않음): 시작 절은 줄이 첫 줄에서 내려오며 그 절 끝줄과 함께 줄 높이(cy)에 닿고,
+  // 그 뒤로는 줄은 제자리·구절이 올라와 절마다 다 읽는 순간 끝줄이 줄에 닿아요. ly = 줄의 문서 안 자리(절 글자만 재요, 메모는 뺌)
+  // 장 처음(제목 읽는 동안·1초 보기)엔 위 메뉴 바로 밑에서 기다렸다가 내려옴
+  const cyOf=vw=>vw.top+(vw.bot-vw.top)*RA_LINE;
+  const box=v=>{const r=(rows[v].querySelector("p")||rows[v]).getBoundingClientRect();return {top:r.top+scrollY,end:r.bottom+scrollY-3}};
+  const btnMid=()=>{const r=($("#main .next-ch")||rows[n-1]).getBoundingClientRect();return (r.top+r.bottom)/2+scrollY};
+  const nxt=$("#main .next-ch");nxt?.classList.add("ra-on");   // 줄이 버튼 뒤로 지나가게
+  raPadSet(Math.max(0,Math.ceil(btnMid()-cyOf(view())-(document.documentElement.scrollHeight-innerHeight-raPad))));
+  let ly=null,ya=null,endFrom=0;
+  const follow=(dt,now)=>{
+    const vw=view(),cy=cyOf(vw);let to,at=cy;   // at = 줄이 있어야 할 화면 높이
+    if(raVoice&&titling||t<0){ly=vw.top+2+y;raLineAt(vw.top+2);raLineOn(true);return}
+    if(doneAt!==null){   // 다 읽음: 버튼 한가운데로
+      const k=Math.min(1,(now-doneAt)/RA_END),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      ly=endFrom+(btnMid()-endFrom)*e;
+    }else{
+      let v=0;while(v<n-1&&T[v+1]<=t)v++;
+      const k=Math.max(0,Math.min(1,(t-T[v])/secs[v])),r=box(v),from=v===s?r.top:box(v-1).end;
+      to=from+(r.end-from)*k;
+      if(ya===null)ya=box(s).top-y;
+      if(v===s)at=ya+(cy-ya)*k;
+      ly=ly===null||calm.matches?to:ly+(to-ly)*Math.min(1,dt/.4);
+    }
+    // 위로는 안 감. 장 맨 위라 아직 올릴 게 없으면(첫 절이 짧음) 줄이 마저 내려와요
+    y=Math.max(y,Math.min(document.documentElement.scrollHeight-innerHeight,ly-at));
+    raScroll(y);
+    raLineAt(Math.abs(ly-y-cy)<.5?cy:ly-scrollY);raLineOn(true);
+  };
   const frame=now=>{
     if(id!==raRun||!raOn)return;
     if(tab!=="read"||st.b!==b||st.c!==c||st.mode!==lang){raStop();return}
@@ -152,30 +207,11 @@ function raChapter(fromTop,fromMid=false){
     else if(raVoice&&vv===null)t=Math.min(t+dt,Math.max(t,0));   // 목소리 시작 전(장 제목 1초)
     else t+=dt*raSpeed();
     raCur=raVoice&&vv!==null?Math.min(vv,n-1):Math.max(0,T.findIndex(x=>x>t)-1);if(raCur<0||t>=T[n])raCur=n-1;   // 카드로 넘겨줄 때 쓸 '지금 읽는 절'
-    // 지금 읽는 자리(문서 안 세로 위치): 그 절 시간만큼 위에서 아래로 고르게 내려감
-    let eye;
-    if(t<0)eye=rows[0].getBoundingClientRect().top+scrollY;
-    else if(t>=T[n]){   // 다 읽음: [다음 장으로 ›]가 보이는 데까지 내려가며 2초 멈춤
-      const nx=$("#main .next-ch"),r=(nx||rows[n-1]).getBoundingClientRect();eye=r.bottom+scrollY;
-      if(doneAt===null)doneAt=now;
-      if(now-doneAt>=AUTO_READ.hold){raPressNext(id);return}
-    }else{
-      let v=0;while(v<n-1&&T[v+1]<=t)v++;
-      const r=rows[v].getBoundingClientRect();eye=r.top+scrollY+Math.min(1,(t-T[v])/secs[v])*r.height;
+    if(t>=T[n]){
+      if(doneAt===null){doneAt=now;endFrom=ly??box(n-1).end}
+      if(now-doneAt>=Math.max(RA_END+200,AUTO_READ.hold)){raPressNext(id);return}
     }
-    const max=document.documentElement.scrollHeight-innerHeight;
-    // 처음 기다리는 동안엔 멈춰 있지 않고 아주 천천히(RA_CREEP px/초) 내려가서 켜진 걸 알 수 있게(2026-12-19 제이쌤) →
-    // 시작 절을 절반 읽으면, 그때 읽는 자리의 화면 높이(anchor)를 기억하고 그 높이에 머물게 읽는 빠르기로 내려감
-    // (부드럽게 이어지고, 위로는 안 감). 다 읽으면 [다음 장으로 ›]가 아래 탭 위에 보이는 데까지
-    // 처음 기다림 = 시작 절 절반 읽기, 단 읽는 자리가 화면 위 1/3(RA_WAIT_AT)에 먼저 닿으면 거기서 끝(글씨가 크면 반 절이 화면을 많이 차지해서, 2026-12-19 제이쌤)
-    const vw=view(),early=eye-y>=vw.top+(vw.bot-vw.top)*RA_WAIT_AT;
-    if(anchor===null&&t<wait&&!(t>=0&&early))y=Math.min(max,y+RA_CREEP*dt);
-    else{
-      if(anchor===null)anchor=eye-y;
-      const target=Math.min(max,doneAt!==null?eye-(view().bot-16):eye-anchor);
-      if(target>y)y+=(target-y)*Math.min(1,dt/.8);
-    }
-    raScroll(y);
+    follow(dt,now);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -183,9 +219,10 @@ function raChapter(fromTop,fromMid=false){
 async function raPressNext(id){
   if(!nextPlace(1)){raStop();toast("마지막 장이에요");return}
   const nx=$("#main .next-ch");
-  if(nx){nx.classList.add("auto-press");await new Promise(r=>setTimeout(r,200));nx.classList.remove("auto-press")}   // 버튼이 눌리는 모습
+  if(nx){nx.classList.add("auto-press");await new Promise(r=>setTimeout(r,200));nx.classList.remove("auto-press","ra-on")}   // 버튼이 눌리는 모습
   if(id!==raRun||!raOn)return;
-  await turn(1,true);   // 늘 첫 절부터(장 자리 기억은 안 씀). 화면 설정의 넘김 효과(밀기/겹쳐 덮기) 그대로
+  raLineOn(false);   // 장이 넘어가는 동안은 줄을 숨기고, 새 장 위에서 다시 내려옴
+  await turn(1,true);raPadSet(0);   // 늘 첫 절부터(장 자리 기억은 안 씀). 화면 설정의 넘김 효과(밀기/겹쳐 덮기) 그대로
   if(id!==raRun||!raOn)return;
   raChapter(true);
 }
