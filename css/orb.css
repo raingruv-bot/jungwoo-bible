@@ -22,6 +22,6 @@
 #orb .sl{height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:20px}
 #orb .nm{font:800 19px/1.1 "Noto Sans KR",sans-serif;-webkit-text-stroke:4.5px #000}
 #orb .tb{font:400 35px/1 "DotGothic16",monospace;margin-top:4px}
-#orb .tb.pop{animation:orbPop .5s}
+#orb .tb.pop,#orb .sm.pop{animation:orbPop .5s}
 @keyframes orbPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#orb,#orb .rail{transition:none}#orb .tb.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){#orb,#orb .rail{transition:none}#orb .tb.pop,#orb .sm.pop{animation:none}}

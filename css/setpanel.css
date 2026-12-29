@@ -1,15 +1,16 @@
 /* 위 손잡이 바 + 내려오는 설정창 + 상세 상자(js/setpanel.js) — 2026-12-26 제이쌤 확정 시안 그대로 */
 html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고침'과 안 겹치게 */
-#sp-bar{position:relative;height:24px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#sp-bar::after{content:"";position:absolute;left:25%;right:25%;top:0;bottom:-9px}   /* 손가락이 잡기 쉽게 보이지 않는 자리를 조금 더 */
-#sp-bar i,#sp .pgrip i{width:54px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 30%,transparent);transition:background .2s,width .2s}
-@media(hover:hover){#sp-bar:hover i{background:#c49a3a;width:62px}#sp .pgrip:hover i{width:62px}}
+/* 손잡이(2026-12-28 제이쌤: 끌 때 폰 알림창이 내려옴): 화면 맨 위에서 20px 떨어뜨리고 넓게. 잡히는 자리는 구슬 옆부터 오른쪽 끝까지 */
+#sp-bar{position:relative;height:38px;box-sizing:border-box;padding-top:16px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#sp-bar::after{content:"";position:absolute;left:84px;right:0;top:0;bottom:-12px}   /* 손가락이 잡기 쉽게 보이지 않는 자리를 조금 더 */
+#sp-bar i,#sp .pgrip i{width:96px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 36%,transparent);transition:background .2s,width .2s}
+@media(hover:hover){#sp-bar:hover i{background:#c49a3a;width:104px}#sp .pgrip:hover i{width:104px}}
 #sp-bar.on i,#sp-bar.drag i{opacity:0}
 #sp-bar.nudge i{animation:spNudge .5s}
 @keyframes spNudge{30%{transform:translateY(5px)}60%{transform:translateY(-1px)}}
 #sp-bar:focus-visible,#sp .pgrip:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:8px}
 
-#sp-wrap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 25px);bottom:0;overflow:hidden;pointer-events:none;z-index:5}
+#sp-wrap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 39px);bottom:0;overflow:hidden;pointer-events:none;z-index:5}
 #sp{max-width:520px;margin:0 auto;transform:translateY(-105%);transition:transform .45s cubic-bezier(.2,.8,.3,1);color:var(--ink);font-family:var(--ui)}
 #sp.on{transform:none;pointer-events:auto}
 #sp.drag{transition:none}
@@ -54,7 +55,23 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 #sp-det{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + clamp(14px,(100dvh - 600px)*.4,80px));max-height:calc(100dvh - 28px);max-width:480px;margin:0 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;z-index:12;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px 16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.3);font-family:var(--ui);transform:translateY(-10px) scale(.97);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
 #sp-det::-webkit-scrollbar{display:none}
 #sp-det.on{transform:none;opacity:1;pointer-events:auto}
-#sp-det .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+/* 제목은 그대로 두고 .db만 스크롤(길 때). 좌우 여백까지 넓혀 고른 버튼 빛이 안 잘리게 */
+#sp-det{display:flex;flex-direction:column}
+#sp-det .db{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -16px -18px;padding:2px 16px 18px;border-radius:0 0 20px 20px}
+#sp-det .dh{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:0 16px 8px}
+/* 길게 눌러 연 상자: 아래 메뉴 바로 위(.low) / 카드 화면 위(.card) */
+#sp-det.low{top:auto;bottom:var(--lo,64px);max-height:calc(100dvh - var(--lo,64px) - 14px)}
+#sp-mask.card{z-index:25}#sp-det.card{z-index:27}
+#sp-det{-webkit-user-select:none;user-select:none}
+#sp-det .vo-hd.vo-hd{display:flex;align-items:center;justify-content:space-between}
+#sp-det button.vo-try{min-height:30px;padding:0 10px;border-radius:9px;font:700 12.5px/1 var(--ui)}
+#sp-det b.spd-hd.spd-hd{margin:7px 0 5px;font:700 13px/1.4 var(--ui);color:var(--muted)}
+#sp-det .lab.first{margin-top:2px}
+#sp-det .vo-hd.vo-hd{margin:9px 0 5px}
+#sp-det .ai-seg{margin-bottom:0}#sp-det .ai-seg+.ai-seg{margin-top:6px}#sp-det .ai-seg button.opt{min-height:38px}
+#sp-det button.del{white-space:nowrap}#sp-det .ai span{font-weight:500;word-break:keep-all;letter-spacing:-.02em}
+#sp-det .spd-note{margin:3px 2px 0;font-size:12px}
+#sp-det .ai-redo{margin-top:6px}
 #sp-det .dh b{font:800 17px/1 var(--ui)}
 #sp-det button.x{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
 #sp-det .x svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}

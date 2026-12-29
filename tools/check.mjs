@@ -14,6 +14,7 @@ const [W = "320", H = "617"] = process.argv.slice(2);
 const APP_URL = process.env.CHECK_URL || "http://localhost:8000/?noframe";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PORT = +(process.env.CHECK_PORT || 9335);   // 320·384를 함께 돌릴 땐 한쪽에 CHECK_PORT=9336
+const PART = process.env.CHECK_PART || "";   // tong = 통독모드(1-9·1-11·1-12)만, main = 나머지만, 1-11처럼 번호 = 그것만, 없으면 모두. 서로 상관없어서 동시에 돌려도 됨(CHECK_PORT는 다르게)
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "check-out");
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "jwb-check-"));
@@ -53,9 +54,10 @@ const goRef = async q => { if (!(await visible("#search"))) { await click("#find
 // 확인 목록 — CHECKLIST.md와 같은 번호
 const results = [];
 async function check(no, name, fn) {
+  if (/^\d/.test(PART) ? PART !== no : PART && (PART === "tong") !== ["1-9", "1-11", "1-12"].includes(no)) return;
   const before = errors.length;
   try { await fn(); if (errors.length > before) throw new Error("화면 오류: " + errors.slice(before).join(" / ")); results.push([no, name, true]); console.log(`✅ ${no} ${name}`); }
-  catch (e) { results.push([no, name, false, e.message]); console.log(`❌ ${no} ${name} — ${e.message}`); try { await shot(`실패-${no}`); } catch {} }
+  catch (e) { results.push([no, name, false, e.message]); console.log(`❌ ${no} ${name} — ${e.message}`); try { await shot(`실패-${W}-${no}`); } catch {} }
 }
 const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
 
@@ -68,6 +70,7 @@ await send("Page.reload", { ignoreCache: true });
 await until(`return document.querySelectorAll("#main .v").length>20`, 15000, "본문이 뜨기");
 await sleep(800);
 
+if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12"].includes(PART)) { await tap("#start .st-read"); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 시작 화면부터 걷기
 // ── 1. 읽기 ──
 await check("1-1", "시작 화면 → [성경읽기] 한 번 → 창세기 1장 31절", async () => {
   ok(await visible("#start .st-read") && await visible("#start .st-tong"), "시작 화면 두 버튼이 안 보임");
@@ -113,21 +116,30 @@ await check("1-5", "읽기 화면 자동넘김: 켜면 내려가고, 만지면 �
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
-await check("1-6", "자동넘김 길게 누르기 → 빠르기 창(+ = 1.1배), 🔊 = 소리 켜기·끄기", async () => {
+await check("1-6", "자동넘김·🔊 길게 누르기 → 톱니와 같은 속도·목소리 상자(1.2배 바로), 🔊 = 소리 켜기·끄기", async () => {
   const [x, y] = await center("#read-auto");
   await touch("touchStart", x, y); await sleep(900); await touch("touchEnd", x, y); await sleep(400);
-  ok(await visible("#pop .ra-pop"), "길게 눌러도 빠르기 창이 안 뜸");
+  const box = () => ev(`return document.querySelector("#sp-det").classList.contains("on")`);
+  ok(await box() && (await text("#sp-det .dh b")) === "속도·목소리", "길게 눌러도 속도·목소리 상자가 안 뜸");
   ok(!(await ev(`return raOn`)), "길게 눌렀는데 자동넘김이 켜짐");
-  await click("#pop .spd-btn:last-of-type"); await sleep(200);
-  ok((await text("#pop .spd-val")).startsWith("1.1"), "+를 눌러도 1.1배가 아님");
-  await click("#pop .spd-reset"); await sleep(200);
-  ok((await text("#pop .spd-val")).startsWith("1.0"), "기본(1배)으로가 안 됨");
-  await click("#pop .x-box"); await sleep(300);
+  await click("#sp-det [data-spd='1.2']"); await sleep(200);
+  ok(await ev(`return st.ttsSpd===1.2&&st.raSpd===1.2`), "1.2를 눌러도 바로 안 바뀜");
+  await click("#sp-det [data-spd='1']"); await sleep(200);
+  await clickText("#sp-det .ai-seg button", "또렷하게"); ok(await ev(`return st.aiQ==="clear"`), "품질이 바로 안 바뀜");
+  await clickText("#sp-det .ai-seg button", "기기 음성"); ok(await ev(`return st.ttsEng==="web"&&!!document.querySelector("#sp-det .pitch-val").offsetWidth`), "기기 음성으로 바꿔도 높낮이가 안 보임");
+  await clickText("#sp-det .ai-seg button", "AI 목소리"); await ev(`st.aiQ="auto";return 1`);
+  await click("#sp-det [data-a=x]"); await sleep(300); ok(!(await box()), "X를 눌러도 상자가 안 닫힘");
+  { const [a, b] = await center("#read-tts"); await touch("touchStart", a, b); await sleep(900); await touch("touchEnd", a, b); await sleep(400); }
+  ok(await box() && !(await ev(`return raOn`)), "🔊를 길게 눌러도 상자가 안 뜨거나 읽기가 켜짐");
+  await ev(`closeTopLayer();return 1`); await sleep(300); ok(!(await box()), "◁로 상자가 안 닫힘");
   await ev(`window.scrollTo(0,0);return 1`); await sleep(300);
   // 시험용 브라우저엔 목소리가 없어서 가짜 목소리(절마다 2초)로
   await ev(`st.ttsEng="web";let tm=null,cu=null;speechSynthesis.speak=u=>{cu=u;setTimeout(()=>u.onstart?.(),0);tm=setTimeout(()=>{cu=null;u.onend?.()},2000)};speechSynthesis.cancel=()=>{clearTimeout(tm);if(cu){const x=cu;cu=null;x.onerror?.({error:"interrupted"})}};return 1`);
   await tap("#read-tts"); await sleep(400);
   ok(await ev(`return raOn&&raVoice&&document.querySelector("#read-tts").classList.contains("run")`), "🔊를 눌러도 자동넘김+소리가 안 켜짐");
+  { const [a, b] = await center("#read-tts"); await touch("touchStart", a, b); await sleep(900); await touch("touchEnd", a, b); await sleep(400); }   // 읽는 도중에 열고 바꿔도 안 멈춤
+  await tap("#sp-det [data-spd='1.4']"); await sleep(200); await tap("#sp-det [data-spd='1']"); await sleep(200); await tap("#sp-det [data-a=x]"); await sleep(400);
+  ok(await ev(`return raOn&&raVoice&&!setPanel.isOpen`), "읽는 중에 상자를 열고 닫았더니 읽기가 멈춤");
   await tap("#read-tts"); await sleep(300);
   ok(await ev(`return raOn&&!raVoice`), "🔊를 다시 눌렀을 때 소리만 꺼지지 않음");
   await touch("touchStart", 3, 300); await sleep(60); await touch("touchEnd", 3, 300); await sleep(400);
@@ -153,7 +165,7 @@ await check("1-7", "🔊 읽는 중 [카드로 읽기] → 카드가 그 절부�
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
-await check("1-8", "장 넘김 자리 기억: 10절쯤 읽다 → 다음 장 → 이전 장 = 10절 그 자리, 자동넘김 속도 창 [적용] 규칙", async () => {
+await check("1-8", "장 넘김 자리 기억: 10절쯤 읽다 → 다음 장 → 이전 장 = 10절 그 자리", async () => {
   await ev(`window.scrollTo(0,0);return 1`); await sleep(200);
   await ev(`const r=document.querySelector('#main .v[data-verse="9"]');const hb=document.querySelector("header").getBoundingClientRect().bottom;window.scrollBy(0,r.getBoundingClientRect().top-hb-30);return 1`); await sleep(300);
   const before = await ev(`return JSON.stringify(readSpot())`);
@@ -164,24 +176,13 @@ await check("1-8", "장 넘김 자리 기억: 10절쯤 읽다 → 다음 장 →
   const after = await ev(`return JSON.stringify(readSpot())`);
   ok(await ev(`return st.c===${c0}`) && before === after, "돌아왔는데 읽던 자리가 아님: " + before + " → " + after);
   await ev(`window.scrollTo(0,0);return 1`); await sleep(200);
-  // 자동넘김 속도 창: 바꾸면 [적용] 켜짐 → 적용 안 하고 X = "취소할까요?" → 취소하고 닫기 = 원래 값
-  const [x, y] = await center("#read-auto");
-  await touch("touchStart", x, y); await sleep(900); await touch("touchEnd", x, y); await sleep(400);
-  ok((await text("#pop .ra-hd")).includes("자동넘김 속도"), "창 제목이 '자동넘김 속도'가 아님");
-  ok(await ev(`return document.querySelector("#pop .apply-btn").disabled`), "처음부터 [적용]이 켜져 있음");
-  await click("#pop .spd-btn:last-of-type"); await sleep(200);
-  ok(!(await ev(`return document.querySelector("#pop .apply-btn").disabled`)), "바꿨는데 [적용]이 안 켜짐");
-  await click("#pop .x-box"); await sleep(300);
-  ok(await visible(".ask-box"), "적용 안 하고 X인데 '취소할까요?'가 안 뜸");
-  await ev(`[...document.querySelectorAll(".ask-box button")].find(b=>b.textContent==="취소하고 닫기").click();return 1`); await sleep(300);
-  ok(await ev(`return document.querySelector("#pop").hidden&&(st.raSpd||1)===1`), "취소했는데 창이 남거나 값이 안 돌아옴");
 });
 
 await check("1-10", "구슬: 띠 = 이 장, 물 = 이 책의 어디쯤, 다 읽고 넘기면 부어짐 · 덜 읽으면 숫자만 / 손잡이 끌면 설정창(언어 줄) / 아래 메뉴 다섯 칸", async () => {
   const orb = () => ev(`const o=document.querySelector("#orb");return {ring:+o.dataset.ring,pour:!!o.dataset.pour,big:o.classList.contains("big"),pc:document.querySelector("#orb .tb2").textContent,no:document.querySelector("#orb .no").textContent}`);
   const names = await ev(`return [...document.querySelectorAll("nav .nb")].map(b=>b.querySelector(".nm").textContent+Math.round(b.offsetWidth))`);
   ok(names.map(x => x.replace(/\d+/, "")).join() === "검색,카드,메모,자동넘김,읽어주기" && (w => w[0] === 46 && w[3] === 46 && w[4] === 46 && w[1] > 60 && Math.abs(w[1] - w[2]) < 2)(names.map(x => +x.replace(/\D+/, ""))), "아래 메뉴 다섯 칸이 아니거나 크기(작게·크게·크게·작게·작게)가 다름: " + names);
-  ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>20&&h<30`), "위가 얇은 바 하나가 아님");
+  ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>30&&h<42`), "위가 얇은 바 하나가 아님");
   const n = await ev(`return chCount(st.b)`), c = await ev(`return st.c+1`);
   await ev(`scrollTo(0,0);return 1`); await sleep(400);
   const o0 = await orb(); ok(o0.ring < .05 && o0.no === String(c) && o0.pc === Math.round(c / n * 100) + "%", "맨 위에서 구슬이 다름: " + JSON.stringify(o0));
@@ -375,6 +376,16 @@ await check("8-2", "설정창 크기 +/−: 바로 바뀌고 읽던 절이 제�
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
+await check("8-3", "설정창 내 기록: 내보내면 메모가 든 파일, 가져오면 지운 메모가 돌아옴, 테스트 앱 파일은 막음", async () => {
+  await click("#aa"); await sleep(500);
+  ok(await ev(`const r=document.querySelector("#sp .in").getBoundingClientRect(),b=[...document.querySelectorAll("#sp .sp-bk button")];return r.bottom<innerHeight&&b.map(x=>x.textContent).join()==="내보내기,가져오기"`), "내 기록 줄이 없거나 설정창이 화면을 넘침");
+  await ev(`window.keep0=localStorage.saved;await change(0,0,2,{memo:{r:"옮길 메모"}});const c=URL.createObjectURL,k=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{window.bkBlob=b;return "blob:x"};HTMLAnchorElement.prototype.click=function(){window.bkName=this.download};document.querySelector(".sp-bk button").click();URL.createObjectURL=c;HTMLAnchorElement.prototype.click=k;window.bkFile=JSON.parse(await bkBlob.text());return 1`);
+  ok(await ev(`return /^별성경-기록-\\d{8}\\.json$/.test(bkName)&&JSON.stringify(bkFile.data.saved).includes("옮길 메모")`), "내보낸 파일에 메모가 없음");
+  ok(await ev(`await change(0,0,2,{memo:null});const m=bkMerge(bkFile.data);return !localStorage.saved.includes("옮길 메모")&&JSON.stringify(m.saved).includes("옮길 메모")`), "가져와도 메모가 안 돌아옴");
+  await ev(`bkAsk({...bkFile,env:"test"});return 1`); ok((await text(".ai-dlg")).includes("테스트 앱에서 내보낸"), "테스트 앱 파일을 막지 않음");
+  await click(".ai-dlg .ask-row button"); await touch("touchStart", 3, 520); await sleep(60); await touch("touchEnd", 3, 520); await sleep(400);
+});
+
 // ── 10. 블루투스 키보드 ──
 const KC = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
 const key = async (k, shift) => { const p = { key: k, code: k, windowsVirtualKeyCode: KC[k], modifiers: shift ? 8 : 0 }; await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...p }); if (k === "Enter") await send("Input.dispatchKeyEvent", { type: "char", text: "\r", ...p }); await send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); await sleep(400); };
@@ -411,12 +422,29 @@ await check("9-2", "신약 탭 → 책 → [책 다시 고르기]·◁ 둘 다 �
   await back(); await sleep(600);
   ok(await ev(`return document.querySelector("#sheet").hidden`), "책 목록에서 ◁ 했는데 창이 안 닫힘");
 });
-await check("9-1", "아무 창도 없을 때 ◁ → '앱을 종료할까요?'", async () => {
+await check("9-1", "아무 창도 없을 때 ◁ → 시작 화면, 거기서 ◁ → '앱을 종료할까요?', [성경읽기] → 보던 자리", async () => {
   let asked = "";
+  await ev(`window.scrollTo(0,300);return 1`); await sleep(300);
+  const y0 = await ev(`return Math.round(scrollY)`);
+  await ev(`document.querySelector("#read-auto").click();return 1`); await sleep(600);
+  await back();
+  ok(await visible("#start .st-read"), "◁ 했는데 시작 화면이 안 나옴");
+  const y1 = await ev(`return Math.round(scrollY)`); await sleep(500);
+  ok(await ev(`return Math.round(scrollY)`) === y1 && !(await ev(`return document.querySelector("#read-auto").classList.contains("run")`)), "시작 화면 뒤에서 자동넘김이 계속 감");
   await send("Page.enable");
   const wait = new Promise(r => { const h = e => { const m = JSON.parse(e.data); if (m.method === "Page.javascriptDialogOpening") { asked = m.params.message; send("Page.handleJavaScriptDialog", { accept: false }); r(); } }; ws.addEventListener("message", h); setTimeout(r, 2500); });
   await back(); await wait;
   ok(asked.includes("종료"), "종료 물음이 안 뜸");
+  ok(await visible("#start .st-read"), "종료 [취소] 뒤에 시작 화면이 아님");
+  await tap("#start .st-read");
+  ok(!(await ev(`return !!document.querySelector("#start")`)) && Math.abs(await ev(`return Math.round(scrollY)`) - y1) < 2 && y0 > 0, "[성경읽기]로 보던 자리에 안 돌아옴");
+  await back(); ok(await visible("#start .st-read"), "두 번째 ◁가 시작 화면으로 안 감");
+  await tap("#start .st-read");
+  // 위 손잡이: 화면 맨 위에서 떨어져 있고, 가운데가 아닌 오른쪽 끝을 끌어도 열림
+  ok(await ev(`return document.querySelector("#sp-bar i").getBoundingClientRect().top>=20`), "손잡이가 화면 맨 위에 붙어 있음");
+  await swipe(+W - 25, 42, +W - 25, 220);
+  ok(await ev(`return document.querySelector("#sp").classList.contains("on")`), "오른쪽 끝을 끌면 설정창이 안 열림");
+  await back(); ok(!(await ev(`return document.querySelector("#sp").classList.contains("on")`)) && !(await ev(`return !!document.querySelector("#start")`)), "◁가 설정창만 닫지 않음");
 });
 
 // ── 통독모드(시작 화면에서 꾹 누르기) — 다른 페이지로 가니 맨 마지막에 ──
@@ -439,7 +467,7 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   ok(!(await ev(`return !!document.querySelector("#start")`)), "통독모드에 시작 화면이 뜸");
   // (2026-12-26) 위 얇은 손잡이 바 + 진행 구슬 + 끌어 내리는 설정창
   const has = (s, c) => ev(`return document.querySelector(${JSON.stringify(s)}).classList.contains(${JSON.stringify(c)})`);
-  ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>20&&h<30&&!document.querySelector("header .wrap").offsetWidth`), "위 메뉴가 얇은 바 하나가 아님");
+  ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>30&&h<42&&!document.querySelector("header .wrap").offsetWidth`), "위 메뉴가 얇은 바 하나가 아님");
   await until(`return !document.querySelector("#orb").classList.contains("big")`, 6000, "구슬이 작아지기");
   ok((await text("#orb .bk")) === "살전" && (await text("#orb .no")) === "1", "작은 구슬 글자가 '살전 1'이 아님");
   const cx = W / 2;
@@ -449,7 +477,7 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   ok(await has("#sp", "on") && await has("#orb", "up"), "손잡이를 끌어 내려도 설정창이 안 열리거나 구슬이 안 비킴");
   for (const k of ["color", "size", "speed"]) {
     await click(`#sp .gear[data-d=${k}]`); await sleep(350);
-    ok(await ev(`const d=document.querySelector("#sp-det");return d.classList.contains("on")&&d.scrollHeight<=d.clientHeight+1`), k + " 상자가 안 뜨거나 한 화면에 안 들어감");
+    ok(await ev(`const d=document.querySelector("#sp-det");return d.classList.contains("on")&&d.scrollHeight<=d.clientHeight+1&&${k==="speed"}|d.querySelector(".db").scrollHeight<=d.querySelector(".db").clientHeight+1`), k + " 상자가 안 뜨거나 한 화면에 안 들어감");
     if (k === "size") {
       await click("#sp-det [data-font=memo]"); await click("#sp-det [data-a=bold]");
       ok(await ev(`return !!document.querySelector("#sp-det .fpop")&&JSON.parse(localStorage.look).hb===true&&JSON.parse(localStorage.look).kb!==true`), "메모만 따로 굵게가 안 됨");
@@ -490,6 +518,74 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   await back(); await sleep(1500);
   ok(await ev(`return document.documentElement.dataset.skin===${JSON.stringify(skin)}`), "통독모드에서 바꾼 화면 색이 일반읽기에 안 이어짐");
   ok(await ev(`return !location.pathname.endsWith("tong.html")&&!!document.querySelector("#start .st-read")`), "◁가 시작 화면으로 바로 안 감");
+});
+
+await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 한 알 → [아멘] → 다음 장, 같은 날은 한 번만, ◁로 포도나무 닫기", async () => {
+  const at5 = async () => {   // 오늘 분량 마지막 장(살전 5장) 끝에서 알약 밀기
+    await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
+    await ev(`localStorage.setItem("tong:pos",JSON.stringify({...JSON.parse(localStorage.getItem("tong:pos")||"{}"),b:51,c:4}));return 1`);
+    await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 5장")`, 8000, "살전 5장");
+    await until(`const o=document.querySelector("#orb").classList;return !o.contains("big")&&!o.contains("pre")`, 6000, "구슬이 작아지기"); await sleep(500);
+    await ev(`scrollTo(0,1e6)`); await until(`return document.querySelector("#main .tf-amen").classList.contains("ready")`, 3000, "아멘 알약"); await sleep(300);
+  };
+  const slide = async () => { const [x, y] = await ev(`const r=document.querySelector("#main .tf-amen .knob").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await swipe(x, y, x + 150, y); };
+  const days = () => ev(`return JSON.parse(localStorage.getItem("plan")||"{}").done?.length||0`), golds = () => ev(`return document.querySelectorAll("#gp-mini .bf").length`);
+  await ev(`localStorage.removeItem("tong:plan");return 1`); await at5();
+  ok(await days() === 0 && await golds() === 0, "처음인데 포도알이 있음");
+  await slide();
+  await until(`return document.querySelector("#gp-cel").classList.contains("say")`, 9000, "축하 화면 글");
+  ok(await days() === 1 && await golds() === 1 && (await text("#gp-cel p")).includes("1/13알"), "포도알 한 알이 안 남음: " + await text("#gp-cel p"));
+  await sleep(600); await ev(`window.__w=innerWidth;const t0=performance.now();(function f(){__w=Math.max(__w,innerWidth);if(performance.now()-t0<5000)requestAnimationFrame(f)})();return 1`); await tap("#gp-cel .ok");
+  await until(`return document.querySelector("#main h1").textContent.includes("후서 1장")&&document.querySelector("#orb .no").textContent==="1"&&document.querySelector("#orb .tb2").textContent==="0%"&&!document.querySelector("#gp-cel").classList.contains("on")`, 5000, "[아멘] 뒤 살후 1장·금물 0%");
+  await tap("#gp-mini"); await sleep(500); ok(await ev(`return __w`) === +W, "장이 넘어가는 동안 화면 폭이 넓어짐(작은 송이·구슬이 밀림): " + await ev(`return __w`));
+  ok(await ev(`return document.querySelector("#gp-vine").classList.contains("on")&&document.querySelector("#gp-vine small").textContent.includes("송이 중 0송이")`), "작은 송이를 눌러도 포도나무가 안 열림");
+  await back(); ok(await ev(`return location.pathname.endsWith("tong.html")&&!document.querySelector("#gp-vine").classList.contains("on")`), "◁가 포도나무만 닫지 않음");
+  await at5(); await slide(); await until(`return document.querySelector("#main h1").textContent.includes("후서 1장")`, 5000, "같은 날 다시: 바로 다음 장");
+  ok(await days() === 1 && !(await ev(`return document.querySelector("#gp-cel").classList.contains("on")`)), "같은 날 포도알을 두 번 셈");
+});
+
+// 가짜 크롬 음성인식(점점 긴 글을 되풀이하고 가끔 끊김)으로
+await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 체크(건너뛴 절은 초록 없음)·동그라미 눌러 체크 → '아멘' → 다음 장, 조용하면 쉬었다 이어 듣기, 마이크 거절이면 자동넘김", async () => {
+  await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
+  await ev(`const p=JSON.parse(localStorage.getItem("tong:pos")||"{}");delete p.tfEarHint;localStorage.setItem("tong:pos",JSON.stringify({...p,b:51,c:0}));return 1`);
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 1장")&&!document.querySelector("#orb").classList.contains("big")`, 9000, "살전 1장");
+  await ev(`window.SR=null;window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){SR=this;this.rs=[];setTimeout(()=>this.onstart?.(),10)}abort(){this.onend?.()}
+    say(t){const a=[{transcript:t}];a.isFinal=true;this.rs.push(a);this.onresult?.({results:this.rs})}};
+    window.verses=(await(await fetch("data/bible/ko/52.json")).json())[0];
+    window.readOut=async t=>{let acc="";for(const w of t.split(" ")){acc+=(acc?" ":"")+w;SR.say(acc);await new Promise(r=>setTimeout(r,60))}SR.onend();await new Promise(r=>setTimeout(r,320))};return 1`);
+  const green = () => ev(`return [...document.querySelectorAll("#main .v")].map((v,i)=>v.classList.contains("tf-done")?i+1:0).filter(Boolean).join()`), lcd = () => text("#tf-lcd b");
+  await ev(`document.querySelector("#tf-ear").click()`);
+  ok(await ev(`return document.querySelector(".ai-dlg")?.textContent.includes("구글")&&!SR`), "처음에 '소리가 구글로 간다'는 안내 없이 마이크가 켜짐");
+  await click(".ai-dlg .ask-row button"); await until(`return !!SR`, 2000, "듣기 시작"); ok(await lcd() === "음성인식 중", "LCD가 '음성인식 중'이 아님");
+  await sleep(1800); ok(await green() === "", "아무 말도 안 했는데 체크됨");
+  const y0 = await ev(`return scrollY`);
+  await ev(`await readOut(verses[0]);await readOut(verses[1]);await readOut(verses[2]);return 1`); await sleep(900);
+  ok(await green() === "1,2,3", "1~3절을 읽었는데 체크가 " + await green()); ok(await ev(`return scrollY`) > y0, "읽어도 스크롤이 안 내려감");
+  ok(await ev(`return [...CSS.highlights.get("tf-heard")].map(String).join("").replace(/\\s/g,"").length`) > 100, "알아들은 글자가 초록으로 안 바뀜");
+  await ev(`await readOut(verses[4]);return 1`); await sleep(900); ok(await green() === "1,2,3,5", "4절을 건너뛰고 5절을 읽었는데 체크가 " + await green());
+  const [x, y] = await center("#tf-chk"); await touch("touchStart", x, y); await sleep(80); await touch("touchEnd", x, y); await sleep(900);
+  ok(await green() === "1,2,3,5,6", "동그라미를 눌러도 6절이 체크 안 됨: " + await green());
+  // 말이 없으면 대기(마이크는 켠 채 깜빡) → 다시 읽으면 바로 이어짐 → 더 오래 조용하면 종료 + 만질 때까지 안내 → 누르면 읽던 데부터
+  const blink = () => ev(`return ["#tf-ear","#tf-auto"].filter(s=>document.querySelector(s).classList.contains("blink")).length`);
+  await ev(`LISTEN.idle=.6;const h=verses[6].length/2|0;window.half=[verses[6].slice(0,h),verses[6].slice(h)];SR.say(half[0]);await new Promise(r=>setTimeout(r,900));return 1`);
+  ok(await lcd() === "음성인식 대기" && await blink() === 2 && await ev(`return listenOn()`), "조용한데 '음성인식 대기'(마이크는 켠 채 두 버튼 깜빡)가 아님: " + await lcd());
+  await ev(`LISTEN.quiet=1.2;SR.say(half[0].slice(-4));return 1`); ok(await lcd() === "음성인식 중" && await blink() === 0, "대기 중에 다시 읽어도 바로 안 이어짐");
+  await sleep(1500); ok(await lcd() === "수동넘김 중" && !(await ev(`return listenOn()||document.querySelector("#tf-auto").classList.contains("on")`)), "오래 조용해도 음성인식·자동넘김이 안 꺼짐");
+  await sleep(2500); ok(await ev(`return !!document.querySelector("#tf-note")`) && (await text("#tf-note")).includes("음성이 인지되지 않아 음성인식을 종료했어요"), "종료 안내가 없거나 만지기 전에 사라짐");
+  await ev(`LISTEN.idle=10;LISTEN.quiet=90;SR=null;return 1`); await tap("#tf-ear"); await until(`return !!SR`, 1500, "다시 듣기");
+  await sleep(600); ok(await lcd() === "음성인식 중" && !(await ev(`return !!document.querySelector("#tf-note")`)), "다시 눌러도 안 듣거나 안내가 남음");
+  await ev(`await readOut(half[1]);return 1`); await sleep(800); ok(await green() === "1,2,3,5,6,7", "7절을 반 읽고 꺼졌다가 나머지를 읽었는데 체크가 " + await green());
+  await ev(`for(let i=7;i<verses.length;i++)await readOut(verses[i]);return 1`); await until(`return document.querySelector("#main .tf-amen").classList.contains("ready")`, 5000, "마지막 절 뒤 아멘 알약");
+  ok(await green() === "1,2,3,5,6,7,8,9,10", "끝까지 읽었는데 체크가 " + await green());
+  await ev(`SR.say("아멘");return 1`); await until(`return document.querySelector("#main h1").textContent.includes("전서 2장")`, 4000, "'아멘' → 2장");
+  await sleep(1500); ok(await ev(`return CSS.highlights.get("tf-heard").size`) === 0, "다음 장에 앞 장 초록 글자가 남음"); ok(await lcd() === "음성인식 중" && await green() === "", "다음 장에서 음성인식이 이어지지 않거나 벌써 체크됨");
+  await ev(`verses=(await(await fetch("data/bible/ko/52.json")).json())[1];await readOut(verses[0]);return 1`); await sleep(700); ok(await green() === "1", "2장 1절을 읽어도 체크가 안 됨: " + await green());
+  await ev(`SR.onerror({error:"not-allowed"});return 1`); ok(await lcd() === "자동넘김 중" && (await text("#toast")).includes("마이크"), "마이크를 못 쓰는데 안내·자동넘김이 없음");
+  const off = () => ev(`return document.querySelector("#tf-lcd b").textContent==="수동넘김 중"&&!document.querySelector("#tf-auto").classList.contains("on")`);
+  await ev(`document.querySelector("#tf-ear").click()`); await sleep(300); ok(await lcd() === "음성인식 중", "두 번째부터는 안내 없이 바로 들어야 함");
+  await ev(`document.querySelector("#tf-ear").click()`); ok(await off() && !(await ev(`return listenOn()`)), "음성인식 중에 다시 눌러도 자동넘김이 안 꺼짐");
+  await ev(`st.ttsEng="web";speechSynthesis.speak=()=>{};document.querySelector("#tf-tts").click()`); ok(await lcd() === "읽어주기 중", "읽어주기가 안 켜짐");
+  await ev(`document.querySelector("#tf-tts").click()`); ok(await off(), "읽어주기 중에 다시 눌러도 자동넘김이 안 꺼짐");
 });
 
 // 결과

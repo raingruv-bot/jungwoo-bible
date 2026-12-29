@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f7f1e1">
+<title>음성인식 시험 — 별성경</title>
+<!-- 별성경 · 음성인식(👂) 시험 페이지(2026-12-28). 앱과 따로 놀아요(설정·메모 안 건드림, 저장은 'earTest:v1'만).
+     듣기 = js/voice.js 끝 '듣기', 맞추기 = js/voice-follow.js — 앱이 쓸 것과 똑같은 파일을 불러서 시험해요 -->
+<style>
+:root{--ink:#3b3226;--muted:#857860;--line:#e3d6b8;--gold:#c9a54e}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f7f1e1;color:var(--ink);font:15px/1.5 system-ui,"Noto Sans KR",sans-serif;padding-bottom:210px}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+h1{margin:0;padding:14px 0 2px;font-size:19px;text-align:center}
+.sub{margin:0 0 8px;color:var(--muted);font-size:12.5px;text-align:center;word-break:keep-all}
+button,select{font:700 15px/1 system-ui,"Noto Sans KR",sans-serif;color:var(--ink);background:#fffaf0;border:1px solid var(--line);border-radius:12px;height:44px;padding:0 10px}
+button{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.pick{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-bottom:10px}
+.v{display:flex;gap:8px;padding:5px 8px;margin:0 -8px;border-radius:10px;font:18px/1.75 "Noto Serif KR",serif;cursor:pointer}
+.v .n{flex:0 0 1.7em;text-align:right;font:700 13px/2.4 system-ui;color:var(--muted)}
+.v.now{background:rgba(201,165,78,.18);box-shadow:inset 3px 0 0 var(--gold)}
+.v.done .n{color:#2f8f5b}.v.done .n::after{content:"✓"}
+.v.skip .n{color:#b5553f}.v.skip .n::after{content:"–"}
+.v .h{color:#1f7a4a;font-weight:700}.v .p{box-shadow:inset -3px 0 0 #d0482f}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fffaf0;border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(80,60,20,.12);padding:8px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+#heard{height:44px;overflow:hidden;display:flex;align-items:flex-end;font-size:14px;line-height:22px;color:#285e8e;word-break:break-all}
+#info{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);margin:4px 0 6px;white-space:nowrap}
+.row{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px}
+#go{background:linear-gradient(#f5de9a,#d0a74c);border-color:var(--gold);font-size:17px;height:50px}#go.on{background:linear-gradient(#8fd3b4,#4ea37c);color:#fff}
+.row button{white-space:pre-line;word-break:keep-all;height:50px;font-size:14px;line-height:1.25}
+#msg{min-height:20px;font-size:13px;color:#a33;text-align:center;word-break:keep-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>👂 음성인식 시험</h1>
+<p class="sub">[듣기 시작]을 누르고 소리 내어 읽어 보세요. 알아들은 글자는 초록, 다 읽은 절은 ✓.<br>읽는 소리는 구글 음성인식으로 보내져 글로 바뀌어요(인터넷 필요).</p>
+<div class="pick"><select id="book" aria-label="책"></select><select id="chap" aria-label="장"></select></div>
+<div id="vs"></div>
+</div>
+<div id="bar"><div class="wrap">
+<div id="msg" role="status"></div>
+<div id="heard"><span></span></div>
+<div id="info"><span id="state">멈춤</span><span id="where"></span><span id="cnt"></span></div>
+<div class="row"><button id="go">듣기 시작</button><button id="mode">계속&#10;듣기</button><button id="copy">기록&#10;복사</button></div>
+</div></div>
+<script>
+// js/voice.js가 앱에서 빌려 쓰는 이름들의 빈 자리(여기선 소리 내어 읽지 않아서 안 쓰여요)
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n},st={},stash=()=>{},toast=t=>{$("#msg").textContent=t};
+const BOOKS="창세기 출애굽기 레위기 민수기 신명기 여호수아 사사기 룻기 사무엘상 사무엘하 열왕기상 열왕기하 역대상 역대하 에스라 느헤미야 에스더 욥기 시편 잠언 전도서 아가 이사야 예레미야 예레미야애가 에스겔 다니엘 호세아 요엘 아모스 오바댜 요나 미가 나훔 하박국 스바냐 학개 스가랴 말라기 마태복음 마가복음 누가복음 요한복음 사도행전 로마서 고린도전서 고린도후서 갈라디아서 에베소서 빌립보서 골로새서 데살로니가전서 데살로니가후서 디모데전서 디모데후서 디도서 빌레몬서 히브리서 야고보서 베드로전서 베드로후서 요한일서 요한이서 요한삼서 유다서 요한계시록".split(" ");
+let data=null,B=39,C=4,cur=0,log=[],t0=0,starts=0,wake=null,ver="?";
+try{const s=JSON.parse(localStorage.getItem("earTest:v1"));if(s){B=s.b;C=s.c}}catch{}
+const say=(...a)=>log.push(((performance.now()-t0)/1000).toFixed(1)+" "+a.join(" "));
+const ERR={mic:"마이크를 허락해야 음성인식을 쓸 수 있어요. 주소창 왼쪽 그림 → 권한 → 마이크를 켜 주세요.",net:"음성인식은 인터넷이 있어야 돼요.",nomic:"마이크를 찾을 수 없어요.",no:"이 브라우저는 음성인식을 못 해요. 크롬에서 열어 주세요."};
+async function openCh(){
+  stop();const r=await fetch(`data/bible/ko/${String(B+1).padStart(2,"0")}.json`);data=await r.json();C=Math.min(C,data.length-1);
+  $("#book").value=B;$("#chap").replaceChildren(...data.map((_,i)=>el("option",{value:i,textContent:i+1+(B===18?"편":"장")})));$("#chap").value=C;
+  localStorage.setItem("earTest:v1",JSON.stringify({b:B,c:C}));cur=0;log=[];starts=0;draw();scrollTo(0,0);
+}
+function draw(){
+  $("#vs").replaceChildren(...data[C].map((t,v)=>{const p=el("div");for(const ch of t)p.append(/[가-힣]/.test(ch)?el("span",{textContent:ch,className:"s"}):ch);
+    const d=el("div",{className:"v"},el("div",{className:"n",textContent:v+1}),p);d.onclick=()=>{if(listenOn()){vfGoto(v);cur=v;say("손으로",v+1+"절");paint(true)}else{cur=v;paint(true)}};return d}));
+  spans=[...document.querySelectorAll("#vs .v")].map(r=>[...r.querySelectorAll(".s")]);paint();
+}
+let spans=[];
+function paint(move){
+  const i=vfInfo(),rows=document.querySelectorAll("#vs .v");
+  rows.forEach((r,v)=>r.classList.toggle("now",v===cur));
+  document.querySelector("#vs .p")?.classList.remove("p");
+  if(i){for(let v=Math.max(0,cur-1);v<Math.min(rows.length,cur+3);v++)if(i.at[v+1]>i.at[v])spans[v].forEach((s,k)=>s.classList.toggle("h",!!i.hit[i.at[v]+k]));
+    if(i.v<rows.length&&i.pos>i.at[i.v])spans[i.v][i.pos-i.at[i.v]-1]?.classList.add("p");
+    $("#where").textContent=i.end?"다 읽음 — '아멘'이라고 해 보세요":`${i.v+1}절 ${Math.round(i.cov*100)}%`}
+  $("#cnt").textContent=`✓${document.querySelectorAll(".v.done").length} –${document.querySelectorAll(".v.skip").length} · 켜짐 ${starts}번`;
+  if(move)rows[Math.min(cur,rows.length-1)]?.scrollIntoView({block:"center",behavior:"smooth"});
+}
+const H={
+  onPos(v){const m=v!==cur;cur=v;paint(m)},
+  onVerseDone(v){document.querySelectorAll("#vs .v")[v].classList.remove("skip");document.querySelectorAll("#vs .v")[v].classList.add("done");navigator.vibrate?.(15);say("✓",v+1+"절");cur=Math.min(v+1,data[C].length-1);paint(true)},
+  onSkip(v){document.querySelectorAll("#vs .v")[v].classList.add("skip");const i=vfInfo(),n=i.at[v+1]-i.at[v];say("– 건너뜀",v+1+"절",n?Math.round(i.hit.slice(i.at[v],i.at[v+1]).reduce((a,b)=>a+b,0)/n*100)+"%":"(글 없음)");cur=Math.min(v+1,data[C].length-1);paint(true)},
+  onAmen(){say("아멘!");navigator.vibrate?.([20,60,20]);stop();$("#msg").textContent="🎉 아멘을 알아들었어요!"}
+};
+function start(){
+  $("#msg").textContent="";if(!log.length)t0=performance.now();
+  vfStart(data[C],H,cur);say("시작",BOOKS[B],C+1,cur+1+"절부터",LISTEN.cont?"계속듣기":"끊어듣기");let lastT="",lastS=0;
+  const ok=listenStart("ko",{
+    text(t,fin,alts,ses){if(ses!==lastS){lastS=ses;lastT=""}$("#heard span").textContent=t.slice(-60);if(fin&&t!==lastT)say("들음:",t.slice(-70));lastT=t;vfFeed(t,fin,alts,ses);if(vfInfo())paint()},
+    state(s,why){$("#state").textContent=s;if(s==="듣는 중"){starts++;say("켜짐")}if(s==="멈춤"){say("멈춤",why);stop();$("#msg").textContent=why==="quiet"?"한참 조용해서 마이크를 껐어요.":"화면이 가려져서 마이크를 껐어요."}paint()},
+    error(e){say("오류",e);stop();$("#msg").textContent=ERR[e]||e}});
+  if(!ok)return;
+  $("#go").classList.add("on");$("#go").textContent="멈추기";$("#state").textContent="켜는 중";
+  navigator.wakeLock?.request("screen").then(w=>{if(listenOn())wake=w;else w.release()}).catch(()=>{});
+}
+function stop(){if(typeof listenStop!=="function")return;listenStop();wake?.release?.();wake=null;$("#go").classList.remove("on");$("#go").textContent="듣기 시작";$("#state").textContent="멈춤"}
+$("#go").onclick=()=>{if(listenOn()){say("손으로 멈춤");stop()}else start()};
+$("#mode").onclick=()=>{LISTEN.cont=!LISTEN.cont;$("#mode").textContent=LISTEN.cont?"계속\n듣기":"끊어\n듣기";if(listenOn()){stop();start()}};
+$("#copy").onclick=()=>{const m=navigator.userAgent.match(/Chrome\/[\d]+/)||[""];navigator.clipboard.writeText(`[음성인식 시험 ${ver} ${m[0]}]\n${$("#cnt").textContent}\n`+log.slice(-300).join("\n")).then(()=>{$("#msg").textContent="기록을 복사했어요. Claude에게 붙여 넣어 주세요."},()=>{$("#msg").textContent="복사하지 못했어요."})};
+$("#book").replaceChildren(...BOOKS.map((n,i)=>el("option",{value:i,textContent:n})));
+$("#book").onchange=e=>{B=+e.target.value;C=0;openCh()};$("#chap").onchange=e=>{C=+e.target.value;openCh()};
+(async()=>{   // 앱과 같은 파일을 지금 버전으로
+  try{ver=(await (await fetch("version.json?"+Date.now(),{cache:"no-store"})).json()).version}catch{}
+  for(const f of ["voice","voice-follow"])await new Promise((ok,no)=>document.head.append(el("script",{src:`js/${f}.js?v=${ver}`,onload:ok,onerror:no})));
+  await openCh();
+})().catch(e=>{$("#msg").textContent="페이지를 열지 못했어요: "+(e.message||"파일을 못 받았어요")});
+</script>
+</body>
+</html>

@@ -41,6 +41,7 @@ function viewFromNotes(b,c,v){
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
 function closeTopLayer(){
   const ask=$(".ask-shade");if(ask){ask.click();return true}
+  if(grape.back())return true;                                           // 황금 포도 축하 화면·포도나무(js/grape.js)
   if(tfPanel.back())return true;                                         // 글꼴 목록 → 상세 상자 → 설정창(js/setpanel.js)
   const fpk=$(".fpk-shade");if(fpk){fpk.click();return true}            // 글꼴 고르기 창
   const seven=$(".seven-shade");if(seven){seven.click();return true}    // 별 탭의 '7' 목록

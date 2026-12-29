@@ -52,6 +52,14 @@ function createOrb({label2="오늘분량",onTap=null}={}){
     get held(){return held},
     up(on){up=on;place()},
     ring(p){if(!held)setRing(p)},level(p){if(!held)setLevel(p)},
+    // 황금 포도(js/grape.js)가 쓰는 것: fill 하루 분량을 마침(작은 채로 띠가 부어지며 금물이 가득, 그동안 key 장으로 바뀌어도 안 커짐)
+    //   → pulse 톡 → empty 금 구슬이 빠져나가 빔 → fresh 새 글자·물·빈 띠(아직 잡고 있음) → free 다시 스크롤을 따라감
+    fill(b,c,ms){stop();key=b+":"+c;held=true;orb.classList.remove("big");clearTimeout(sizeT);art.big(false);
+      if(art.calm())setRing(0,true);else{setRing(1,true);art.pour(ms);later(ms,()=>setRing(0,true))}setLevel(1)},
+    pulse(){if(!art.calm())orb.animate([{scale:"1",translate:"0px 0px"},{scale:"1.12",translate:"-6px -5.3px"},{scale:"1",translate:"0px 0px"}],{duration:420,easing:"ease-in-out"})},   // 구슬 가운데(50,44)를 축으로
+    empty(){setLevel(0)},
+    fresh(b,c,to){names(b,c);setRing(0,true);setLevel(to);const s=q(".sm");s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop")},
+    free(){held=false},
     // 그냥 다른 장으로 감(다 읽고 넘긴 게 아님): 안 커지고 작은 구슬의 숫자만 조용히
     quiet(b,c,to){
       if(first)return this.chapter(b,c,to);

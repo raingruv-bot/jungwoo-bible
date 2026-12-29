@@ -1,0 +1,31 @@
+# Cloudflare에 올리지 않을 파일(.gitignore와 같은 방식). 앱이 쓰는 파일은 넣지 않기
+.git
+.git/
+.gitignore
+.nojekyll
+.assetsignore
+.wrangler/
+node_modules/
+wrangler.jsonc
+_redirects
+/tools/
+/시안/
+/bible-stars/
+*.md
+# 낭독본: 결과/개역한글/01~66.json은 AI 읽어주기가 써요 → 규칙·보고서만 뺌
+/낭독본/공통/
+/낭독본/역본/
+/낭독본/**/*.txt
+# 앱과 따로인 시험·꾸미기 페이지
+/design-board.html
+/tts-test.html
+/ear-test.html
+# 이제 안 쓰는 옛 파일(지금은 data/bible/, js/stars.js)
+/ko.json
+/en.json
+/stars.js
+/highlighter-icon-preview.svg
+# 예전 40MB 모델 조각(25MB를 넘음)
+*.onnx.part*
+# 시안용 큰 그림(앱은 webp만 씀)
+/img/*.png

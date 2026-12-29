@@ -1,0 +1,62 @@
+/* 황금 포도(js/grape.js) — 2026-12-27 제이쌤 확정 시안 그대로. 배경이 늘 어두운 화면이라 색은 화면 색과 상관없이 고정 */
+#gp button.ok{min-height:48px;padding:0 26px;border-radius:26px;border:1px solid #c49a3a;background:linear-gradient(180deg,#f5de9a,#d0a74c);color:#3b2a12;font:800 16px/1 var(--ui);box-shadow:0 0 14px rgba(226,190,100,.45);display:inline-flex;align-items:center;justify-content:center}
+/* 오른쪽 위 작은 송이: 진행 구슬과 대칭, 설정창이 열리면 구슬처럼 위로 비킴 */
+#gp-mini{position:fixed;right:calc(env(safe-area-inset-right,0px) + 6px);top:env(safe-area-inset-top,0px);width:48px;height:62px;min-height:0;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;z-index:6;filter:none!important;transition:transform .62s cubic-bezier(.5,0,.2,1.15);-webkit-touch-callout:none}
+body:has(#orb.up) #gp-mini{transform:translateY(-38px)}
+#gp-mini svg{display:block;width:48px;height:62px;overflow:visible;pointer-events:none}
+/* 알 */
+#gp .be{fill:rgba(240,210,140,.06);stroke:rgba(230,196,120,.42);stroke-width:1;stroke-dasharray:2.6 2.4}
+#gp .tiny .be{stroke-dasharray:none;stroke-width:.4}
+#gp-mini .be{fill:rgba(190,150,70,.16);stroke:rgba(176,132,44,.85)}   /* 밝은 화면에서도 빈 자리가 보이게 */
+#gp .gw,#gp .hl,#gp .cl,#gp .tw{transform-box:fill-box;transform-origin:center}
+#gp .sw,#gp .fly{transform-box:view-box;transform-origin:0 0}
+#gp .hl{fill:#fff6d2;opacity:0}
+#gp .nw,#gp .gw{opacity:0}#gp .nw.on{opacity:1}
+#gp .nw.on .cl{animation:gpIn .55s cubic-bezier(.3,1.6,.5,1)}
+#gp .gw.on{animation:gpGlow 1.3s ease-out}
+#gp .rip .hl{animation:gpRip .9s ease-in-out both}
+#gp .halo{opacity:0;transition:opacity 1.2s}#gp .halo.on{opacity:1}
+#gp .tw{animation:gpTw 1.8s ease-in-out infinite both}
+#gp .nxt{fill:none;animation:gpNext 1.6s ease-in-out infinite}
+@keyframes gpIn{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes gpGlow{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+@keyframes gpRip{0%,100%{opacity:0}45%{opacity:.6}}
+@keyframes gpTw{0%,100%{opacity:.15;transform:scale(.5)}50%{opacity:1;transform:scale(1)}}
+@keyframes gpNext{0%,100%{opacity:.45}50%{opacity:1}}
+/* 축하 화면·포도나무 */
+#gp-cel,#gp-vine{position:fixed;inset:0;opacity:0;visibility:hidden;pointer-events:none;touch-action:none;transition:opacity .45s,visibility 0s .45s;-webkit-user-select:none;user-select:none;text-align:center;color:#d8c9a8}
+#gp-cel{z-index:12;background:radial-gradient(circle at 50% 36%,#3d2c17 0,#1a120b 52%,#0b0806 100%)}
+#gp-vine{z-index:14;background:linear-gradient(180deg,#1d140c,#0e0a06)}
+#gp-cel.on,#gp-vine.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s}
+#gp-cel>svg,#gp-vine>svg{position:absolute;inset:0;width:100%;height:100%}
+body.gp-on #orb-wrap,body.gp-on #gp-mini{z-index:13}   /* 축하 화면 위에 구슬과 작은 송이는 그대로 보임(누를 수는 없음) */
+body.gp-on #orb .hit,body.gp-on #gp-mini{pointer-events:none}
+#gp .day{position:absolute;left:0;right:0;font:500 14px/1.2 var(--ui);color:#b3a58d}
+#gp .txt{position:absolute;left:0;right:0;padding:0 20px;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .5s,transform .5s}
+#gp .say .txt{opacity:1;visibility:visible;transform:none}
+#gp h2{font:700 27px/1.2 "Hahmlet",serif;color:#f6d97c;margin:0 0 8px}
+#gp .txt p{margin:0 0 22px;font:400 15px/1.5 var(--ui)}
+#gp .txt p b{font:400 20px/1 "DotGothic16",monospace;color:#fff;margin:0 2px}
+#gp .txt p span{display:block;margin-top:8px;font:700 17px/1.4 var(--ui);color:#f6d97c}
+#gp-vine .txt{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+#gp-vine h2{font-size:min(20px,5vw);white-space:nowrap;line-height:1.3;margin:0;word-break:keep-all}#gp-vine .txt p{margin:2px 0 8px}#gp-vine button.ok{min-height:44px}
+#gp-vine .hd{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 14px);padding:0 16px 0 20px;display:flex;align-items:flex-start;gap:10px;text-align:left}
+#gp-vine .hd>div{flex:1;min-width:0}
+#gp-vine .hd b{display:block;font:700 24px/1.2 "Hahmlet",serif;color:#f6d97c}
+#gp-vine .hd small{font:400 13px/1.4 var(--ui);color:#b3a58d;word-break:keep-all}
+/* 굴러가는 구슬·별빛·금가루 */
+#gp-fx{position:fixed;inset:0;overflow:hidden;z-index:16;pointer-events:none}
+#gp-fx .ball{position:absolute;left:0;top:0;border-radius:50%;display:none;will-change:transform}
+#gp-fx .g{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 38% 32%,#fff2c2 0,#f6d97c 25%,#d9a540 65%,#8f6119 100%);box-shadow:inset 0 0 0 2px rgba(138,90,18,.85)}
+#gp-fx .g svg{position:absolute;left:52%;top:16%;width:22%;height:22%}
+#gp-fx img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+#gp-fx .hx{position:absolute;left:15%;top:13%;width:36%;height:22%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);transform:rotate(-32deg);opacity:0}
+#gp-fx .dust{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff6cf,#f2c650 60%,rgba(242,198,80,0));opacity:0;animation:gpDust 1.7s ease-out forwards}
+#gp-fx .spk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#ffe9a6;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:gpSpk .9s ease-out forwards}
+@keyframes gpDust{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
+@keyframes gpSpk{from{transform:translate(0,0) scale(.3);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#gp *,#gp-cel,#gp-vine{animation:none!important;transition:none!important}}
+/* 시험 버튼(제이쌤 확인 뒤 tong/js/plan.js의 '시험 버튼'과 같이 지우기) */
+#gp-test{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#gp-test button{min-height:34px;padding:0 11px;font:700 12.5px/1 var(--ui);display:flex;align-items:center;justify-content:center;opacity:.92}
+#gp-test:not(.on) button:not(:last-child){display:none}

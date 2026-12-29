@@ -46,6 +46,7 @@ window.addEventListener("popstate",event=>{
   if(cardHistoryClosing){cardHistoryClosing=false;return}
   if(autoBackNode&&cardV!==null){closeAutoBack();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 자동읽기 '뒤로가기' 창만 닫기
   if($(".ask-shade")&&cardV!==null){$(".ask-shade").click();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // "바꾼 설정을 취소할까요?"만 닫기
+  if(setPanel.isOpen&&cardV!==null){setPanel.back();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 카드 위 속도·목소리 상자만 닫기(2026-12-28)
   if(!$("#pop").hidden&&cardV!==null){closePop();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 카드 위 빠르기·목소리 창만 닫기(2026-12-20)
   if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
   if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){cardBack(true);return}
@@ -53,12 +54,16 @@ window.addEventListener("popstate",event=>{
   const state=event.state&&typeof event.state==="object"?event.state:{};
   const keep=()=>history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
   if(closeTopLayer()){keep();return}   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  if(window.confirm("앱을 종료할까요?")){exitApp();return}
-  keep();
+  if($("#start")||!window.showStart){   // 시작 화면에서 ◁ = 앱 끝내기
+    if(window.confirm("앱을 종료할까요?")){exitApp();return}
+    keep();return;
+  }
+  keep();raStop();hideHint();window.showStart();   // 읽기 화면에서 닫을 창이 없으면 시작 화면으로(2026-12-28 제이쌤)
 });
 document.addEventListener("keydown",e=>{
   // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식
   if(e.key==="Escape"&&cardV===null&&!wheelNode&&!autoBackNode&&!e.target.closest(".memo-field,textarea")){if(closeTopLayer())e.preventDefault();return}
+  if(setPanel.isOpen&&cardV!==null){if(e.key==="Escape")e.preventDefault(),setPanel.back();return}
   if(e.target.closest("input,textarea")||!$("#pop").hidden||!$("#sheet").hidden||!$("#search").hidden)return;
   const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0,u=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
   if(e.key==="Escape"&&wheelNode)closeWheel();

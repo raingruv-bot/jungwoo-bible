@@ -6,13 +6,14 @@
    · 바꾼 값은 [적용] 없이 바로. 값은 두 모드가 같이 씀(js/core.js LOOK_KEYS)
    createSetPanel({bar, orb, isAuto, onResize, beforeDelete}) → {open, close, back, paint, isOpen}
      onResize = 글자 크기·글꼴이 바뀐 뒤(읽던 줄 다시 맞추기), beforeDelete = AI 엔진을 지우기 직전(읽어주기 멈추기)
-     extra = 세 칸 밑에 더 넣을 것, onOpen = 열릴 때마다 */
+     extra = 세 칸 밑에 더 넣을 것, onOpen = 열릴 때마다, lang() = 읽어 줄 언어, isVoice() = 읽어 주는 중인가
+   · box("speed", "low"|"card") = 자동넘김·읽어주기 버튼을 길게 눌렀을 때 상자만 바로(설정창 없이, 아래 메뉴 바로 위 | 카드 위) — 2026-12-28 두 창을 하나로 */
 const SP_SPD=[.8,1,1.2,1.4,1.6];
 const SP_GEAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.78a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>';
 const SP_VOL=w=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${w?'<path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>':""}</svg>`;
 const SP_SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.85 1.85M16.85 16.85l1.85 1.85M5.3 18.7l1.85-1.85M16.85 7.15l1.85-1.85"/>',SP_ARC='<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.6h-3.6"/>';
 const SP_FONT={ko:["kf",KFONTS,"한글","kb"],en:["ef",EFONTS,"Eng","eb"],memo:["hand",HANDS,"메모","hb"]};
-function createSetPanel({bar,orb=null,isAuto=()=>false,onResize=()=>{},beforeDelete=()=>{},extra=null,onOpen=()=>{}}){
+function createSetPanel({bar,orb=null,isAuto=()=>false,onResize=()=>{},beforeDelete=()=>{},extra=null,onOpen=()=>{},lang=()=>"ko",isVoice=()=>false}){
   bar.innerHTML='<i></i>';bar.setAttribute("role","button");bar.tabIndex=0;bar.setAttribute("aria-label","설정 열기(아래로 끌기)");
   const cell=(t,k,mid,sub)=>`<div class="cel"><div class="ct">${t}<button type="button" class="gear" data-d="${k}" aria-label="${t} 상세 설정">${SP_GEAR}</button></div>${mid}<div class="sub" data-s="${k}"></div></div>`;
   const wrap=el("div",{id:"sp-wrap"});
@@ -22,7 +23,7 @@ ${cell("크기","size",'<div class="pair"><button type="button" class="b" data-k
 ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-v="-1" aria-label="느리게">−</button><button type="button" class="b" data-v="1" aria-label="빠르게">+</button></div>')}
 </div><div class="pgrip" role="button" tabindex="0" aria-label="설정 접기"><i></i></div></div></div>`;
   if(extra)wrap.querySelector(".pgrip").before(extra);   // 화면마다 더 넣을 줄(일반읽기 = 언어)
-  const mask=el("div",{id:"sp-mask"}),det=el("div",{id:"sp-det"});det.setAttribute("role","dialog");det.inert=true;
+  const mask=el("div",{id:"sp-mask"}),det=el("div",{id:"sp-det"}),db=el("div",{className:"db"});det.setAttribute("role","dialog");det.inert=true;
   document.body.append(wrap,mask,det);
   const sp=wrap.firstElementChild,q=s=>sp.querySelector(s),pg=q(".pgrip");sp.inert=true;
   const isDark=()=>DARKS.includes(skinId()),skin=k=>SKINS.find(x=>x[0]===k)||SKINS[0];
@@ -108,8 +109,12 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   addEventListener("scroll",()=>{const y=scrollY;if(y<lastY-1&&performance.now()-handT<900)peek(Math.min(30,8+(lastY-y)*.6));lastY=y},{passive:true});
 
   // ── 상세 상자 ──
-  let dk=null,font=null,del=false,poll=0,err="";
-  function openDet(k){dk=k;font=null;del=false;err="";paintDet();det.scrollTop=0;det.inert=false;det.classList.add("on");mask.classList.add("on");gears();
+  let dk=null,font=null,del=false,poll=0,err="",vo=null,voLang="ko";
+  function openDet(k,at=""){dk=k;font=null;del=false;err="";
+    det.classList.toggle("low",at==="low");for(const n of [det,mask])n.classList.toggle("card",at==="card");
+    if(at==="low")det.style.setProperty("--lo",Math.round(innerHeight-$("nav").getBoundingClientRect().top+8)+"px");
+    if(k==="speed"){voLang=lang();vo=ttsVoicePart({lang:voLang,playing:isVoice,onSwitch:paintDet})}   // 열 때마다 새로(읽던 절·언어에 맞게)
+    paintDet();db.scrollTop=0;det.inert=false;det.classList.add("on");mask.classList.add("on");gears();
     if(k==="speed"&&ttsPack.ok)ttsPack.have().then(()=>{if(dk==="speed")paintDet()})}
   function closeDet(){if(!dk)return;dk=font=null;det.inert=true;det.classList.remove("on");mask.classList.remove("on");gears()}
   const gears=()=>sp.querySelectorAll(".gear").forEach(g=>g.classList.toggle("on",g.dataset.d===dk));
@@ -120,15 +125,17 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   const sw=([k,n,bg,ink])=>`<button type="button" class="sw${on((LIGHTS.includes(k)?st.light:st.dark)===k)}" data-skin="${k}" style="--sb:${bg};--si:${ink}" aria-label="${n} 화면 색"><b>가나다</b><small>${n}</small></button>`;
   const rng=(id,name,lo,hi,v,s,l)=>`<div class="rg"><span>${s}</span><input type="range" data-r="${id}" min="${lo}" max="${hi}" step="1" value="${v}" aria-label="${name}"><span>${l}</span></div>`;
   const size=(k,name,ch,a,b,fam)=>`<div class="lab c">${name} 크기</div>`+rng(k,name+" 크기",SIZES[k][0],SIZES[k][1],st[k],...[a,b].map(p=>`<span style="font:400 ${p}px/1 ${fam}">${ch}</span>`));
-  function engine(){
-    if(!ttsPack.ok)return `<div class="eng"><b>AI 목소리</b><p>이 기기에서는 AI 목소리를 쓸 수 없어서 기기 음성으로 읽어요.</p></div>`;
+  function engine(end){   // 아직 안 받았으면 받기 칸을 목소리 위에, 다 받았으면 맨 아래 출처·지우기 줄만(end)
+    if(!ttsPack.ok)return end?"":`<div class="eng"><b>AI 목소리</b><p>이 기기에서는 AI 목소리를 쓸 수 없어서 기기 음성으로 읽어요.</p></div>`;
     const mb=ttsPack.mb,busy=ttsPack.busy,have=ttsPack.known;
-    return `<div class="eng"><b>Supertonic 3 · 약 ${mb}MB</b><button type="button" class="go${have?" done":""}" data-a="get"${have||busy?" disabled":""}>${have?"받음 ✓":busy?"받는 중…":err?"이어서 받기":"받기"}</button><div class="prog${busy?" on":""}"><i style="width:${ttsPack.pct}%"></i></div>
-<p>${err||"폰 안에서 만드는 AI 목소리예요. 처음 한 번만 받으면 인터넷 없이도 읽어 줘요. 와이파이에서 받는 걸 권해요. 안 받으면 폰 기본 음성으로 읽어요."}</p></div>
-<div class="ai"><span>이 낭독은 AI 음성이에요.</span>${have&&!busy?`<button type="button" class="del" data-a="del">${del?"한 번 더 누르면 지워요":`엔진 지우기(공간 ${mb}MB 비우기)`}</button>`:""}</div>`;
+    const foot=`<div class="ai"><span>${AI.notice.replace("\n","<br>")}</span>${have&&!busy?`<button type="button" class="del" data-a="del">${del?"한 번 더 누르면 지워요":`엔진 지우기(${mb}MB)`}</button>`:""}</div>`;
+    if(end)return foot;
+    if(have&&!busy)return "";
+    return `<div class="lab">AI 목소리 엔진</div><div class="eng"><b>Supertonic 3 · 약 ${mb}MB</b><button type="button" class="go${have?" done":""}" data-a="get"${have||busy?" disabled":""}>${have?"받음 ✓":busy?"받는 중…":err?"이어서 받기":"받기"}</button><div class="prog${busy?" on":""}"><i style="width:${ttsPack.pct}%"></i></div>
+<p>${err||"폰 안에서 만드는 AI 목소리예요. 처음 한 번만 받으면 인터넷 없이도 읽어 줘요. 와이파이에서 받는 걸 권해요. 안 받으면 폰 기본 음성으로 읽어요."}</p></div>`;
   }
   function paintDet(){
-    const name={color:"색상",size:"크기",speed:"속도"}[dk];let h="";
+    const name={color:"색상",size:"크기",speed:"속도·목소리"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
     if(dk==="color")h=`<div class="seg2">${opt(`↻ 자동<small>-폰설정</small>`,st.skin==="auto",'data-a="auto"')}<div class="togs"></div></div>
 <div class="lab">밝은 화면</div><div class="sws">${SKINS.slice(0,3).map(sw).join("")}</div><div class="lab">어두운 화면</div><div class="sws">${SKINS.slice(3).map(sw).join("")}</div>
 <div class="lab">장넘김 효과</div><div class="seg2">${FX.map(k=>opt(FXN[k],st.fx===k,`data-fx="${k}"`)).join("")}</div>`;
@@ -138,14 +145,14 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
       if(font){const [key,L,t,bold]=SP_FONT[font];h+=`<div class="fpop"><div class="ph"><b>${t} 글꼴</b><button type="button" class="chk${on(st[bold])}" data-a="bold" role="checkbox" aria-checked="${!!st[bold]}"><i></i>굵게</button></div>${L.map(f=>`<button type="button" class="fi${on(f[0]===st[key])}" data-f="${f[0]}"><span style="font-family:'${f[0]}';font-size:${font==="memo"?19:15}px">${f[1]}</span><small>${typeof f[2]==="string"?f[2]:""}</small></button>`).join("")}</div>`}
       h+=size("kpt","한글","가",12,20,"var(--rko)")+size("mpt","메모","손",15,22,"var(--hand)")+size("ept","영문","a",12,18,"var(--ren)")+
         `<div class="pv"><span class="n">3</span><div><p class="k">너희의 믿음의 역사와 사랑의 수고와…</p><p class="m">메모 · 믿음의 역사, 사랑의 수고</p><p class="e">your work of faith and labor of love</p></div></div>`;
-    }else h=`<div class="lab">읽는 속도 <small>(자동넘김·읽어주기 같이)</small></div><div class="seg2 five">${SP_SPD.map(x=>opt(x.toFixed(1),x===spd(),`data-spd="${x}"`)).join("")}</div>
-<div class="lab">소리 크기</div>${rng("vol","소리 크기",0,100,Math.round(ttsVol()*100),SP_VOL(0),SP_VOL(1))}<p class="vn">앱 소리 크기예요. 폰 전체 볼륨은 폰 옆 버튼으로 맞춰요.</p>
-<div class="lab">AI 목소리 엔진</div>${engine()}`;
+    }else h=`<div class="lab first">읽는 속도 <small>(자동넘김·읽어주기 같이)</small></div><div class="seg2 five">${SP_SPD.map(x=>opt(x.toFixed(1),x===spd(),`data-spd="${x}"`)).join("")}</div>
+<div class="lab">소리 크기 <small>(앱 소리만 — 폰 볼륨은 폰 옆 버튼)</small></div>${rng("vol","소리 크기",0,100,Math.round(ttsVol()*100),SP_VOL(0),SP_VOL(1))}${eng?engine():""}<div class="vo"></div>${eng?engine(true):""}`;
     det.setAttribute("aria-label",name+" 상세 설정");
     const act=document.activeElement,keep=det.contains(act)?[...det.querySelectorAll("button,input")].indexOf(act):-1;
-    det.innerHTML=`<div class="dh"><b>${name}</b><button type="button" class="x" data-a="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${h}`;
+    det.innerHTML=`<div class="dh"><b>${name}</b><button type="button" class="x" data-a="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;db.innerHTML=h;det.append(db);if(vo&&dk==="speed")db.querySelector(".vo").append(vo);
     if(dk==="color")det.querySelector(".togs").append(togs[1]);
     if(keep>=0)det.querySelectorAll("button,input")[keep]?.focus({preventScroll:true});   // 다시 그려도 키보드 자리 그대로
+    scrollHint(db,{head:det.querySelector(".dh")})();   // 더있어요 신호: 상자가 길면 제목 밑 그림자·맨 아래 흐림
   }
   // 색상 상자는 다시 안 만들고 표시만 바꿈(다시 만들면 사선이 미끄러지는 움직임이 안 보임)
   function paintColor(){
@@ -188,6 +195,6 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
     if(k==="vol"){ttsVolSet();return}applyLook();q("[data-s=size]").textContent=st.kpt+"pt"});
   det.addEventListener("change",e=>{const k=e.target.dataset.r;if(!k)return;if(k!=="vol"){rememberRatio();resized()}save()});
   paint();
-  return {open:show,close,paint,get isOpen(){return open},
+  return {open:show,close,paint,box:openDet,get isOpen(){return open||!!dk},
     back(){if(font){font=null;paintDet();return true}if(dk){closeDet();return true}if(open){close();return true}return false}};   // 폰 ◁·Esc: 글꼴 목록 → 상세 상자 → 설정창
 }

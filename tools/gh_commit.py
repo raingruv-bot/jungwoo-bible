@@ -2,6 +2,7 @@
 # 쓰는 법: python -I tools/gh_commit.py <갈래> "<커밋 메시지>" 파일1 [파일2 ...]
 #   예)   python -I tools/gh_commit.py split-code "읽기 부분 나누기" index.html js/read.js
 # 프로젝트 폴더에서 실행해요(파일 경로는 프로젝트 폴더 기준). gh CLI 로그인이 필요해요.
+# 파일 이름 앞에 "지움:"을 붙이면 그 파일을 깃허브 갈래에서 지워요(예: 지움:ai/옛파일).
 # main(실제 사이트)에 올릴 때는 갈래 이름을 main으로 직접 써야 해요(실수로 올리지 않게).
 import subprocess, json, base64, sys, os, tempfile
 
@@ -29,6 +30,8 @@ head = api("GET", f"git/ref/heads/{branch}")["object"]["sha"]
 base_tree = api("GET", f"git/commits/{head}")["tree"]["sha"]
 tree = []
 for f in files:
+    if f.startswith("지움:"):
+        tree.append({"path": f[3:], "mode": "100644", "type": "blob", "sha": None}); continue
     with open(os.path.join(local, f), "rb") as fh:
         blob = api("POST", "git/blobs", {"content": base64.b64encode(fh.read()).decode(), "encoding": "base64"})
     tree.append({"path": f.replace("\\", "/"), "mode": "100644", "type": "blob", "sha": blob["sha"]})

@@ -333,6 +333,8 @@ async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터,
     navigator.vibrate?.(8);
     if(!calm.matches&&st.fx==="cover"){await coverTurn(m,d,goP);return}
     if(!calm.matches){
+      // 밀기 중엔 장이 화면 옆으로 나가 폰이 화면을 넓게 잡아 구슬·작은 포도송이가 밀렸음 → 옆을 잘라요(성경읽기 2026-12-22와 같은 방법)
+      document.documentElement.style.overflowX=document.body.style.overflowX="clip";
       await waitFor(m.animate([{transform:`translateX(${d>0?-70:70}%)`,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"}));
     }
     await goP();
@@ -341,7 +343,7 @@ async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터,
       m.getAnimations().forEach(x=>{if(x!==a)x.cancel()});m.style.transform=m.style.opacity="";
       await waitFor(a);
     }
-  }finally{clearFx(m);turning=false}
+  }finally{clearFx(m);turning=false;document.documentElement.style.overflowX=document.body.style.overflowX=""}
 }
 /* 읽기 화면 두 손가락 확대·축소: 한글·메모·영어가 같은 비율로 천천히.
    오동작을 줄이려고 두 손가락이 PINCH_DELAY 동안 닿아 있어야 시작해요(기다리는 동안은 스크롤·선택·넘기기 안 함).

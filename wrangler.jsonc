@@ -1,0 +1,12 @@
+// Cloudflare Workers에 앱 파일을 올리는 설정(2026-12-29). 테스트 저장소에서는 name만 "byeol-bible-test"로 달라요(tools/to_test.py가 바꿔 줌)
+{
+  "name": "byeol-bible",
+  "compatibility_date": "2026-12-29",
+  // 버전마다 생기는 미리보기 주소는 끔 — 켜 두면 잠그지 않은 샛문이 될 수 있어요
+  "preview_urls": false,
+  "assets": {
+    "directory": ".",
+    // tong.html을 /tong으로 돌려보내지 않게 파일 이름 그대로 줌(돌려보낸 답은 sw.js가 저장하지 않아요). 맨 위 주소 "/"는 _redirects가 index.html로
+    "html_handling": "none"
+  }
+}
