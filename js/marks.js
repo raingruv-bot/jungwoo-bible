@@ -25,10 +25,10 @@ function compositeColor(foreground,background){
   const fa=f[3]??1,ba=b[3]??1,alpha=fa+ba*(1-fa);
   return `rgb(${[0,1,2].map(i=>Math.round((f[i]*fa+b[i]*ba*(1-fa))/alpha)).join(", ")})`;
 }
-function focusMemoVerse(b,c,v,lang){
+function focusMemoVerse(b,c,v){
   clearMemoFocus();
   if(tab!=="read"||b!==st.b||c!==st.c)return;
-  const row=$(`#main .v[data-verse="${v}"]`),paragraph=row?.querySelector(`p.${lang}`);
+  const row=$(`#main .v[data-verse="${v}"]`),paragraph=row?.querySelector("p");
   if(!row||!paragraph)return;
   paragraph.classList.add("memo-focus-language");
   const style=getComputedStyle(paragraph),copy=paragraph.cloneNode(true);
@@ -122,5 +122,5 @@ function openMemo(b,c,v){
     el("button",{textContent:"취소",style:"flex:1",onclick:closePop}),
     el("button",{textContent:"저장",className:"on",style:"flex:2",onclick:save})));
   fitters.forEach(fit=>fit());
-  focusMemoVerse(b,c,v,langs()[0]);   // 메모가 붙는 구절(맨 위 언어)을 비춰 줘요
+  focusMemoVerse(b,c,v);   // 메모가 붙는 구절(맨 위 언어)을 비춰 줘요
 }

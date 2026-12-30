@@ -18,7 +18,7 @@ const titleIcon=id=>{const svg=$(`#${id} svg`).cloneNode(true);svg.removeAttribu
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 /* 화면 색·글꼴·크기·속도·목소리는 일반읽기와 통독모드가 같이 써요(2026-12-26 제이쌤). 저장 이름 "look".
    읽던 자리 등 나머지는 pos(통독은 tong:pos)에 따로. 새 설정을 같이 쓰려면 LOOK_KEYS에 이름만 더하면 돼요 */
-const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol"];
+const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol","ver","ver2","vA","vB","ttsVj","ttsVs","ttsVf"];
 const lookPick=o=>Object.fromEntries(LOOK_KEYS.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k==="pos")localStorage.setItem("look",JSON.stringify(lookPick(v)))}catch{}};
 // 같이 쓰는 설정을 st에 넣기(없는 값은 지워서 기본값으로)
@@ -36,7 +36,14 @@ const EFONTS=[["Source Serif 4","Source Serif 4","또렷한 명조",1],["EB Gara
 const SKINS=[["ivory","ivory","#f7f1e1","#2b2f36","#1f3a5f"],["snow","pure white","#f4f6fa","#2b2f36","#1f3a5f"],["sage","sage","#f1f4ee","#263029","#4a6b52"],["navy","deep blue","#121a2b","#f1e9d6","#d9bd7c"],["ink","black","#14151a","#ece8df","#d9bd7c"],["espresso","espresso","#1b1612","#f0e6d2","#d6b06a"]];
 const st=lookInto(Object.assign({b:0,c:0,mode:"ko",fx:"slide",hand:HANDS[0][0],skin:"auto"},load("pos",{}),window.READ_LOOK?lookPick(window.READ_LOOK):{}),load("look",null));   // READ_LOOK = 처음 합칠 때 일반읽기 설정(tong.html)
 // 다른 모드에서 설정을 바꾸고 돌아왔을 때(폰이 화면을 그대로 되살린 경우) 새 설정으로
-addEventListener("pageshow",e=>{if(e.persisted){lookInto(st,load("look",null));applyLook()}});
+addEventListener("pageshow",e=>{if(e.persisted){const was=langs().join();lookInto(st,load("look",null));verInit();applyLook();if(langs().join()!==was)render()}});
+// 기준·대조 역본(js/versions.js, 2026-12-30). 예전 [한글|Eng] 설정(st.mode = ko|en|both)이 있으면 옮겨요
+function verInit(){
+  if(!VER[st.ver]){const m=window.READ_MODE||st.mode;st.ver=m==="en"?"en":"ko";st.ver2=m==="both"?"en":""}
+  if(!VER[st.ver2]||st.ver2===st.ver)st.ver2="";
+  delete st.mode;verPair();
+}
+verInit();
 const FX=["slide","cover"],FXN={slide:"밀기",cover:"겹쳐 덮기"};
 // 화면 색(2026-12-18): st.skin = "auto"(폰 설정) | "light" | "dark"(수동). 밝은 색 하나(st.light), 어두운 색 하나(st.dark)를 늘 골라 둬요
 const LIGHTS=SKINS.slice(0,3).map(s=>s[0]),DARKS=SKINS.slice(3).map(s=>s[0]);
@@ -62,9 +69,9 @@ st.kb=st.kb===true;                                     // 한글 굵게
 st.hb=st.hb===true;                                     // 메모 굵게(2026-12-26, 새 설정창)
 st.eb=st.eb===true;                                     // 영어 굵게(2026-12-19, 화면 설정 '영어' 옆 체크. 시험 중)
 if(!FX.includes(st.fx))st.fx="slide";
-// 성경 본문은 책 한 권씩 받아요(코드 나누기 3단계, 2026-12-18). data.ko[책] = [장][절] 글자. 아직 안 받은 책은 비어 있어요.
+// 성경 본문은 책 한 권씩 받아요(코드 나누기 3단계, 2026-12-18). data.ko[책] = [장][절] 글자(ko 자리는 역본 이름, js/versions.js VERS). 아직 안 받은 책은 비어 있어요.
 // 장 수·절 수는 data/bible/counts.js(BIBLE_VN)에 미리 있어서 본문 없이도 알 수 있어요
-const data={ko:[],en:[]},pending={},allLoaded={};
+const data=Object.fromEntries(VERS.map(v=>[v.id,[]])),pending={},allLoaded={};
 let tab="read",sel=new Set(),saved=new Map(),col=null,ready=false,cardV=null;
 let selectionDrag=null,memoFocus=null;
 // (2026-12-17) 카드 한글 기본을 30→27px로 줄이면서, 예전에 기억한 배율은 한 번 100%로 되돌려요
@@ -73,7 +80,7 @@ let cardFontScale=(()=>{const n=Number(st.cs);return n>=.7&&n<=1.5?n:1})();   //
 const DRAG_SCROLL_INTERVAL=50,DRAG_SCROLL_STEP=8;
 let query="",scope="all",shown=40,filter="all",order="recent",undo=null;
 
-const bookUrl=(l,b)=>`data/bible/${l}/${String(b+1).padStart(2,"0")}.json`;   // 01 창세기 … 66 요한계시록
+const bookUrl=(l,b)=>`${verDir(l)}${String(b+1).padStart(2,"0")}.json`;   // 01 창세기 … 66 요한계시록
 const getJson=(url,opt)=>fetch(url,opt).then(r=>{if(!r.ok)throw 0;return r.json()});
 /* 한 권 받기(이미 받았으면 바로).
    멈춤 막기(2026-12-18): 지인 폰 삼성 인터넷에서 "성경을 불러오는 중"에 멈춘 일이 있었어요.
@@ -82,26 +89,26 @@ const getJson=(url,opt)=>fetch(url,opt).then(r=>{if(!r.ok)throw 0;return r.json(
 function book(l,b){
   if(data[l][b])return Promise.resolve(data[l][b]);
   const k=l+b,url=bookUrl(l,b);
-  return pending[k]||=new Promise((resolve,reject)=>{
+  return pending[k]||=Promise.all([new Promise((resolve,reject)=>{
     let left=2,retried=false;
     const ok=d=>{clearTimeout(slow);clearTimeout(stop);resolve(d)};
     const bad=e=>{if(--left===0){clearTimeout(stop);reject(e)}};
     const again=()=>{if(retried)return;retried=true;clearTimeout(slow);getJson(url,{cache:"no-store"}).then(ok,bad)};
     const slow=setTimeout(again,6000),stop=setTimeout(()=>reject(new Error("시간 초과")),30000);
     getJson(url).then(ok,e=>{bad(e);again()});
-  }).then(d=>data[l][b]=d).finally(()=>{delete pending[k]});
+  }),verMapGet(l)]).then(([d])=>data[l][b]=d).finally(()=>{delete pending[k]});
 }
 const books=(l,bs)=>Promise.all([...new Set(bs)].map(b=>book(l,b)));
 // 66권이 다 있어야 할 때(낱말 검색)
 function bible(l){return allLoaded[l]||=books(l,KO.map((_,b)=>b)).catch(e=>{delete allLoaded[l];throw e})}
 const chCount=b=>BIBLE_VN.ko[b].length;               // 그 책의 장 수
-const vCount=(l,b,c)=>BIBLE_VN[l][b]?.[c]||0;         // 그 장의 절 수(언어별)
-const langs=()=>st.mode==="both"?["ko","en"]:[st.mode];
+const vCount=(b,c)=>BIBLE_VN.ko[b]?.[c]||0;            // 그 장의 절 수(모든 역본을 개역한글 자리에 맞춰 둬서 다 같음)
+const langs=()=>st.ver2?[st.ver,st.ver2]:[st.ver];     // 화면에 보이는 역본(기준, 대조)
 const id=(b,c,v)=>`b${b}c${c}v${v}`;
 const unit=b=>b===18?"편":"장";
 const refKo=(b,c,v)=>`${KO[b]} ${c+1}${unit(b)}`+(v===undefined?"":` ${v+1}절`);
-const verse=(l,b,c,v)=>data[l][b]?.[c]?.[v]||(l==="en"?"(BSB 본문에는 없는 절)":"(본문 없음)");
-const verseCount=(b,c)=>Math.max(...["ko",...langs()].map(l=>vCount(l,b,c)));
+const verse=(l,b,c,v)=>data[l][b]?.[c]?.[v]||verNone(l,b,c,v);
+const verseCount=vCount;
 let toastTimer;
 function toast(t,ms=2200){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,ms)}
 

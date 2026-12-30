@@ -71,10 +71,10 @@ const R0=p=>p.R*2;
 let last=0,t0=null;
 const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;      // 폰에서 '애니메이션 줄이기'를 켰으면 멈춘 그림만
 const again=()=>{if(box.isConnected){fit();if(calm)draw(0)}};
-addEventListener("resize",again);document.fonts?.ready.then(again);document.fonts?.addEventListener?.("loadingdone",again);   // 글꼴이 늦게 오면 별 자리가 바뀌어요
-again();
-if(!calm)requestAnimationFrame(function f(n){
+document.fonts?.ready.then(again);document.fonts?.addEventListener?.("loadingdone",again);   // 글꼴이 늦게 오면 별 자리가 바뀌어요
+function f(n){
   if(!box.isConnected){removeEventListener("resize",again);return}     // [성경읽기]를 누르면 끝(배터리)
   if(n-last>31){last=n;t0??=n;draw((n-t0)/1000)}
-  requestAnimationFrame(f)});
+  requestAnimationFrame(f)}
+(window.startFx=()=>{addEventListener("resize",again);again();if(!calm)requestAnimationFrame(f)})();   // ◁로 시작 화면에 돌아오면 다시 움직임
 })();

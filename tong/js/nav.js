@@ -31,9 +31,8 @@ function showBack(kind){backTo=kind;notesNav(navBack(kind)?kind:null);if(navBack
 function hideBack(){notesNav(null);backTo=null;$("#back").hidden=true;if(findMarks)clearFindMarks()}
 function viewFromNotes(b,c,v){
   notesY=window.scrollY;showBack("notes");
-  // 한쪽 언어에만 있는 절(고후 13:14 등)은 지금 보기 모드에 없으면 한/Eng로 바꿔서 보여 줘요(2026-12-17)
-  const has=lang=>!!data[lang]?.[b]?.[c]?.[v];
-  if((st.mode==="ko"&&!has("ko"))||(st.mode==="en"&&!has("en")))st.mode="both";
+  // 지금 보이는 역본에 없는 절이면 개역한글도 같이 보여 줘요
+  if(!langs().some(l=>data[l]?.[b]?.[c]?.[v]))verShow("ko");
   return go(b,c,v);
 }
 
@@ -41,6 +40,7 @@ function viewFromNotes(b,c,v){
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
 function closeTopLayer(){
   const ask=$(".ask-shade");if(ask){ask.click();return true}
+  if(grape.back())return true;                                           // 황금 포도 축하 화면·포도나무(js/grape.js)
   if(tfPanel.back())return true;                                         // 글꼴 목록 → 상세 상자 → 설정창(js/setpanel.js)
   const fpk=$(".fpk-shade");if(fpk){fpk.click();return true}            // 글꼴 고르기 창
   const seven=$(".seven-shade");if(seven){seven.click();return true}    // 별 탭의 '7' 목록

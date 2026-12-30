@@ -139,6 +139,4 @@ button{-webkit-user-select:none;user-select:none}
 /* 마이노트 화면에서는 구슬·설정창 숨김(위 바도 없음) */
 header[hidden]~#orb-wrap,header[hidden]~#sp-wrap{display:none}
 /* 설정창 안 [한글|Eng] 줄 + 버전 줄(js/top.js) */
-.sp-lang{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border-radius:13px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.sp-lang>b{flex:none;font:800 14.5px/1 var(--ui)}.sp-lang .lang-split{flex:0 0 41%;margin-left:auto}.sp-lang .lang-split button{min-height:36px;height:36px;padding-block:0}
 #sp .ver-row{margin:8px 0 0;font-size:11px}

@@ -14,7 +14,9 @@ const mergeMemo=d=>{
   const {memoEn,...rest}=d;
   return {...rest,memo:Object.keys(memo).length?memo:null};
 };
-const loadSaved=entries=>new Map(entries.map(([key,d])=>[key,mergeMemo(Number.isInteger(d?.color)&&d.color===6?{...d,color:5}:d)]));
+// 고후 13:14(예전 BSB에만 있던 자리)에 저장한 것은 같은 말씀이 있는 13:13으로(2026-12-30 절 자리 맞춤). 13:13에도 있으면 그대로 둬요
+const moveSaved=xs=>{const a="b46c12v13",z="b46c12v12";return xs.some(([k])=>k===z)?xs:xs.map(([k,d])=>k===a&&d?[z,{...d,v:12}]:[k,d])};
+const loadSaved=entries=>new Map(moveSaved(entries).map(([key,d])=>[key,mergeMemo(Number.isInteger(d?.color)&&d.color===6?{...d,color:5}:d)]));
 const queue={};
 function canEdit(){if(col&&!ready){toast("마이노트를 불러오는 중이에요. 잠시 뒤에 다시 눌러 주세요");return false}return true}
 function put(key,item){

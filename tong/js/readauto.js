@@ -14,37 +14,15 @@ function raScroll(y){
   if(Math.abs(s-scrollY)*d>=1)window.scrollTo(0,s);
 }
 
-// 언어 바꾸기: 바꾸기 전 화면 맨 위에 보이던 절을 기억했다가, 바꾼 뒤 그 절이 같은 높이에 오게(2026-12-17, main.js에서 옮김)
-async function setMode(m){
-  if(st.mode===m)return;
-  const headBottom=()=>$("header").getBoundingClientRect().bottom;
-  const top=tab==="read"?$$("#main .v").find(r=>r.getBoundingClientRect().bottom>headBottom()+24):null;   // 헤더 밑으로 24px 이상 보이는 첫 절
-  const v=top?.dataset.verse,r0=top?.getBoundingClientRect(),off=r0?r0.top-headBottom():0;
-  st.mode=m;await render();
-  const row=v!==undefined&&$(`#main .v[data-verse="${v}"]`);
-  if(!row)return;
-  const r1=row.getBoundingClientRect(),want=headBottom()+Math.max(off,24-r1.height);   // 위로 잘려 있었으면 같은 px만큼(한글이 위라 같은 줄), 그래도 24px은 보이게
-  window.scrollBy(0,r1.top-want);
-  if(sel.size)positionSelectionBar();   // 다시 그린 줄에 선택 막대를 새로 붙여요(옛 줄을 가리키면 글자를 가리고 안 따라와요)
-}
-function langTap(l){
-  let K=st.mode!=="en",E=st.mode!=="ko";
-  if(l==="ko")K=!K;else E=!E;
-  if(!K&&!E){K=l!=="ko";E=l==="ko"}   // 하나만 켜져 있던 쪽을 누름 → 반대쪽으로
-  return setMode(K&&E?"both":K?"ko":"en");
-}
-$$("[data-lang]").forEach(x=>x.onclick=()=>langTap(x.dataset.lang));
-
+// 역본 바꾸기(기준·대조) = js/versions.js setVers
 let raOn=false,raRun=0,raSpinT0=0,raAnims=[];
 let raVoice=false,raJoin=null,raCur=0;   // 🔊 읽어 주기 = 자동넘김에 소리 켜기(맨 아래, 2026-12-20). raCur = 지금 읽는 절(카드로 넘겨줄 때)
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
-  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=st.mode==="both";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
-  $$("[data-lang]").forEach(x=>{const on=x.dataset.lang==="ko"?st.mode!=="en":st.mode!=="ko";x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
-  $(".lang-split")?.classList.toggle("both",st.mode==="both");   // 둘 다 켜짐: 가운데 이음매 빛 자르기(css/base.css)
+  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=false;tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
   const btn=$("#read-auto");if(!btn)return;
   if(!btn.firstChild)btn.append(autoIcon());
-  btn.disabled=st.mode==="both";
+  btn.disabled=false;
   btn.classList.toggle("run",raOn);btn.setAttribute("aria-pressed",String(raOn));
   // 우리가 만든 돌기·숨쉬기만 봐요(손가락으로 누르면 버튼 '눌림' 전환 효과도 getAnimations에 잡혀서,
   // 예전엔 "이미 돌고 있다"로 착각해 폰에서 안 돌았어요 2026-12-19)
@@ -60,7 +38,7 @@ function paintLang(){
 }
 $("#read-auto").onclick=()=>{raOn?raStop():raStart()};
 function raStart(voice=false){
-  if(st.mode==="both"||tab!=="read"||raOn)return;
+  if(tab!=="read"||raOn)return;
   raOn=true;raVoice=voice;raJoin=null;raSpinT0=document.timeline.currentTime;
   sel.clear();refresh();paintBar();   // 고른 구절 막대가 글을 가리지 않게
   paintLang();autoWake(true);ttsWarm();raChapter(false,voice);   // AI 엔진만 미리 메모리에(2026-12-24)
@@ -74,13 +52,13 @@ function raStop(){
 // 카드로 넘겨주기(2026-12-20): 읽기 화면 자동넘김만 조용히 끝내고(목소리·화면 켜짐 유지) 지금 읽는 절을 알려 줌 → openCards가 이어받음
 function raHandOff(){
   if(!raOn)return null;
-  const hand={v:raCur,voice:raVoice,lang:st.mode==="en"?"en":"ko"};
+  const hand={v:raCur,voice:raVoice,lang:st.ver};
   raOn=false;raRun++;raVoice=false;raJoin=null;paintLang();
   return hand;
 }
 // 카드에서 돌아와 이어 읽기: 그 절부터, 읽던 목소리를 그대로 이어받음
 function raResume(v){
-  if(st.mode==="both"||tab!=="read"||raOn)return;
+  if(tab!=="read"||raOn)return;
   raOn=true;raVoice=true;raJoin=null;raSpinT0=document.timeline.currentTime;
   paintLang();autoWake(true);raChapter(false,{at:v,adopt:true});
 }
@@ -88,7 +66,7 @@ function raResume(v){
 const RA_TITLE=1,RA_CREEP=6,RA_WAIT_AT=1/3,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)   // RA_CREEP = 처음 아주 천천히 내려가는 빠르기(px/초), RA_WAIT_AT = 처음 기다림이 끝나는 화면 높이(헤더 밑~아래 탭 위 중 위에서 1/3)
 // fromMid = 🔊로 시작: 화면 중간 조금 위(RA_MID)에 걸친 절부터. {at:절, adopt:true} = 카드에서 돌아옴(그 절부터, 읽던 목소리 이어받기)
 function raChapter(fromTop,fromMid=false){
-  const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.mode,{b,c}=st;
+  const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.ver,shown=langs().join(),{b,c}=st;
   if(!n){raStop();return}
   // 절 시간은 1배 기준(autoSecsBase). 빠르기 배율(st.raSpd)은 아래 frame에서 시간이 흐르는 빠르기로 — 읽는 중에 바꿔도 바로 반영
   const secs=rows.map((r,v)=>autoSecsBase(verse(lang,b,c,v),lang)),T=[0];
@@ -124,7 +102,7 @@ function raChapter(fromTop,fromMid=false){
   }
   const frame=now=>{
     if(id!==raRun||!raOn)return;
-    if(tab!=="read"||st.b!==b||st.c!==c||st.mode!==lang){raStop();return}
+    if(tab!=="read"||st.b!==b||st.c!==c||langs().join()!==shown){raStop();return}
     if(align){   // 끌어올리기(0.7초, 천천히 출발·멈춤). 그동안 읽기 시간은 안 감
       if(align.t0===null)align.t0=now;
       const p=Math.min(1,(now-align.t0)/700),e=p<.5?2*p*p:1-2*(1-p)*(1-p);
@@ -189,9 +167,8 @@ addEventListener("keydown",raInterrupt,true);
 // ── 🔊 읽어 주기(2026-12-20 제이쌤: 자동넘김에 종속) ──
 // 폰에 들어 있는 음성(speechSynthesis — 사람 목소리 음원 아님).
 // 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 소리만 끔.
-// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 한/Eng면 흐리게.
-// 길게 누르기: 🔊 = 목소리·빠르기 창(openTtsSet), 자동넘김 = 읽는 빠르기 창(openRaSpeed).
-const SPD_MIN=.5,SPD_MAX=2;
+// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 대조역본이 켜져 있으면 기준역본을 읽음(2026-12-30).
+// 길게 누르기: 🔊·자동넘김 = '속도·목소리' 상자(openTtsSet).
 // 목소리 엔진(ttsPlay·ttsStop·ttsNow·ttsRatio 등)은 js/voice.js 하나로 옮김(2026-12-23 — 성경읽기·카드·통독모드가 같이 씀)
 $("#read-tts").onclick=()=>{
   if(!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}
@@ -212,92 +189,8 @@ function holdPress(btn,fn){
   btn.addEventListener("contextmenu",e=>e.preventDefault());
   btn.addEventListener("click",e=>{if(btn._held){btn._held=false;e.stopImmediatePropagation();e.preventDefault()}},true);
 }
-// 빠르기 줄: [−] 1.0배 [+] — 0.1배씩, 0.5~2배
-// 읽어 주기 빠르기(ttsSpd)는 엔진 따라: AI 목소리 0.8~1.6(0.2씩), 기기 음성 0.5~2(0.1씩) — js/voice.js ttsSpdRange (2026-12-24)
-function speedRow(key,onChange){
-  const R=()=>key==="ttsSpd"?ttsSpdRange():{min:SPD_MIN,max:SPD_MAX,step:.1};
-  const val=el("b",{className:"spd-val"}),show=()=>{val.textContent=(st[key]||1).toFixed(1)+"배"};
-  const set=x=>{const r=R();st[key]=Math.round(Math.min(r.max,Math.max(r.min,Math.round((x-r.min)/r.step)*r.step+r.min))*10)/10;stash("pos",st);show();onChange?.()};
-  const b=(txt,s,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st[key]||1)+s*R().step)});x.setAttribute("aria-label",label);return x};
-  show();
-  return {show,fit:()=>set(st[key]||1),row:el("div",{className:"spd-row"},b("−",-1,"느리게"),val,b("+",1,"빠르게")),reset:el("button",{type:"button",className:"spd-reset",textContent:"기본(1배)으로",onclick:()=>set(1)})};
-}
-// 목소리 높낮이 줄(2026-12-20): [−] 보통 [+] — 0.1씩, 0.5~1.5. 삼성 폰은 남자 목소리를 골라도 브라우저가 기본(여자) 목소리로 읽어서, 낮게 하면 차분하게
-function pitchRow(onChange){
-  const val=el("b",{className:"spd-val pitch-val"}),show=()=>{const p=st.ttsPitch||1,n=Math.round((p-1)*10);val.textContent=n?(n<0?"낮게 ":"높게 ")+Math.abs(n):"보통"};
-  const set=x=>{st.ttsPitch=Math.round(Math.min(1.5,Math.max(.5,x))*10)/10;stash("pos",st);show();onChange?.()};
-  const b=(txt,d,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st.ttsPitch||1)+d)});x.setAttribute("aria-label",label);return x};
-  show();
-  return el("div",{className:"spd-row"},b("−",-.1,"목소리 낮게"),val,b("+",.1,"목소리 높게"));
-}
-// 빠르기·목소리 창은 누른 버튼 바로 밑에(2026-12-20 제이쌤: 아래에 뜨면 엄지가 위아래로 많이 움직여야 함). 바탕은 연하게
-// [적용] 규칙(2026-12-20 제이쌤, 화면 설정과 같게): 바꾸면 바로 미리 들려주고/보여 주고, [적용]을 눌러야 기준이 됨.
-// 적용 안 한 채 닫으려 하면(X·바깥·◁) "바꾼 설정을 취소할까요?" → 취소하면 열기 전 값으로
-function raApply(keys){
-  const DEF={raSpd:1,ttsSpd:1,ttsPitch:1};   // 값이 없으면 = 기본값(없음과 1배를 '바뀜'으로 보지 않게)
-  const snap=()=>JSON.stringify(keys.map(k=>st[k]??DEF[k]??""));let orig=snap();
-  const btn=el("button",{className:"apply-btn",disabled:true,textContent:"적용",onclick:()=>{orig=snap();btn.disabled=true;toast("적용했어요")}});
-  const dirty=()=>snap()!==orig,mark=()=>{btn.disabled=!dirty()};
-  const revert=()=>{JSON.parse(orig).forEach((v,i)=>{st[keys[i]]=v});stash("pos",st)};
-  const guard=()=>{$("#pop")._guard=()=>{if(!dirty())return true;askDiscard(()=>{orig=snap();closePop()},()=>{revert();closePop()});return false}};
-  return {btn,mark,guard};
-}
-function raPopTop(btn){   // btn = 카드 버튼이면 그 밑에(카드엔 위 메뉴가 없어요)
-  const p=$("#pop");$("#pop .box").classList.add("ra-pop");
-  p.style.setProperty("--ra-top",Math.round((btn&&cardV!==null?btn.getBoundingClientRect().bottom+8:$("header").getBoundingClientRect().bottom+6))+"px");p.classList.add("ra-top");$("#pop-backdrop").classList.add("lite");
-}
-function openRaSpeed(btn){
-  const ap=raApply(["raSpd"]),{row,reset}=speedRow("raSpd",ap.mark);
-  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},autoIcon(),"자동넘김 속도"),ap.btn,xBox(closePop)),
-    row,el("p",{className:"spd-note",textContent:"성경 읽기 자동넘김과 카드 자동읽기가 같은 빠르기예요. 🔊 소리를 켜면 목소리 빠르기를 따라가요."}),reset);
-  raPopTop(btn);ap.guard();
-}
-function openTtsSet(btn){
-  const lang=(btn&&cardV!==null?cardMode:st.mode)==="en"?"en":"ko",key=lang==="en"?"ttsVe":"ttsVk";
-  const ap=raApply(["ttsSpd","ttsPitch",key,"ttsEng","aiVm","aiV","aiQ"]);
-  const list=el("div",{className:"voice-list"});
-  const playing=()=>(raOn&&raVoice)||(autoOn&&autoVoice);
-  const sample=el("button",{type:"button",className:"spd-reset",textContent:"▶ 미리 듣기",onclick:()=>{
-    if(playing()){toast("읽는 중이에요 — 바꾼 것은 다음 절부터 들려요");return}
-    ttsSample(lang);
-  }});
-  const draw=()=>{
-    const vs=ttsVoices(lang),cur=st[key]||"";list.textContent="";
-    const opt=(label,name)=>el("button",{type:"button",className:"opt"+(cur===name?" on":""),textContent:label,onclick:()=>{st[key]=name;stash("pos",st);draw();ap.mark()}});
-    // 폰이 알려 주는 목소리가 1개 이하면(삼성 폰에 흔해요) '폰 기본'과 같은 목소리라 골라도 안 바뀌어요 → 버튼 대신 폰 설정에서 바꾸는 법(2026-12-20)
-    if(vs.length<=1){
-      if(st[key]){st[key]="";stash("pos",st);ap.mark()}
-      list.append(el("div",{className:"voice-one"},
-        el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
-        el("p",{},"폰의 음성 엔진을 ",el("b",{textContent:"구글"}),"로 바꾸면 남자 목소리 등 다른 목소리로 읽어요(한 번만 하면 돼요). 삼성 엔진은 폰 설정에서 골라도 앱에서는 기본 목소리로만 읽어요."),
-        // 순서는 눌러야 펼쳐져요(창이 길어지지 않게). 2026-12-20 제이쌤 폰(삼성)에서 이 순서로 남자 목소리 성공
-        el("details",{className:"voice-how"},el("summary",{textContent:"목소리 바꾸는 순서 보기"}),
-          el("ol",{},...[
-            "폰 설정 → 일반 → 글자 읽어주기",
-            "맨 위 '기본 엔진' 글자 부분(⚙ 말고 왼쪽)을 눌러요",
-            "'음성 인식 및 합성'(Google)을 골라요",
-            "그 줄 오른쪽 ⚙ → 음성 데이터 설치 → 한국어(대한민국)",
-            "목소리를 하나씩 들어 보고 마음에 드는 것을 골라요",
-            "이 앱을 완전히 껐다가 다시 켜요"].map(t=>el("li",{textContent:t}))),
-          el("p",{className:"spd-note",textContent:"엔진 목록에 구글이 없으면 Play 스토어에서 '음성 인식 및 합성'(Google LLC)을 설치해요. 위 목소리 높낮이를 낮게 해도 차분하게 들려요."}))));
-      return;
-    }
-    list.append(opt("폰 기본 목소리",""),...vs.map(v=>opt(v.name,v.name)));
-    list.append(el("p",{className:"spd-note",textContent:"고른 목소리로 안 바뀌면, 폰 설정 → 일반 → 글자 읽어주기에서 바꿔 보세요."}));
-  };
-  draw();
-  if(!ttsVoices(lang).length)ttsOnVoices(draw);
-  const {row,reset,fit}=speedRow("ttsSpd",ap.mark);
-  // AI 목소리(2026-12-24 제이쌤): 한글이면 [AI 목소리 | 기기 음성]. AI면 목소리(자동=책마다 | 고정)·품질, 기기 음성이면 예전처럼 높낮이·목소리 목록
-  const webPart=el("div",{},el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(ap.mark),el("b",{className:"spd-hd",textContent:"목소리"}),list);
-  const aiPart=el("div",{},ttsAiPart(ap.mark),el("p",{className:"ai-note",textContent:AI.notice}));
-  const showPart=()=>{const ai=lang==="ko"&&ttsAI();aiPart.hidden=!ai;webPart.hidden=ai};
-  showPart();
-  popup(el("div",{className:"x-head"},el("b",{className:"icon-heading ra-hd"},$("#read-tts svg").cloneNode(true),lang==="en"?"읽어 주기 (영어)":"읽어 주기"),ap.btn,xBox(closePop)),
-    row,el("div",{className:"spd-btns"},reset,sample),   // 자주 바꾸는 빠르기를 위에 — 자동넘김 창과 같은 자리(2026-12-20 제이쌤)
-    ...(lang==="ko"&&aiSupported()?[el("b",{className:"spd-hd",textContent:"목소리 종류"}),ttsEngSeg(()=>{fit();showPart();ap.mark()})]:[]),
-    aiPart,webPart);
-  raPopTop(btn);ap.guard();
-}
-holdPress($("#read-auto"),()=>openRaSpeed());
+// (2026-12-28 제이쌤) 길게 누르면 뜨던 '자동넘김 속도'·'읽어 주기' 창을 위 손잡이 설정창의 톱니 '속도·목소리' 상자(js/setpanel.js)와 하나로 합침.
+// btn = 카드 버튼이면 카드 위에, 아니면 누른 버튼이 있는 아래 메뉴 바로 위에. 바꾸면 [적용] 없이 바로
+function openTtsSet(btn){tfPanel.box("speed",btn&&cardV!==null?"card":"low")}
+holdPress($("#read-auto"),()=>openTtsSet());
 holdPress($("#read-tts"),()=>openTtsSet());

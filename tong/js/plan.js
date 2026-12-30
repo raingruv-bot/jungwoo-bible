@@ -13,8 +13,7 @@ function tongToday(){
 }
 const tongIdx=(b,c)=>tongToday().findIndex(x=>x[0]===b&&x[1]===c);
 
-// 통독모드는 한글로만 읽어요. 읽던 자리가 오늘 분량 밖이면 오늘 첫 장부터
-st.mode="ko";
+// 읽던 자리가 오늘 분량 밖이면 오늘 첫 장부터
 if(tongIdx(st.b,st.c)<0){const [b,c]=tongToday()[0];st.b=b;st.c=c}
 
 // 처음 안내 팝업(#hint)은 통독모드에선 당분간 안 띄움(2026-12-21 제이쌤 — 기능이 정해지면 다른 모습으로 다시)
@@ -38,7 +37,8 @@ function tongPart(){
 let tongLast=false;   // 다음 장이 없는 맨 끝 장(요한계시록 22장)을 다 읽음
 function tongLevel(b=st.b,c=st.c){
   const day=tongToday(),k=tongIdx(b,c),at=([b,c])=>TONG_LIST.findIndex(x=>x[0]===b&&x[1]===c);
-  return k>=0?(k+(tongLast?1:0))/day.length:at([b,c])>at(day.at(-1))?1:0;
+  // 오늘 분량을 지나 더 읽으면 '다음 날' 분량으로 다시 0부터(2026-12-27 황금 포도 — 금물은 포도알이 되어 빠져나감)
+  return k>=0?(k+(tongLast?1:0))/day.length:Math.max(0,at([b,c])-at(day[0]))%TONG_PLAN.per/TONG_PLAN.per;
 }
 function tongPaint(){
   if(typeof tfKey==="undefined"||tfKey!==st.b+":"+st.c)return;   // 장이 바뀌는 중(글이 아직 옛 장)
@@ -50,3 +50,24 @@ const tongSoon=()=>{if(tongRaf)return;tongRaf=requestAnimationFrame(()=>{tongRaf
 addEventListener("scroll",tongSoon,{passive:true});addEventListener("resize",tongSoon);
 new MutationObserver(tongSoon).observe($("#main"),{childList:true});
 tongSoon();
+
+/* ── 통독 기록 + 황금 포도(2026-12-27 제이쌤) ──
+   마친 '날짜 목록'만 저장해요(저장 이름 "tong:plan" = {done:["2026-12-27",…]}). 같은 날은 한 번만. 나중에 통독 일정도 이 칸에.
+   포도알 수 = 날짜 수. 전체 날 수 = 신약 260장 ÷ 하루 5장 = 52일(일정을 만들면 tongDays만 바꾸면 됨) */
+const tongDays=()=>Math.ceil(TONG_LIST.length/TONG_PLAN.per);
+const tongPlan=(()=>{const p=load("plan",{});return {...p,done:[...new Set(Array.isArray(p?.done)?p.done:[])]}})();
+const tongDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,"0")).join("-");   // 폰 시간으로 오늘
+// 이 장이 오늘 분량의 마지막 장이고, 오늘 포도알을 아직 안 받았나
+const tongDayEnd=(b=st.b,c=st.c)=>tongIdx(b,c)===tongToday().length-1&&!tongPlan.done.includes(tongDate())&&tongPlan.done.length<tongDays();
+let grapeTest=null;   // 시험 버튼으로 볼 때만 {done,days} — 저장 안 됨
+const grape=createGrape({orb:tongOrb,base:12,days:()=>grapeTest?.days??tongDays(),done:()=>grapeTest?.done??tongPlan.done.length});
+/* 오늘 분량을 마침(tong/js/flow.js tfAmenSaid): 날짜부터 저장하고(축하 중에 앱을 꺼도 포도알은 남음) 축하 화면 → [아멘] 뒤 다음 날 첫 장으로 */
+async function tongFinish(){
+  const nx=nextPlace(1),to=nx||[st.b,st.c];
+  grapeTest=null;tongPlan.done.push(tongDate());stash("plan",tongPlan);
+  tongOrb.fill(...to,GRAPE.fill);
+  await grape.finish(tongPlan.done.length);
+  if(!nx)tongLast=true;
+  tongOrb.fresh(...to,tongLevel(...to));
+  try{if(nx)await turn(1,true);else await render()}finally{tongOrb.free();tongSoon()}
+}

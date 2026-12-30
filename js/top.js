@@ -31,9 +31,11 @@ function topTurn([b,c],d){
   else topOrb.quiet(b,c,topLevel(b,c));
 }
 
-// 설정창: 세 칸 밑에 [한글|Eng] 줄(예전 위 메뉴의 버튼을 그대로 옮김)과 버전 줄
-const topExtra=el("div",{},el("div",{className:"sp-lang"},el("b",{textContent:"언어"}),$(".lang-split")),el("div",{className:"sp-ver"}));
-const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,
+// 설정창: 세 칸 밑에 역본 줄([역본설정][기준|대조], js/versions.js 2026-12-30), 내 기록 줄(js/backup.js), 버전 줄
+const topBible=bibleParts({open:()=>setPanel.box("bible"),close:()=>setPanel.close()});
+const topExtra=el("div",{},topBible.row,bkRow(),el("div",{className:"sp-ver"}));
+const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,bible:topBible.box,
   onOpen:()=>topExtra.lastChild.replaceChildren(verRow()),
   onResize:()=>{if(raOn)raRefit=true;else if(topSpot)readRestore(topSpot);topSoon()},   // 글자 크기·글꼴이 바뀌면 읽던 절이 제자리에
-  beforeDelete:()=>{if(raOn&&raVoice)$("#read-tts").onclick()}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤
+  lang:()=>ttsVer(),isVoice:()=>(raOn&&raVoice)||(autoOn&&autoVoice),
+  beforeDelete:()=>{if(raOn&&raVoice)$("#read-tts").onclick();if(autoOn&&autoVoice)cardTtsTap()}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤

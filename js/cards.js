@@ -25,14 +25,17 @@ let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardHintEn=false,cardDrawVe
 const initialHistoryState=history.state&&typeof history.state==="object"?history.state:{};
 let exitHistoryMarker=initialHistoryState[EXIT_HISTORY_KEY]||`exit-${Date.now()}-${++cardHistorySequence}`;
 if(!initialHistoryState[EXIT_HISTORY_KEY])history.pushState({...initialHistoryState,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
-const cardVerseCount=(b,c)=>Math.max(vCount("ko",b,c),vCount(cardMode,b,c));
+const cardVerseCount=vCount;
+const cardLang=()=>langOf(cardMode);   // cardMode = 카드에 보이는 역본(js/versions.js)
 /* 한글 카드(2026-12-19): 개역한글 "(N절에 포함되어 있음)" 절(23곳, 렘 32:4·5 등)은 앞 절과 한 카드로 묶음 — 리본 "3–5절", 아래 "3–5/44", 넘기면 6절.
    "(없음)" 절(신약 13곳, 마 18:11 등 — BSB도 빈칸)은 안내 카드: "이 절은 본문에 없어요" + 까닭 한 줄(가장 오래된 사본들에 없음). 읽기 화면은 원래 모양 그대로 */
 const INCL_RE=/^\(\s*\d+\s*절에\s*포함되어\s*있음\s*\)$/;
-const cardInc=(b,c,v)=>cardMode==="ko"&&INCL_RE.test(String(data.ko[b]?.[c]?.[v]||"").trim());
+// 다른 역본(2026-12-30)도 글이 이웃 절에 붙어 있는 빈 절은 한 카드로(js/versions.js verJoin: -1 = 앞 절에, 1 = 다음 절에)
+const cardInc=(b,c,v)=>cardMode==="ko"?INCL_RE.test(String(data.ko[b]?.[c]?.[v]||"").trim()):verJoin(cardMode,b,c,v)<0||v>0&&verJoin(cardMode,b,c,v-1)>0;
+const cardTextV=(b,c,v)=>{const z=cardEnd(b,c,v);for(let x=v;x<=z;x++)if(data[cardMode][b]?.[c]?.[x])return x;return v};   // 묶음에서 글이 들어 있는 절
 const cardHead=(b,c,v)=>{while(v>0&&cardInc(b,c,v))v--;return v};
 const cardEnd=(b,c,v)=>{const n=cardVerseCount(b,c);while(v+1<n&&cardInc(b,c,v+1))v++;return v};
-const cardNone=(b,c,v)=>String(data.ko[b]?.[c]?.[v]||"").trim()==="(없음)";
+const cardNone=(b,c,v)=>cardMode==="ko"?String(data.ko[b]?.[c]?.[v]||"").trim()==="(없음)":!data[cardMode][b]?.[c]?.[cardTextV(b,c,v)];
 /* 긴 책 제목만 작게(2026-12-17): 제목 글자 폭이 리본 띠의 글자 자리(리본 폭×60%)를 넘으면 딱 들어갈 만큼 줄여요 */
 function fitCardTitle(){
   const ref=$("#cards .cref"),text=ref?.querySelector(".ct")?.firstChild;
@@ -181,7 +184,7 @@ async function cardImageFile(){
 
   /* 글자는 화면에 실제로 보이는 위치·글꼴·굵기·자간을 그대로 재서 그려요 (화면 = 저장 이미지) */
   const ref=box.querySelector(".cref"),small=ref?.querySelector("small"),body=box.querySelector(".cbody");
-  const source=box.querySelector(mode==="ko"?".cko":".cen");
+  const source=box.querySelector(".cko,.cen");
   if(!ref||!small||!body||!source)throw new Error("Card verse is not ready");
   const titleNode=ref.querySelector(".ct").firstChild,smallNode=small.firstChild,verseNode=source.firstChild;
   const boxRect=box.getBoundingClientRect();
@@ -273,7 +276,7 @@ function downloadCard(file){
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function captureCard(){
-  if(cardNone(st.b,st.c,cardV)){toast(cardMode==="en"?"This verse has no text to capture":"이 절은 본문이 없어서 캡처하지 않아요");return}
+  if(cardNone(st.b,st.c,cardV)){toast(cardLang()==="en"?"This verse has no text to capture":"이 절은 본문이 없어서 캡처하지 않아요");return}
   const button=$("#card-capture");button.disabled=true;
   try{
     const sm=$("#cards .cref small"),smLeft=sm?.style.left||"";if(sm)sm.style.left="";   // 깃발 때문에 옮긴 작은 글씨는 캡처에선 가운데로(카드 형광펜)
@@ -293,7 +296,7 @@ function openCards(){
   history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
   cardV=hand?hand.v:sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
-  cardMenuOpen=false;cardMode=hand?hand.lang:"ko";cardHintEn=false;autoOn=false;autoVoice=false;autoStart=null;stopDragSelection();
+  cardMenuOpen=false;cardMode=hand?hand.lang:st.ver;cardHintEn=false;autoOn=false;autoVoice=false;autoStart=null;stopDragSelection();
   if(hand){autoOn=true;autoVoice=hand.voice;autoStart={b:st.b,c:st.c,v:cardHead(st.b,st.c,cardV)};autoSpinT0=document.timeline.currentTime;autoWake(true);autoFonts()}
   hideHint();
   const box=$("#cards");box.hidden=false;document.documentElement.style.overflow="hidden";
@@ -308,7 +311,7 @@ function openCards(){
 /* 카드 아래쪽에 6초 동안 뜨는 좌우(장)·상하(절) 안내. Eng 버튼을 누르면 영어로 다시 떠요
    (2026-12-21 제이쌤 나안) 가로 두 칸 = [금 동그라미 아이콘][굵은 결과 / 작은 방법], 아이콘은 손가락 동작 흉내(css/settings.css g-lr·g-ud) */
 function showCardHint(){
-  const box=$("#cards"),en=cardMode==="en";
+  const box=$("#cards"),en=cardLang()==="en";
   if(en)cardHintEn=true;
   clearTimeout(cardHintTimer);box.querySelector(".card-gesture-hint")?.remove();
   const hint=el("div",{className:"card-gesture-hint"},
@@ -333,7 +336,7 @@ function cardResize(delta){
 async function drawCard(dir){
   const drawVersion=++cardDrawVersion;
   stash("pos",st);
-  try{await Promise.all(["ko",...(cardMode==="en"?["en"]:[])].map(l=>book(l,st.b)))}catch{if(drawVersion===cardDrawVersion)toast("본문을 불러오지 못했어요");return}
+  try{await Promise.all([...new Set(["ko",cardMode])].map(l=>book(l,st.b)))}catch{if(drawVersion===cardDrawVersion)toast("본문을 불러오지 못했어요");return}
   if(cardV===null||drawVersion!==cardDrawVersion)return;
   cardV=cardHead(st.b,st.c,cardV);   // 묶인 절이면 묶음 첫 절로
   const {b,c}=st,v=cardV,end=cardEnd(b,c,v),none=cardNone(b,c,v),span=end>v?`–${end+1}`:"",box=$("#cards"),top=box.querySelector(".ctop"),reference=box.querySelector(".cref"),body=box.querySelector(".cbody"),bot=box.querySelector(".cbot");
@@ -342,34 +345,35 @@ async function drawCard(dir){
   box.classList.remove("menu-collapsed");   // 메뉴 줄은 설정 팝업으로 옮겼어요. 아래 절 번호는 늘 보여요(2026-12-17)
   top.textContent="";body.textContent="";bot.textContent="";box.querySelector(".cmore")?.classList.remove("on");   // 새 절이면 꺽쇠도 처음부터 다시 깜빡
   // 리본 안: 한글 모드는 한글 제목(아래 작게 영어), Eng 모드는 영어 제목(아래 작게 한글)
-  const enTitle=`${EN[b]} ${c+1}:${v+1}${span}`,koTitle=refKo(b,c,v).replace(/절$/,"")+span+"절";
-  reference.classList.toggle("en",cardMode==="en");
-  reference.replaceChildren(el("span",{className:"ct",textContent:cardMode==="en"?enTitle:koTitle}),el("small",{textContent:cardMode==="en"?koTitle:enTitle}));
+  const koCard=cardLang()==="ko",sub=koCard?"en":cardMode,enTitle=`${bookOf(sub,b)} ${c+1}:${v+1}${span}`,koTitle=refKo(b,c,v).replace(/절$/,"")+span+"절";
+  reference.classList.toggle("en",verClass(cardMode)==="en");reference.classList.toggle("ja",verClass(cardMode)==="ja");
+  reference.replaceChildren(el("span",{className:"ct",lang:cardLang(),textContent:koCard?koTitle:enTitle}),el("small",{textContent:koCard?enTitle:koTitle}));
   cardFlags();   // 형광펜·M 깃발(아래 '카드 형광펜')
   const backButton=el("button",{id:"card-back",className:"card-action",title:"읽기 화면으로 돌아가기",onclick:()=>cardBack()},cardIcon("back"));
   backButton.setAttribute("aria-label","읽기 화면으로 돌아가기");
   // 설정(톱니): 아래쪽 판(언어·글자 크기). 책·장은 리본 제목을 누르면(2026-12-17 나눔)
   const gear=$("#aa .gear-icon").cloneNode(true);
-  const menuButton=el("button",{className:"card-action card-gear",title:cardMode==="en"?"Settings":"설정",onclick:()=>{stopAuto();openCardSettings()}},gear);   // 설정을 열면 자동읽기 멈춤
-  menuButton.setAttribute("aria-label",cardMode==="en"?"Settings":"설정");
+  const menuButton=el("button",{className:"card-action card-gear",title:cardLang()==="en"?"Settings":"설정",onclick:()=>{stopAuto();openCardSettings()}},gear);   // 설정을 열면 자동읽기 멈춤
+  menuButton.setAttribute("aria-label",cardLang()==="en"?"Settings":"설정");
   const captureButton=el("button",{id:"card-capture",className:"card-action",title:"말씀 카드 캡처",onclick:captureCard},cardIcon("camera"));
   captureButton.setAttribute("aria-label","말씀 카드 캡처");
-  const autoButton=el("button",{id:"card-auto",className:"card-action",title:cardMode==="en"?"Auto-read":"자동읽기",onclick:()=>toggleAuto()},autoIcon());
-  autoButton.setAttribute("aria-label",cardMode==="en"?"Auto-read":"자동읽기");
+  const autoButton=el("button",{id:"card-auto",className:"card-action",title:cardLang()==="en"?"Auto-read":"자동읽기",onclick:()=>toggleAuto()},autoIcon());
+  autoButton.setAttribute("aria-label",cardLang()==="en"?"Auto-read":"자동읽기");
   // 🔊 읽어 주기(2026-12-20): 읽기 화면과 같은 [자동읽기( 🔊] 모양, 조금 작게. 길게 누르면 빠르기·목소리 창(두 화면 같은 값)
-  const ttsButton=el("button",{id:"card-tts",className:"card-action",title:cardMode==="en"?"Read aloud":"읽어 주기",onclick:cardTtsTap},$("#read-tts svg").cloneNode(true));
-  ttsButton.setAttribute("aria-label",cardMode==="en"?"Read aloud":"읽어 주기");
-  holdPress(autoButton,()=>autoOn&&autoVoice?openTtsSet(autoButton):openRaSpeed(autoButton));   // 🔊 읽는 중이면 읽어 주기 창(2026-12-22 제이쌤)holdPress(ttsButton,()=>openTtsSet(ttsButton));
+  const ttsButton=el("button",{id:"card-tts",className:"card-action",title:cardLang()==="en"?"Read aloud":"읽어 주기",onclick:cardTtsTap},$("#read-tts svg").cloneNode(true));
+  ttsButton.setAttribute("aria-label",cardLang()==="en"?"Read aloud":"읽어 주기");
+  for(const b of [autoButton,ttsButton])holdPress(b,()=>openTtsSet(b));   // 길게 누르기 = 속도·목소리 상자(2026-12-28 하나로 합침)
   const actions=el("div",{className:"card-actions"},backButton,el("span",{className:"card-ragrp"},autoButton,ttsButton),menuButton,captureButton);
   top.append(actions);
   const inner=el("div",{className:"cin"});
   // 처음 크기: 한글 27px(2026-12-17 30→27, 읽기 화면 크기와 무관), 영어 24.3px(27→24.3) × 영문 글꼴 겉보기 보정. 글꼴은 읽기 화면 설정을 따라요(굵기는 카드답게 늘 굵게)
-  const baseSize=cardMode==="ko"?CARD_BASE_PX:Math.round(CARD_EN_PX*((EFONTS.find(f=>f[0]===st.ef)||EFONTS[0])[3])*10)/10;
+  const baseSize=verClass(cardMode)!=="en"?CARD_BASE_PX:Math.round(CARD_EN_PX*((EFONTS.find(f=>f[0]===st.ef)||EFONTS[0])[3])*10)/10;
+  const miss=!!verMap[cardMode]?.miss?.[b]?.[`${c+1}:${v+1}`];
   const verseNode=none
     ?el("div",{className:"cko cnone",style:`font-size:${baseSize*cardFontScale}px`},
-        el("span",{className:"cnone-note",textContent:cardMode==="en"?"This verse is not in the text":"이 절은 본문에 없어요"}),
-        el("span",{className:"cnone-why",textContent:cardMode==="en"?"It is missing from the earliest manuscripts, so the BSB leaves it out.":"가장 오래된 사본들에 없어서 개역한글과 영어 BSB 모두 본문에서 뺐어요."}))
-    :el("div",{className:cardMode==="ko"?"cko":"cen",textContent:verse(cardMode,b,c,v),style:`font-size:${baseSize*cardFontScale}px`});
+        el("span",{className:"cnone-note",textContent:cardLang()==="en"?"This verse is not in the text":miss?"이 절은 시험 파일에 글이 빠졌어요":"이 절은 본문에 없어요"}),
+        el("span",{className:"cnone-why",textContent:cardLang()==="en"?"It is missing from the earliest manuscripts, so this translation leaves it out.":miss?"성서공회 본문 파일을 받으면 채워져요.":"가장 오래된 사본들에 없어서 본문에서 뺀 절이에요."}))
+    :el("div",{className:{ko:"cko",ja:"cko ja",en:"cen"}[verClass(cardMode)],lang:cardLang(),textContent:verse(cardMode,b,c,cardTextV(b,c,v)),style:`font-size:${baseSize*cardFontScale}px`});
   verseNode.dataset.base=baseSize;
   inner.append(verseNode);
   if(dir){const [fx,fy]={n:["0px","46px"],p:["0px","-46px"],cn:["70px","0px"],cp:["-70px","0px"]}[dir];inner.style.setProperty("--fx",fx);inner.style.setProperty("--fy",fy)}
@@ -399,8 +403,9 @@ function cardKeep(){chKeep(st.b,st.c,cardV>0||($("#cards .cbody")?.scrollTop||0)
    도는 동안: 화살표가 빙글빙글 + 버튼이 말씀 글자와 같은 박자(4초, verseFloat)로 살짝 숨쉼, 아래 "1/6" 뒤에 진행 알약이 차오름.
    손으로 넘기거나(절·장) 책·장 이동을 하면 멈춤. 멈춘 뒤 '뒤로'를 누르면 "어느 구절로 돌아갈까요?"(시작한 구절 / 멈춘 구절) */
 // 한 절 보여 주는 시간(초) = base + 글자 수 × 글자당 초(띄어쓰기는 안 셈), 짧아도 min초. 빠르기를 바꾸려면 여기 숫자만
-const AUTO_READ={base:1.5,ko:.19,en:.06,min:4,hold:2000};   // 한글 .19(.18 빠름 · .2·.21 느림, 제이쌤 2026-12-19), hold = 긴 절 끝 멈춤(ms, 3초 → 2초)
-const autoSecsBase=(text,lang)=>Math.max(AUTO_READ.min,AUTO_READ.base+String(text||"").replace(/\s/g,"").length*AUTO_READ[lang==="en"?"en":"ko"]);   // 1배 기준
+const AUTO_READ={base:1.5,ko:.19,en:.06,ja:.17,es:.06,fr:.06,min:4,hold:2000};   // 한글 .19(.18 빠름 · .2·.21 느림, 제이쌤 2026-12-19), hold = 긴 절 끝 멈춤(ms, 3초 → 2초)
+const autoPer=lang=>AUTO_READ[langOf(lang)];   // 글자당 초(lang = 역본 또는 언어)
+const autoSecsBase=(text,lang)=>Math.max(AUTO_READ.min,AUTO_READ.base+String(text||"").replace(/\s/g,"").length*autoPer(lang));   // 1배 기준
 const raSpeed=()=>st.raSpd||1;   // 읽는 빠르기 배율(자동넘김 버튼 길게 누르기, 2026-12-20) — 읽기 화면 자동넘김·카드 자동읽기 같이
 const autoSecs=(text,lang)=>autoSecsBase(text,lang)/raSpeed();
 let autoOn=false,autoVoice=false,autoStart=null,autoAnim=null,autoSpinT0=0,autoLock=null,autoBackNode=null;
@@ -428,15 +433,15 @@ function autoPaint(){
     spin.startTime=autoSpinT0;   // (위아래 둥실둥실은 뺌 — 🔊와 붙은 모양이 어긋나서, 2026-12-20 제이쌤)
   }
   // 🔊 켜짐(2026-12-20): 시간 대신 목소리가 끝나면 다음 절로. 읽기 화면에서 읽던 목소리는 끊지 않고 이어받아요(ttsNow)
-  const {b,c}=st,v=cardV,text=verse(cardMode,b,c,v),base=autoSecsBase(text,cardMode);
+  const {b,c}=st,v=cardV,tv=cardTextV(b,c,v),text=verse(cardMode,b,c,tv),base=autoSecsBase(text,cardMode);
   const speak=autoVoice&&!cardNone(b,c,v)&&!ttsSkip(text);
   const ms=(speak?base*ttsRatio:base/raSpeed())*1000;   // 목소리면 알약은 '예상' 시간(넘기는 건 목소리 끝)
   const a=autoAnim=fill.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:ms,fill:"forwards"});
   if(speak){
     const done=d=>{ttsLearn(d,base);setTimeout(()=>{if(autoOn&&autoVoice&&cardV===v&&st.b===b&&st.c===c)autoNext()},350)};   // 절 사이 숨 한 번
     const fail=e=>{autoVoice=false;ttsFailToast(e);if(autoOn)autoPaint()};
-    if(ttsNow&&ttsNow.lang===cardMode&&ttsNow.b===b&&ttsNow.c===c&&ttsNow.v===v){ttsNow.done=done;ttsNow.fail=fail}
-    else ttsPlay(cardMode,b,c,v,done,fail);
+    if(ttsNow&&ttsNow.lang===cardMode&&ttsNow.b===b&&ttsNow.c===c&&ttsNow.v===tv){ttsNow.done=done;ttsNow.fail=fail}
+    else ttsPlay(cardMode,b,c,tv,done,fail);
   }else a.finished.then(()=>{if(autoAnim===a&&autoOn&&cardV===v&&st.b===b&&st.c===c)autoNext()},()=>{});
   // 긴 절(한 화면을 넘으면) = 읽는 속도에 맞춰 스크롤(2026-12-19 제이쌤):
   //  처음 화면에 보이는 글자를 절반쯤 읽었을 때 천천히 스크롤 시작(눈이 화면 가운데쯤에 머물게) → 나머지 글자를 읽는 빠르기로 거의 일정하게 내림
@@ -449,7 +454,7 @@ function autoPaint(){
       plan={max:body.scrollHeight-body.clientHeight};
       const node=body.querySelector(".cko,.cen");
       if(!body.classList.contains("fits")&&plan.max>2&&node){
-        const per=AUTO_READ[cardMode==="en"?"en":"ko"]*1000*(speak?ttsRatio:1/raSpeed()),chars=String(verse(cardMode,b,c,v)||"").replace(/\s/g,"").length;
+        const per=autoPer(cardMode)*1000*(speak?ttsRatio:1/raSpeed()),chars=text.replace(/\s/g,"").length;
         const textH=node.offsetHeight||1,lineH=parseFloat(getComputedStyle(node).lineHeight)||textH;
         const seenH=Math.max(0,body.clientHeight-(node.getBoundingClientRect().top-body.getBoundingClientRect().top)-24);   // 처음 보이는 높이(아래 흐림 24px 빼고)
         const seen=Math.min(chars,chars*seenH/textH),line=chars*lineH/textH;
@@ -469,14 +474,14 @@ function autoPaint(){
   requestAnimationFrame(roll);
 }
 function autoNext(){
-  if(cardEnd(st.b,st.c,cardV)+1>=cardVerseCount(st.b,st.c)&&!nextPlace(1)){stopAuto();toast(cardMode==="en"?"This is the last verse":"마지막 절이에요");return}
+  if(cardEnd(st.b,st.c,cardV)+1>=cardVerseCount(st.b,st.c)&&!nextPlace(1)){stopAuto();toast(cardLang()==="en"?"This is the last verse":"마지막 절이에요");return}
   stepCard(1,true);
 }
 function toggleAuto(voice=false){
   if(autoOn){stopAuto();return}
   autoOn=true;autoVoice=voice;autoStart={b:st.b,c:st.c,v:cardV};autoSpinT0=document.timeline.currentTime;
   autoWake(true);autoPaint();autoFonts();
-  if(!st.raHint){st.raHint=1;stash("pos",st);toast(cardMode==="en"?"Long-press the auto-read or 🔊 button to change speed or voice":"자동읽기·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}
+  if(!st.raHint){st.raHint=1;stash("pos",st);toast(cardLang()==="en"?"Long-press the auto-read or 🔊 button to change speed or voice":"자동읽기·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}
 }
 // 카드 🔊: 꺼져 있으면 자동읽기와 함께 시작(이 절부터), 켜져 있으면 소리만 켜고/끔
 function cardTtsTap(){
@@ -518,7 +523,7 @@ async function cardBackReading(fromHistory){
   if(cur)cur.done=()=>{fin=true};
   autoOn=false;autoVoice=false;autoAnim?.cancel();autoAnim=null;   // 자동읽기만 끝(소리·화면 켜짐은 그대로 → stopAuto 안 부름)
   await closeCards(fromHistory);
-  if(st.mode!==lang)await setMode(lang);
+  if(st.ver!==lang)await setVers(lang,st.ver2===lang?st.ver:st.ver2);
   if(st.b!==b||st.c!==c||tab!=="read")return;
   const nx=fin?cardEnd(b,c,v)+1:v;
   if(nx>=cardVerseCount(b,c)){autoWake(false);return}   // 장 끝까지 다 읽었으면 그냥 멈춤
@@ -527,8 +532,8 @@ async function cardBackReading(fromHistory){
 function closeAutoBack(){autoBackNode?.remove();autoBackNode=null}
 async function openAutoBack(){
   if(autoBackNode||cardV===null)return;
-  const s=autoStart,en=cardMode==="en",here={b:st.b,c:st.c,v:cardV};
-  const ref=p=>en?`${EN[p.b]} ${p.c+1}:${p.v+1}`:refKo(p.b,p.c,p.v);
+  const s=autoStart,en=cardLang()==="en",here={b:st.b,c:st.c,v:cardV};
+  const ref=p=>verRefText(cardMode,p.b,p.c,p.v);
   const T=en?{t:"Go back",q:"Which verse should we return to?",a:"Where auto-read started",b:"Where it stopped"}:{t:"뒤로가기",q:"어느 구절로 돌아갈까요?",a:"자동넘김을 시작한 구절",b:"현재 멈춘 구절"};
   const node=autoBackNode=el("div",{id:"auto-back",onclick:e=>{if(e.target===node)closeAutoBack()}});
   await autoFonts(Object.values(T).join("")+ref(s)+ref(here));
@@ -584,7 +589,7 @@ function closeWheel(quiet){
   const wasSettings=wheelNode.classList.contains("card-settings");
   wheelNode.remove();wheelNode=null;
   if(wasSettings&&cardV!==null)layoutCard(false);
-  if(!quiet&&wasSettings&&cardV!==null&&cardMode==="en"&&!cardHintEn)showCardHint();
+  if(!quiet&&wasSettings&&cardV!==null&&cardLang()==="en"&&!cardHintEn)showCardHint();
 }
 function wheelColumn(label,onSettle){
   const list=el("div",{className:"wheel-list",role:"listbox"});
@@ -616,13 +621,16 @@ function wheelColumn(label,onSettle){
 /* 설정 팝업 아래칸(2026-12-17): 성경 한글/Eng, 글자 크기. 누르면 바로 뒤 카드에 반영(책·장은 [이동]을 눌러야) */
 function wheelOptions(en,onMode){
   const seg=el("div",{className:"wseg"}),pct=el("b"),gl=en?"a":"가",minus=el("button",{type:"button"},el("span",{className:"g-s",textContent:gl}),"−"),plus=el("button",{type:"button"},"+",el("span",{className:"g-l",textContent:gl}));   // 작게는 작은 글자, 크게는 큰 글자(영어 모드는 a)
-  const modes=[["ko","한글"],["en","Eng"]].map(([m,t])=>el("button",{type:"button",textContent:t,onclick:()=>{
+  // 카드에서 볼 역본(2026-12-30): 기준·대조 역본 + 개역한글 + 받아 둔 영어 하나. 이름은 짧게(한글 · Eng · 日本語 …, 영어가 둘이면 BSB · KJV)
+  const ids=[...new Set([st.ver,st.ver2,"ko",[st.ver,st.ver2,"en","kjv","web"].find(m=>langOf(m)==="en"&&verGot.has(m))])].filter(m=>m&&(verGot.has(m)||langs().includes(m)));
+  const many=ids.filter(m=>langOf(m)==="en").length>1,kos=ids.filter(m=>langOf(m)==="ko").length>1,short=m=>langOf(m)==="ko"?kos?VER[m].chip:"한글":many&&langOf(m)==="en"?m==="en"?"BSB":m.toUpperCase():VER[m].chip.split("(")[0];
+  const modes=ids.map(m=>el("button",{type:"button",textContent:short(m),onclick:()=>{
     if(cardMode===m)return;cardMode=m;sync();drawCard();onMode?.()}}));
   seg.append(...modes);
   minus.onclick=()=>cardResize(-.1).then(sync);plus.onclick=()=>cardResize(.1).then(sync);
   minus.setAttribute("aria-label",en?"Smaller text":"글자 작게");plus.setAttribute("aria-label",en?"Larger text":"글자 크게");
   function sync(){
-    modes.forEach((x,i)=>x.classList.toggle("on",cardMode===["ko","en"][i]));
+    modes.forEach((x,i)=>x.classList.toggle("on",cardMode===ids[i]));
     pct.textContent=Math.round(cardFontScale*100)+"%";minus.disabled=cardFontScale<=.7;plus.disabled=cardFontScale>=1.5;
   }
   sync();
@@ -640,7 +648,7 @@ function bookIcon(){
 /* 카드 설정(톱니, 2026-12-17): 화면 아래(말씀 밑, 아래 그림 위)에 언어·글자 크기 판. 말씀을 보면서 바로 바꿔요 */
 function openCardSettings(){
   if(cardV===null||wheelNode)return;
-  const en=cardMode==="en";
+  const en=cardLang()==="en";
   const x=xBox(()=>closeWheel(),en?"Close":"닫기","card");
   const panel=el("div",{className:"wheel-panel"+(en?" en":"")},
     el("div",{className:"wheel-title"},$("#aa .gear-icon").cloneNode(true),el("span",{textContent:en?"Settings":"설정"}),x),
@@ -655,13 +663,13 @@ function openWheel(keep){
   if(!keep||keep.b==null)keep=null;
   if(cardV===null||wheelNode)return;
   let shownBook=keep?keep.b:st.b;
-  const en=cardMode==="en";   // Eng 모드면 책 이름·버튼을 영어로
+  const en=cardLang()==="en";   // Eng 모드면 책 이름·버튼을 영어로
   const unitOf=b=>en?"":unit(b);
   const unitNode=el("span",{className:"wheel-unit",textContent:unitOf(st.b)});
   // 구약/신약(2026-12-17): 휠에는 고른 쪽 책만. 처음엔 지금 읽는 책이 있는 쪽, off = 그쪽 첫 책 번호
   const NT=39;let testa=keep?keep.testa:st.b<NT?"old":"new",off=testa==="old"?0:NT;
   const chapters=wheelColumn(i=>String(i+1),()=>{});
-  const books=wheelColumn(i=>en?EN[off+i]:KO[off+i],i=>{
+  const books=wheelColumn(i=>bookOf(cardMode,off+i),i=>{
     const b=off+i;if(b===shownBook)return;
     shownBook=b;unitNode.textContent=unitOf(b);chapters.fill(chCount(b),0);   // 책을 바꾸면 1장부터
   });
@@ -729,15 +737,15 @@ function sizeCardFlags(){
 function openCardMarks(){
   if(cardV===null||cardNone(st.b,st.c,cardV)||!canEdit())return;
   if(autoOn)stopAuto();   // 자동읽기 중이면 멈춤
-  const {b,c}=st,v=cardV,end=cardEnd(b,c,v),en=cardMode==="en";
+  const {b,c}=st,v=cardV,end=cardEnd(b,c,v),en=cardLang()==="en";
   const d=info(id(b,c,v)),now=d&&hasColor(d)?d.color:null,kept=!!d&&isKept(d);
   const done=job=>{closePop();Promise.resolve(job).then(()=>{cardFlags();refresh()})};
-  const title=en?`${EN[b]} ${c+1}:${v+1}${end>v?"–"+(end+1):""}`:refKo(b,c,v).replace(/절$/,"")+(end>v?"–"+(end+1):"")+"절";
+  const title=!(cardLang()==="ko")?`${bookOf(cardMode,b)} ${c+1}:${v+1}${end>v?"–"+(end+1):""}`:refKo(b,c,v).replace(/절$/,"")+(end>v?"–"+(end+1):"")+"절";
   const pal=el("div",{className:"pal"},...COLORS.map(([short,name],i)=>{const x=el("button",{textContent:short,className:now===i?"on":"",style:`background-color:var(--h${i});--hline:var(--l${i})`,onclick:()=>done(change(b,c,v,{color:i}))});x.setAttribute("aria-label",name+" 형광펜");return x}));
   const keep=el("button",{className:"cm-keep",onclick:()=>done(change(b,c,v,{n:!kept}).then(ok=>{if(ok)toast(kept?"마이노트에서 뺐어요":"마이노트에 담았어요")}))},el("b",{className:"m-chip",textContent:"M"}),kept?" 구절 빼기":" 구절 담기");
-  const copy=el("button",{onclick:async()=>{closePop();const L=en?"en":"ko";await book(L,b);
+  const copy=el("button",{onclick:async()=>{closePop();const L=cardMode;await book(L,b);
     const vs=[];for(let x=v;x<=end;x++)vs.push(x);
-    copyText(`${en?EN[b]:KO[b]} ${c+1}:${v+1}${end>v?"-"+(end+1):""}\n${vs.map(x=>data[L][b][c][x]||"").filter(Boolean).join(" ")}\n(${en?"BSB":"개역한글"})`)}},"복사");
+    copyText(`${bookOf(L,b)} ${c+1}:${v+1}${end>v?"-"+(end+1):""}\n${vs.map(x=>data[L][b][c][x]||"").filter(Boolean).join(langOf(L)==="ja"?"":" ")}\n(${VER[L].name})`)}},"복사");
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:title,style:"font-family:var(--ko)"})),xBox(closePop)),pal,
     el("div",{className:"row card-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep,copy));
 }

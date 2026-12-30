@@ -1,15 +1,16 @@
 /* 위 손잡이 바 + 내려오는 설정창 + 상세 상자(js/setpanel.js) — 2026-12-26 제이쌤 확정 시안 그대로 */
 html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고침'과 안 겹치게 */
-#sp-bar{position:relative;height:24px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#sp-bar::after{content:"";position:absolute;left:25%;right:25%;top:0;bottom:-9px}   /* 손가락이 잡기 쉽게 보이지 않는 자리를 조금 더 */
-#sp-bar i,#sp .pgrip i{width:54px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 30%,transparent);transition:background .2s,width .2s}
-@media(hover:hover){#sp-bar:hover i{background:#c49a3a;width:62px}#sp .pgrip:hover i{width:62px}}
+/* 손잡이(2026-12-28 제이쌤: 끌 때 폰 알림창이 내려옴): 화면 맨 위에서 20px 떨어뜨리고 넓게. 잡히는 자리는 구슬 옆부터 오른쪽 끝까지 */
+#sp-bar{position:relative;height:38px;box-sizing:border-box;padding-top:16px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#sp-bar::after{content:"";position:absolute;left:84px;right:0;top:0;bottom:-12px}   /* 손가락이 잡기 쉽게 보이지 않는 자리를 조금 더 */
+#sp-bar i,#sp .pgrip i{width:96px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 36%,transparent);transition:background .2s,width .2s}
+@media(hover:hover){#sp-bar:hover i{background:#c49a3a;width:104px}#sp .pgrip:hover i{width:104px}}
 #sp-bar.on i,#sp-bar.drag i{opacity:0}
 #sp-bar.nudge i{animation:spNudge .5s}
 @keyframes spNudge{30%{transform:translateY(5px)}60%{transform:translateY(-1px)}}
 #sp-bar:focus-visible,#sp .pgrip:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:8px}
 
-#sp-wrap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 25px);bottom:0;overflow:hidden;pointer-events:none;z-index:5}
+#sp-wrap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 39px);bottom:0;overflow:hidden;pointer-events:none;z-index:5}
 #sp{max-width:520px;margin:0 auto;transform:translateY(-105%);transition:transform .45s cubic-bezier(.2,.8,.3,1);color:var(--ink);font-family:var(--ui)}
 #sp.on{transform:none;pointer-events:auto}
 #sp.drag{transition:none}
@@ -54,8 +55,45 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 #sp-det{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + clamp(14px,(100dvh - 600px)*.4,80px));max-height:calc(100dvh - 28px);max-width:480px;margin:0 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;z-index:12;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:14px 16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.3);font-family:var(--ui);transform:translateY(-10px) scale(.97);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
 #sp-det::-webkit-scrollbar{display:none}
 #sp-det.on{transform:none;opacity:1;pointer-events:auto}
-#sp-det .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-#sp-det .dh b{font:800 17px/1 var(--ui)}
+/* 제목은 그대로 두고 .db만 스크롤(길 때). 좌우 여백까지 넓혀 고른 버튼 빛이 안 잘리게 */
+#sp-det{display:flex;flex-direction:column}
+#sp-det .db{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -16px -18px;padding:2px 16px 18px;border-radius:0 0 20px 20px}
+#sp-det .dh{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:0 16px 8px}
+/* 길게 눌러 연 상자: 아래 메뉴 바로 위(.low) / 카드 화면 위(.card) */
+#sp-det.low{top:auto;bottom:var(--lo,64px);max-height:calc(100dvh - var(--lo,64px) - 14px)}
+#sp-mask.card{z-index:25}#sp-det.card{z-index:27}
+#sp-det{-webkit-user-select:none;user-select:none}
+#sp-det .vo-hd.vo-hd{display:flex;align-items:center;justify-content:space-between}
+#sp-det button.vo-try{min-height:30px;padding:0 10px;border-radius:9px;font:700 12.5px/1 var(--ui)}
+#sp-det b.spd-hd.spd-hd{margin:7px 0 5px;font:700 13px/1.4 var(--ui);color:var(--muted)}
+#sp-det .lab.first{margin-top:2px}
+#sp-det .vo-hd.vo-hd{margin:9px 0 5px}
+#sp-det .ai-seg{margin-bottom:0}#sp-det .ai-seg+.ai-seg{margin-top:6px}#sp-det .ai-seg button.opt{min-height:38px}
+#sp-det button.del{white-space:nowrap}#sp-det .ai span{font-weight:500;word-break:keep-all;letter-spacing:-.02em}
+#sp-det .spd-note{margin:3px 2px 0;font-size:12px}
+#sp-det .dh b{display:flex;align-items:center;gap:7px;font:800 17px/1 var(--ui)}
+#sp-det .dh b svg{width:22px;height:22px;flex:none;fill:none;stroke:#b8862a;color:#b8862a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* 색상 상자 첫 줄: [해 토글 + 작은 안내][↻ 자동-폰설정] */
+#sp-det .sk{align-items:center}
+#sp-det .skt{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px}
+#sp-det .skt>small{font:500 11px/1.2 var(--ui);color:var(--muted);white-space:nowrap}
+#sp-det .skt .tip{display:none}   /* 바로 밑에 늘 안내가 있어서 */
+/* 장넘김 효과 미리 보기: 작은 화면 세 장(1 → 2 → 1), 2초에 두 번 넘어가고 처음 모습으로 끝남 */
+#sp-det button.opt[data-fx]{min-height:58px;gap:9px}
+#sp-det .fxv{position:relative;flex:none;width:32px;height:44px;border-radius:5px;overflow:hidden;border:1.5px solid color-mix(in srgb,var(--ink) 45%,transparent);background:var(--bg)}
+#sp-det .fxv i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 15px/1 var(--ui);color:var(--ink);background:var(--bg)}
+#sp-det .fxv i:nth-child(2){background:#e3c06a;color:#3b2a12}
+#sp-det .fxv i+i{transform:translateX(101%)}
+#sp-det .fxv.play i{animation:2s .25s cubic-bezier(.3,.7,.2,1) both}
+#sp-det .fxv.slide.play i:nth-child(1){animation-name:fxOut1}#sp-det .fxv.slide.play i:nth-child(2){animation-name:fxMid}
+#sp-det .fxv.cover.play i:nth-child(1){animation-name:fxBack1}#sp-det .fxv.cover.play i:nth-child(2){animation-name:fxMidC}
+#sp-det .fxv.play i:nth-child(3){animation-name:fxIn2}#sp-det .fxv.cover i:nth-child(3){--off:145%}
+#sp-det .fxv.cover.play i+i{box-shadow:-4px 0 8px rgba(0,0,0,.4)}
+@keyframes fxOut1{0%,10%{transform:none}42%,to{transform:translateX(-101%)}}
+@keyframes fxMid{0%,10%{transform:translateX(101%)}42%,56%{transform:none}88%,to{transform:translateX(-101%)}}
+@keyframes fxBack1{0%,10%{transform:none;filter:none}42%,to{transform:translateX(-25%);filter:brightness(.6)}}
+@keyframes fxMidC{0%,10%{transform:translateX(145%);filter:none}42%,56%{transform:none;filter:none}88%,to{transform:translateX(-25%);filter:brightness(.6)}}
+@keyframes fxIn2{0%,56%{transform:translateX(var(--off,101%))}88%,to{transform:none}}
 #sp-det button.x{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
 #sp-det .x svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 #sp-det .lab{font:700 13px/1.4 var(--ui);color:var(--muted);margin:14px 0 7px}
@@ -100,4 +138,44 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 #sp-det .prog i{display:block;height:100%;width:0;background:#d0a74c;transition:width .2s}
 #sp-det .ai{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 11px/1.3 var(--ui);color:var(--muted);margin-top:6px;min-height:30px}
 #sp-det button.del{min-height:30px;padding:6px 0 6px 6px;border:0;background:none;box-shadow:none;font:500 11px/1.3 var(--ui);color:var(--muted);text-decoration:underline}
+/* 메모 손글씨 네 가지(2026-12-29): 구글은 90조각으로 나눠 보내 몇 조각을 못 받으면(인터넷 끊김) 글자가 섞여 깨져 보임 → 앱 안 fonts/에 통째로. 글꼴 허락 글 = fonts/*-OFL.txt */
+@font-face{font-family:"Nanum Pen Script";src:url(../fonts/NanumPenScript.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Gamja Flower";src:url(../fonts/GamjaFlower.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Poor Story";src:url(../fonts/PoorStory.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Single Day";src:url(../fonts/SingleDay.woff2) format("woff2");font-display:swap}
 @media(prefers-reduced-motion:reduce){#sp,#sp-det,.tog i{transition:none}#sp-bar.nudge i{animation:none}}
+
+/* ── 역본 줄(js/versions.js, 2026-12-30 제이쌤): 왼쪽 [기준 | 대조] + 지금 고른 이름, 오른쪽 역본 칩. 아래에 받기 진행 막대 ── */
+.sp-vers{display:flex;gap:9px;margin-top:8px}
+.sp-vers button.vr-open{flex:0 0 37%;min-width:0;min-height:44px;height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--ui)}
+.vr-seg{flex:1;display:flex;min-width:0}
+.vr-seg button{flex:1 1 0;min-width:0;min-height:44px;height:44px;padding:0 3px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:800 14px/1 var(--ui)}
+.vr-seg button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 10.5px/1.15 var(--ui);opacity:.75}
+.vr-seg button:first-child{border-radius:12px 0 0 12px;border-right-width:.5px}.vr-seg button:last-child{border-radius:0 12px 12px 0;border-left-width:.5px}
+.vr-seg button.on{position:relative;z-index:1}
+.vr-tog.both button:first-child{clip-path:inset(-24px 0 -24px -24px)}.vr-tog.both button:last-child{clip-path:inset(-24px -24px -24px 0)}   /* 둘 다 켜졌을 때 가운데 이음매 */
+.vr-box{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+.vr-box .vr-seg{flex:none}
+.vr-box button.vr-src{min-height:38px;height:38px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font:700 13px/1 var(--ui)}
+.vr-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;min-width:0}
+.vr-chips button.vr-c{min-width:0;min-height:44px;height:44px;padding:0 2px;flex-direction:column;margin:0;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:3px;font:700 clamp(12px,3.8vw,14.5px)/1 var(--ui);letter-spacing:-.02em;white-space:nowrap}
+.vr-chips button.vr-c[hidden]{display:none}
+.vr-chips button.vr-c small{font:600 9.5px/1 var(--ui);opacity:.72}.vr-chips button.vr-c small:empty{display:none}
+.vr-chips button.vr-c:disabled{opacity:.36}
+.vr-prog{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;font:600 12px/1.4 var(--ui);color:var(--ink)}
+.vr-prog[hidden]{display:none}
+.vr-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.vr-bar i{display:block;height:100%;width:0;background:#d0a74c;transition:width .2s}
+.vr-prog button.vr-again{min-height:32px;height:32px;padding:0 12px;display:flex;align-items:center;justify-content:center;font:700 12.5px/1 var(--ui)}
+.src-list p{margin:12px 0 0;overflow-wrap:anywhere}.src-list b{display:block;font:700 14px/1.4 var(--ui)}.src-list small{display:block;margin-top:2px;font:400 12.5px/1.5 var(--ui);color:var(--muted)}
+/* 대조역본 = 절마다 아래 작은 글씨 / 일본어 글자 모양 / 원래 절 번호(장·절 나눔이 다른 곳만 작게) */
+.v p.ja,.card>p.ja{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","Yu Mincho","MS Mincho",serif;font-weight:400;word-break:normal;line-break:strict}
+#main p.sub{opacity:.72;margin-top:2px;margin-bottom:0;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));padding-left:calc(1.5px + var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}
+#main p.sub.ko,#main p.sub.ja{font-size:var(--esize,17px);line-height:1.55;padding-left:calc(1.5px + var(--size) * .04)}
+#main .card>p.sub{padding-left:calc(5.5px + var(--size) * .04)}
+#main p[data-rf]::before{content:attr(data-rf);margin-right:.35em;font:600 .62em/1 var(--ui);color:var(--muted);vertical-align:.25em}
+.cref.ja{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","Yu Mincho",serif;letter-spacing:.02em}.cref.ja small{font-family:"Hahmlet",serif}
+.cko.ja{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","Yu Mincho","MS Mincho",serif;font-weight:400;word-break:normal;line-break:strict}
+#tf-ear.dt,#tf-tts.dt,nav .wrap>button#read-tts.dt{opacity:.4}   /* 읽어주기·음성인식 = 역본을 하나만 켰을 때만(음성인식은 한글만)(2026-12-30) */
+.sp-lang{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border-radius:13px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.sp-lang>b{flex:none;font:800 14.5px/1 var(--ui)}
+.sp-bk .bk-btns{display:flex;gap:6px;flex:1;max-width:190px;margin-left:auto}.sp-bk .bk-btns button{flex:1;min-width:0;height:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;font:700 13.5px/1 var(--ui);white-space:nowrap}

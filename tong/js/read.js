@@ -10,7 +10,7 @@ function paintRow(row,v){
   row.setAttribute("aria-pressed",sel.has(v));
   const box=row.lastChild;
   box.querySelectorAll(".memo").forEach(x=>x.remove());
-  const m=d?.memo,p=box.querySelector("p."+langs()[0]);   // 메모는 맨 위 구절(한글이 있으면 한글) 바로 밑에
+  const m=d?.memo,p=box.querySelector("p");   // 메모는 맨 위 구절(기준역본) 바로 밑에
   if(m&&p)p.after(...MKEY.filter(k=>m[k]).map(k=>el("button",{className:"memo m"+MKEY.indexOf(k),textContent:m[k]})));
 }
 function paintBar(){
@@ -213,24 +213,24 @@ async function render(focusVerse){
   $("header").hidden=tab!=="read";
   paintBar();
   if(tab==="notes")return renderNotes();
-  const want=st.b+":"+st.c+":"+st.mode;
+  const now=()=>st.b+":"+st.c+":"+langs(),want=now();
   try{await Promise.all(["ko",...langs()].map(l=>book(l,st.b)))}catch{return fail()}
-  if(tab!=="read"||want!==st.b+":"+st.c+":"+st.mode)return;
+  if(tab!=="read"||want!==now())return;
   const {b,c}=st;
   paintHead();
   const main=$("#main");main.textContent="";
-  main.append(el("h1",{textContent:st.mode==="en"?`${EN[b]} ${c+1}`:refKo(b,c)}));
+  main.append(el("h1",{textContent:verTitle(st.ver,b,c),lang:langOf(st.ver)}));
   for(let v=0;v<verseCount(b,c);v++){
     const box=el("div");
-    for(const l of langs())box.append(el("p",{className:l,textContent:verse(l,b,c,v)}));
-    const row=el("div",{className:"v"+(st.mode==="both"?" pair":""),tabIndex:0},el("span",{className:"n"+(v+1>=100?" n3":""),textContent:v+1}),box);
+    langs().forEach((l,i)=>box.append(verPara(l,b,c,v,i>0)));
+    const row=el("div",{className:"v"+(st.ver2?" pair":""),tabIndex:0},el("span",{className:"n"+(v+1>=100?" n3":""),textContent:v+1}),box);
     row.setAttribute("role","button");
     bindRow(row,v);paintRow(row,v);
     main.append(row);
   }
-  // 장 맨 아래(2026-12-17): ESV 링크는 빼고 오른쪽에 [다음 장으로 ›]만. 출처는 한글·영어 한 줄씩
+  // 장 맨 아래(2026-12-17): ESV 링크는 빼고 오른쪽에 [다음 장으로 ›]만. 출처는 보이는 역본마다 한 줄씩
   const nx=el("button",{className:"next-ch",textContent:"다음 장으로 ›",disabled:$("#next").disabled,onclick:()=>step(1)});
-  main.append(el("div",{className:"foot"},nx),el("p",{className:"note"},"한글: 개역한글",el("br"),"영어: Berean Standard Bible(BSB)"));
+  main.append(el("div",{className:"foot"},nx),el("p",{className:"note"},...langs().flatMap((l,i)=>[i?el("br"):"",`${LANG_INFO[langOf(l)].name}: ${VER[l].name}`])));
   paintFindMarks();   // 검색에서 왔으면 찾은 낱말에 연한 형광 표시
   tfChapter();   // 통독 흐름: 아멘 알약·줄·체크 동그라미(tong/js/flow.js)
   if(focusVerse!==undefined)main.querySelectorAll(".v")[focusVerse]?.scrollIntoView({block:"center"});
@@ -333,6 +333,8 @@ async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터,
     navigator.vibrate?.(8);
     if(!calm.matches&&st.fx==="cover"){await coverTurn(m,d,goP);return}
     if(!calm.matches){
+      // 밀기 중엔 장이 화면 옆으로 나가 폰이 화면을 넓게 잡아 구슬·작은 포도송이가 밀렸음 → 옆을 잘라요(성경읽기 2026-12-22와 같은 방법)
+      document.documentElement.style.overflowX=document.body.style.overflowX="clip";
       await waitFor(m.animate([{transform:`translateX(${d>0?-70:70}%)`,opacity:0}],{duration:200,easing:"ease-in",fill:"forwards"}));
     }
     await goP();
@@ -341,7 +343,7 @@ async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터,
       m.getAnimations().forEach(x=>{if(x!==a)x.cancel()});m.style.transform=m.style.opacity="";
       await waitFor(a);
     }
-  }finally{clearFx(m);turning=false}
+  }finally{clearFx(m);turning=false;document.documentElement.style.overflowX=document.body.style.overflowX=""}
 }
 /* 읽기 화면 두 손가락 확대·축소: 한글·메모·영어가 같은 비율로 천천히.
    오동작을 줄이려고 두 손가락이 PINCH_DELAY 동안 닿아 있어야 시작해요(기다리는 동안은 스크롤·선택·넘기기 안 함).

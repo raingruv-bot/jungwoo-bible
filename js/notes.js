@@ -5,8 +5,8 @@ async function verseText(b,c,vs){
   await Promise.all(langs().map(l=>book(l,b)));
   const range=vs.length>1&&vs[vs.length-1]-vs[0]===vs.length-1?`${vs[0]+1}-${vs[vs.length-1]+1}`:vs.map(v=>v+1).join(",");
   return langs().map(l=>{
-    const body=vs.map(v=>(vs.length>1?`${v+1} `:"")+(data[l][b][c][v]||"")).join("\n");
-    return `${l==="en"?EN[b]:KO[b]} ${c+1}:${range}\n${body}\n(${l==="en"?"BSB":"개역한글"})`;
+    const body=vs.map(v=>(vs.length>1?`${v+1} `:"")+(data[l][b][c][v]||verse(l,b,c,v))).join("\n");
+    return `${bookOf(l,b)} ${c+1}:${range}\n${body}\n(${VER[l].name})`;
   }).join("\n\n");
 }
 async function copyText(t){
@@ -41,8 +41,6 @@ async function renderNotes(){
   // 담아 둔 구절이 있는 책만 받아요(2026-12-18)
   const need=[st.b,...[...saved.values()].map(d=>d.b).filter(b=>Number.isInteger(b)&&b>=0&&b<66)];
   try{await Promise.all(["ko",...langs()].map(l=>books(l,need)))}catch{return fail()}
-  // 한글 본문에 없는 절(영어에만 있는 절)을 담아 두었으면 영어 본문도 불러와요(화면을 비우기 전에)
-  if(!langs().includes("en")&&[...saved.values()].some(d=>!data.ko[d.b]?.[d.c]?.[d.v])){try{await books("en",need)}catch{}}
   if(tab!=="notes")return;
   const m=$("#main");m.textContent="";
   // 위 구간(제목·고르기 버튼·깃발+정렬 탭)은 화면 위에 붙어 있고, 아래 목록만 스크롤돼요
@@ -67,9 +65,7 @@ async function renderNotes(){
   if(col&&!ready){m.append(el("p",{className:"note",textContent:"마이노트를 불러오는 중이에요…"}));if(!saved.size)return}
   if(undo){const [k,old]=undo;m.append(el("button",{className:"undo-glow",textContent:"방금 빼기 한거 다시 담기",onclick:()=>{undo=null;put(k,old);refresh()}}))}
   const match=d=>filter==="all"?true:filter==="kept"?isKept(d):filter==="memo"?hasMemo(d):d.color===filter;
-  // 한글이나 영어 중 한쪽에라도 있는 절이면 보여요(예: 고후 13:14는 영어에만 있음). 영어를 안 불러왔으면 필요할 때만 불러와요
-  const inKo=d=>!!data.ko[d.b]?.[d.c]?.[d.v],inEn=d=>!!data.en?.[d.b]?.[d.c]?.[d.v];
-  const list=[...saved].filter(([,d])=>match(d)&&(inKo(d)||inEn(d)))
+  const list=[...saved].filter(([,d])=>match(d)&&d.v<vCount(d.b,d.c))
     .sort((x,y)=>order==="recent"?y[1].t-x[1].t:x[1].b-y[1].b||x[1].c-y[1].c||x[1].v-y[1].v);
   if(!list.length)m.append(el("p",{className:"note",textContent:"여기는 아직 비어 있어요. 읽기 화면에서 구절을 선택해 형광펜으로 색칠하면 여기에서 볼 수 있어요."}));
   const removeLabel="빼기";
@@ -77,9 +73,9 @@ async function renderNotes(){
     const {b,c,v}=d;
     // 메모는 장·절에 하나. 맨 위 구절(한글이 보이면 한글) 바로 밑에 붙여요
     const memos=MKEY.flatMap((k,i)=>d.memo?.[k]?[el("div",{className:"memo m"+i,textContent:d.memo[k]})]:[]);
-    const shownLangs=langs().filter(l=>!!data[l]?.[b]?.[c]?.[v]);   // 본문이 있는 언어만(한쪽에만 있는 절)
-    const verses=(shownLangs.length?shownLangs:["en"]).flatMap((l,i)=>{
-      const p=el("p",{className:l,textContent:verse(l,b,c,v)});
+    const shownLangs=langs().filter(l=>!!data[l]?.[b]?.[c]?.[v]);   // 본문이 있는 역본만
+    const verses=(shownLangs.length?shownLangs:["ko"]).flatMap((l,i)=>{
+      const p=verPara(l,b,c,v,i>0);
       if(hasColor(d)){p.style.backgroundColor=`var(--h${d.color})`;p.style.setProperty("--hline",`var(--l${d.color})`)}
       return i===0?[p,...memos]:[p];
     });
