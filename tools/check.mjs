@@ -153,7 +153,8 @@ await check("1-6", "자동넘김·🔊 길게 누르기 → 톱니와 같은 자
   await tap("#sp-det [data-spd='1.4']"); await sleep(200); await tap("#sp-det [data-spd='1']"); await sleep(200); await tap("#sp-det [data-a=x]"); await sleep(400);
   ok(await ev(`return raOn&&raVoice&&!setPanel.isOpen`), "읽는 중에 상자를 열고 닫았더니 읽기가 멈춤");
   await tap("#read-tts"); await sleep(300);
-  ok(await ev(`return raOn&&!raVoice`), "🔊를 다시 눌렀을 때 소리만 꺼지지 않음");
+  ok(await ev(`return !raOn&&!raVoice&&!ttsNow&&!document.querySelector("#read-auto").classList.contains("run")`), "🔊를 다시 눌렀을 때 자동넘김까지 함께 꺼지지 않음");
+  await tap("#read-tts"); await sleep(400); ok(await ev(`return raOn&&raVoice`), "껐다가 다시 눌러도 안 켜짐");
   await touch("touchStart", 3, 300); await sleep(60); await touch("touchEnd", 3, 300); await sleep(400);
   ok(!(await ev(`return raOn`)), "만져도 안 멈춤");
   await ev(`window.scrollTo(0,0);return 1`);
@@ -181,6 +182,13 @@ await check("1-7", "🔊 읽는 중 [카드로 읽기] → 카드가 그 절부�
   ok(await ev(`return document.querySelector("#cards").hidden&&raOn&&raVoice`), "뒤로 와서 이어 읽지 않음");
   await touch("touchStart", 3, 300); await sleep(60); await touch("touchEnd", 3, 300); await sleep(400);
   ok(!(await ev(`return raOn||autoOn`)), "만져도 안 멈춤");
+  // 카드 🔊도 다시 누르면 자동읽기까지 함께 꺼짐, 자동읽기만 켜져 있으면 소리를 붙임(2026-12-30)
+  const cardOn = () => ev(`return [autoOn,autoVoice,!!ttsNow,!!document.querySelector("#card-auto.on"),!!document.querySelector("#card-tts.on")].map(Number).join("")`);
+  await tap("nav button.card-go"); await sleep(300); await tap("#card-tts"); ok((await cardOn()).startsWith("11"), "카드 🔊가 안 켜짐");
+  await tap("#card-tts"); ok(await cardOn() === "00000", "카드 🔊를 다시 눌러도 자동읽기까지 안 꺼짐: " + await cardOn());
+  await tap("#card-auto"); ok((await cardOn()).startsWith("10"), "카드 자동읽기만 켜기가 안 됨"); await tap("#card-tts"); ok((await cardOn()).startsWith("11"), "자동읽기에 소리가 안 붙음");
+  await tap("#card-tts"); ok(await cardOn() === "00000", "소리를 붙였다가 꺼도 자동읽기까지 안 꺼짐"); await tap("#card-back"); await sleep(500);
+  ok(await ev(`return document.querySelector("#cards").hidden&&!raOn`), "끈 뒤 뒤로 가면 카드가 안 닫히거나 읽기가 다시 켜짐");
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
@@ -617,9 +625,14 @@ await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 
   await ev(`document.querySelector("#tf-ear").click()`); ok(await off() && !(await ev(`return listenOn()`)), "음성인식 중에 다시 눌러도 자동넘김이 안 꺼짐");
   await ev(`st.ttsEng="web";speechSynthesis.speak=()=>{};document.querySelector("#tf-tts").click()`); ok(await lcd() === "읽어주기 중", "읽어주기가 안 켜짐");
   await ev(`document.querySelector("#tf-tts").click()`); ok(await off(), "읽어주기 중에 다시 눌러도 자동넘김이 안 꺼짐");
-  await ev(`await setVers("ko","en");document.querySelector("#tf-tts").click();return 1`); ok(await off() && await ev(`return document.querySelector("#tf-tts").classList.contains("dt")`), "역본을 둘 다 켰는데 읽어주기가 눌림");
-  await ev(`document.querySelector("#tf-ear").click();return 1`); ok(await off() && await ev(`return !listenOn()&&document.querySelector("#tf-ear").classList.contains("dt")`) && (await text("#toast")).includes("음성인식은"), "역본을 둘 다 켰는데 음성인식이 눌림");
-  await ev(`await setVers("ko","");return 1`); ok(!(await ev(`return !!document.querySelector("#tf-tts.dt,#tf-ear.dt")`)), "하나만 켜도 읽어주기·음성인식이 흐림");
+  // 역본은 하나만(2026-12-30 제이쌤): [역본설정][한국어 - 개역한글], 상자엔 음성인식 되는 역본만, 성경읽기의 기준·대조는 그대로
+  await ev(`const L=JSON.parse(localStorage.look);Object.assign(L,{ver:"es",ver2:"ko",vA:"es",vB:"ko"});localStorage.look=JSON.stringify(L);document.querySelector(".vr-open").click();return 1`);
+  ok(await text(".sp-vers .vr-now") === "한현재개역한글" && await text(".sp-vers .vr-open") === "역본 설정" && !(await ev(`return !!document.querySelector("button.vr-now")`)) && !(await ev(`return !!document.querySelector(".vr-tog,.vr-box .vr-seg")`)), "통독 역본 칸이 [역본 설정][(한) 현재 개역한글]이 아님: " + await text(".sp-vers"));
+  ok(await ev(`const c=[...document.querySelectorAll(".vr-box .vr-c")].map(b=>b.dataset.ver);return ["ko","en","kjv","web","ja"].every(v=>c.includes(v))&&!c.includes("es")&&!c.includes("fr")`), "음성인식 되는 역본만 나오지 않음");
+  await click('.vr-box .vr-c[data-ver="en"]'); await until(`return document.querySelector("#main .v p").dataset.ver==="en"&&document.querySelector("#main .v").querySelectorAll("p").length===1`, 40000, "BSB로 바뀌기");
+  ok(await text(".sp-vers .vr-now") === "영현재BSB", "고른 역본이 안 보임: " + await text(".sp-vers .vr-now"));
+  ok(await ev(`const L=JSON.parse(localStorage.look);return L.ver+L.ver2+L.vA+L.vB+st.ver2`) === "eskoesko", "통독에서 역본을 바꿨더니 성경읽기의 기준·대조가 바뀜");
+  await ev(`tfPanel.close();await setVers("ko");return 1`);
   // 영어·일본어 역본도(2026-12-30): 구글이 적어 주는 모양(소문자·부호 없음·조금 틀림, 일본어는 가나 대신 한자)으로 들려줌
   for (const [ver, lang, heard, want] of [["en", "en-US", ["call sylvanas and timothy to the church of the thessalonians in god the father and the lord jesus christ grace and peace to you", "we always thank god for all of you remembering you in our players"], "1,2"], ["kjv", "en-US", ["paul and silvanus and timotheus unto the church of the thessalonians which is in god the father and in the lord jesus christ grace be unto you and peace from god our father and the lord jesus christ"], "1"], ["ja", "ja-JP", ["パウロとシル ワノとテモテから父なる神と主イエスキリストとにある テサロニケ人たちの教会へ 恵と平安とが あなた方にあるように", "私たちは犬の時にあなた方を覚え あなた方一同のことをいつも神に感謝し"], "1,2"]]) {
     await ev(`tfSetMode("man");await verGet("${ver}");SR=null;await setVers("${ver}","");await go(51,0,0);scrollTo(0,0);return 1`); await sleep(900); const g0 = await green();
@@ -628,7 +641,7 @@ await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 
     for (const h of heard) { await ev(`await readOut(${JSON.stringify(h)});return 1`); await sleep(900); }
     ok(await ev(`return tfCur`) === heard.length && await ev(`return [...CSS.highlights.get("tf-heard")].map(String).join("").length`) > 60, ver + ": 읽어도 다음 절로 안 가거나 초록이 없음(" + await ev(`return tfCur`) + ", 체크 " + g0 + " → " + await green() + ")");
   }
-  await ev(`tfSetMode("man");await verGet("es");await setVers("es","");document.querySelector("#tf-ear").click();return 1`); ok(await off() && (await text("#toast")).includes("한글·영어·일본어"), "스페인어인데 음성인식이 눌림"); await ev(`await setVers("ko","");return 1`);
+  await ev(`tfSetMode("man");await setVers("ko","");return 1`);
 });
 
 // 결과

@@ -255,7 +255,7 @@ function nickButton(n){
 }
 // 어느 역본에서 찾나(2026-12-30): 한글 = 켜 둔 한글 역본(koVer), 가나·한자 = 口語訳, 알파벳 = 화면에 켜 둔 역본(없으면 받아 둔 것 중 첫째, 그것도 없으면 BSB 받기 안내)
 const LATIN=/[a-zà-ÿœ]/i,KANA=/[぀-ヿ㐀-鿿]/;
-const verReady=id=>verGot.has(id)||langs().includes(id);
+const verReady=id=>verOnly(id)&&verGot.has(id)||langs().includes(id);
 function qVers(q){
   if(/[가-힣ㄱ-ㅎ]/.test(q))return [koVer()];
   if(KANA.test(q))return ["ja"];

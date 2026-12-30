@@ -148,6 +148,13 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 /* ── 역본 줄(js/versions.js, 2026-12-30 제이쌤): 왼쪽 [기준 | 대조] + 지금 고른 이름, 오른쪽 역본 칩. 아래에 받기 진행 막대 ── */
 .sp-vers{display:flex;gap:9px;margin-top:8px}
 .sp-vers button.vr-open{flex:0 0 37%;min-width:0;min-height:44px;height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--ui)}
+/* 통독모드: 지금 역본을 보여 주는 창(아래 메뉴 #tf-lcd와 같은 모양, tong/css/flow.css) */
+.sp-vers .vr-now{--led:#f3d27a;flex:1;min-width:0;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 10px;border-radius:22px 9px 9px 22px;background:linear-gradient(180deg,#23272e,#343841);border:1px solid #16191d;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 var(--button-highlight);user-select:none;-webkit-user-select:none}
+.vr-now i{flex:none;width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 15px/1 var(--ui);background:color-mix(in srgb,var(--led) 16%,transparent);color:var(--led);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--led) 45%,transparent))}
+.vr-now span{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.vr-now small{font:500 11px/1 var(--ui);color:#a3a8b2}
+.vr-now b{font:800 15px/1.2 var(--ui);color:var(--led);text-shadow:0 0 6px color-mix(in srgb,var(--led) 50%,transparent)}
+.sp-vers .vr-open svg{flex:none;width:16px;height:16px;margin:0}
 .vr-seg{flex:1;display:flex;min-width:0}
 .vr-seg button{flex:1 1 0;min-width:0;min-height:44px;height:44px;padding:0 3px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:800 14px/1 var(--ui)}
 .vr-seg button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 10.5px/1.15 var(--ui);opacity:.75}

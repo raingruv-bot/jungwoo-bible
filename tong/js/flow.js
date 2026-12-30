@@ -111,7 +111,7 @@ function tfPaint(){
   tfLine.classList.toggle("on",run&&tfState!=="idle");
   if(!run||!["end","done"].includes(tfState))tfLine.classList.remove("wide");
   $("#tf-auto").classList.toggle("blink",run&&(tfState==="wait"||tfCan||!!tfPauseAt||tfMode==="ear"&&tfEarIdle));$("#tf-ear").classList.toggle("blink",tfMode==="ear"&&tfEarIdle);   // 체크 기다림·잠깐 멈춤·음성인식 대기 = 자동넘김 버튼도 깜빡
-  verDim($("#tf-tts"),verBoth());verDim($("#tf-ear"),verBoth()||!vfCan(langOf(st.ver)));   // 음성인식은 한글·영어·일본어(2026-12-30, js/voice-follow.js VF_LANG)
+
   tongSoon();
 }
 function tfSetMode(m){
@@ -132,10 +132,8 @@ function tfSetMode(m){
   if(m==="ear"){tfEarFrom(["end","done"].includes(tfState)?tfRows().length:tfCur);tfEarOpen()}
 }
 $("#tf-auto").onclick=()=>tfSetMode(tfMode==="man"?"auto":"man");
-$("#tf-tts").onclick=()=>{if(verBoth()&&tfMode!=="tts"){verOneToast();return}if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"man":"tts")};   // 켜진 버튼을 다시 누르면 자동넘김까지 함께 꺼짐(2026-12-29 제이쌤)
+$("#tf-tts").onclick=()=>{if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"man":"tts")};   // 켜진 버튼을 다시 누르면 자동넘김까지 함께 꺼짐(2026-12-29 제이쌤)
 $("#tf-ear").onclick=()=>{
-  if(verBoth()&&tfMode!=="ear"){verOneToast("음성인식은");return}   // 읽어주기처럼 역본을 하나만 켰을 때만(2026-12-30 제이쌤)
-  if(!vfCan(langOf(st.ver))){toast("음성인식은 한글·영어·일본어 역본일 때만 돼요",3500);return}
   if(tfMode==="ear"){tfSetMode("man");return}   // 자동넘김까지 함께 꺼짐
   if(!listenReady()){toast("이 브라우저는 목소리를 못 알아들어요. 크롬에서 열어 주세요",4000);return}
   if(st.tfEarHint===2){tfSetMode("ear");return}

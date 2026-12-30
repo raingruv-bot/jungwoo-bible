@@ -18,9 +18,11 @@ const titleIcon=id=>{const svg=$(`#${id} svg`).cloneNode(true);svg.removeAttribu
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 /* 화면 색·글꼴·크기·속도·목소리는 일반읽기와 통독모드가 같이 써요(2026-12-26 제이쌤). 저장 이름 "look".
    읽던 자리 등 나머지는 pos(통독은 tong:pos)에 따로. 새 설정을 같이 쓰려면 LOOK_KEYS에 이름만 더하면 돼요 */
-const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol","ver","ver2","vA","vB","ttsVj","ttsVs","ttsVf"];
+const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol","ttsVj","ttsVs","ttsVf"];
 const lookPick=o=>Object.fromEntries(LOOK_KEYS.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
-const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k==="pos")localStorage.setItem("look",JSON.stringify(lookPick(v)))}catch{}};
+// 역본은 통독모드만 따로(2026-12-30 제이쌤: 하나만 고름) → 성경읽기의 기준·대조는 look에 있던 그대로 둠
+const verKept=()=>{const o=load("look",null)||{};return Object.fromEntries(["ver","ver2","vA","vB"].filter(k=>o[k]!==undefined).map(k=>[k,o[k]]))};
+const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k==="pos")localStorage.setItem("look",JSON.stringify({...lookPick(v),...verKept()}))}catch{}};
 // 같이 쓰는 설정을 st에 넣기(없는 값은 지워서 기본값으로)
 const lookInto=(o,look)=>{if(look)for(const k of LOOK_KEYS)if(look[k]===undefined)delete o[k];else o[k]=look[k];return o};
 
@@ -37,11 +39,12 @@ const SKINS=[["ivory","ivory","#f7f1e1","#2b2f36","#1f3a5f"],["snow","pure white
 const st=lookInto(Object.assign({b:0,c:0,mode:"ko",fx:"slide",hand:HANDS[0][0],skin:"auto"},load("pos",{}),window.READ_LOOK?lookPick(window.READ_LOOK):{}),load("look",null));   // READ_LOOK = 처음 합칠 때 일반읽기 설정(tong.html)
 // 다른 모드에서 설정을 바꾸고 돌아왔을 때(폰이 화면을 그대로 되살린 경우) 새 설정으로
 addEventListener("pageshow",e=>{if(e.persisted){const was=langs().join();lookInto(st,load("look",null));verInit();applyLook();if(langs().join()!==was)render()}});
-// 기준·대조 역본(js/versions.js, 2026-12-30). 예전 [한글|Eng] 설정(st.mode = ko|en|both)이 있으면 옮겨요
 function verInit(){
-  if(!VER[st.ver]){const m=window.READ_MODE||st.mode;st.ver=m==="en"?"en":"ko";st.ver2=m==="both"?"en":""}
-  if(!VER[st.ver2]||st.ver2===st.ver)st.ver2="";
-  delete st.mode;verPair();
+  // ★ 통독모드는 역본 하나(st.ver), 음성인식이 되는 것만(js/voice-follow.js VF_LANG). 처음엔 성경읽기에서 보던 역본으로 시작
+  verOnly=id=>!!VER[id]&&vfCan(langOf(id));
+  if(!st.tv){const o=load("look",null)||window.READ_LOOK||{};st.ver=[o.ver,o.ver2,o.vA,window.READ_MODE==="en"?"en":"ko"].find(verOnly);st.tv=1}   // tv = 따로 고르기 시작함
+  if(!verOnly(st.ver))st.ver="ko";
+  st.ver2="";st.vB="";delete st.mode;verPair();
 }
 verInit();
 const FX=["slide","cover"],FXN={slide:"밀기",cover:"겹쳐 덮기"};

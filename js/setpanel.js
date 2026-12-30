@@ -143,7 +143,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
 <p>${err||"폰 안에서 만드는 AI 목소리예요. 처음 한 번만 받으면 인터넷 없이도 읽어 줘요. 와이파이에서 받는 걸 권해요. 안 받으면 폰 기본 음성으로 읽어요."}</p></div>`;
   }
   function paintDet(){
-    const name={color:"색상",size:"글꼴 설정",speed:"자동설정",bible:"역본설정"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
+    const name={color:"색상",size:"글꼴 설정",speed:"자동설정",bible:verOnly?"역본 설정":"역본설정"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
     if(dk==="color")h=`<div class="seg2 sk"><div class="skt"><div class="togs"></div><small>(길게 누르면 자동설정)</small></div><button type="button" class="opt" data-a="auto">${autoT()}</button></div>
 <div class="lab">밝은 화면</div><div class="sws">${SKINS.slice(0,3).map(sw).join("")}</div><div class="lab">어두운 화면</div><div class="sws">${SKINS.slice(3).map(sw).join("")}</div>
 <div class="lab">장넘김 효과</div><div class="seg2">${FX.map(k=>opt(`<span class="fxv ${k}" aria-hidden="true"><i>1</i><i>2</i><i>1</i></span>${FXN[k]}`,st.fx===k,`data-fx="${k}"`)).join("")}</div>`;

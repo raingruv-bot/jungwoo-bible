@@ -38,4 +38,4 @@ const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra
   onOpen:()=>topExtra.lastChild.replaceChildren(verRow()),
   onResize:()=>{if(raOn)raRefit=true;else if(topSpot)readRestore(topSpot);topSoon()},   // 글자 크기·글꼴이 바뀌면 읽던 절이 제자리에
   lang:()=>ttsVer(),isVoice:()=>(raOn&&raVoice)||(autoOn&&autoVoice),
-  beforeDelete:()=>{if(raOn&&raVoice)$("#read-tts").onclick();if(autoOn&&autoVoice)cardTtsTap()}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤
+  beforeDelete:()=>{if(raOn&&raVoice){raVoice=false;ttsStop();paintLang()}if(autoOn&&autoVoice){autoVoice=false;ttsStop();autoPaint()}}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤

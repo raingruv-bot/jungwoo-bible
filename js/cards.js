@@ -20,11 +20,17 @@ const CARD_BACKGROUNDS=[
   "60_1_Peter.webp","61_2_Peter.webp","62_1_John.webp","63_2_John.webp","64_3_John.webp",
   "65_Jude.webp","66_Revelation.webp"
 ];
-const CARD_HISTORY_KEY="__jeongwooBibleCard",EXIT_HISTORY_KEY="__jeongwooBibleExit";
-let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardHintEn=false,cardDrawVersion=0,cardHistoryMarker=null,cardHistoryClosing=false,cardHistorySequence=0;
-const initialHistoryState=history.state&&typeof history.state==="object"?history.state:{};
-let exitHistoryMarker=initialHistoryState[EXIT_HISTORY_KEY]||`exit-${Date.now()}-${++cardHistorySequence}`;
-if(!initialHistoryState[EXIT_HISTORY_KEY])history.pushState({...initialHistoryState,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
+let cardMenuOpen=false,cardMode="ko",cardHintTimer=0,cardHintEn=false,cardDrawVersion=0;
+/* 폰 ◁ 받침(2026-12-30 제이쌤: 창을 ◁로 닫고 곧바로 ◁를 또 누르면 앱이 꺼졌음)
+   크롬은 '화면을 만지지 않고 심은' 뒤로가기 기록을 건너뛰어요 → ◁를 받은 뒤에 심으면 늦음.
+   그래서 화면을 만질 때마다 받침을 BACK_KEEP장까지 미리 채워 두고, ◁ 한 번에 한 장씩 써요(받는 곳 = main.js popstate).
+   카드·창은 따로 기록을 심지 않아요. 새 창도 history.pushState를 직접 쓰지 말 것 */
+const BACK_KEY="__jeongwooBibleExit",BACK_KEEP=8;
+const backDepth=s=>{const v=s&&typeof s==="object"?s[BACK_KEY]:0;return typeof v==="number"?v:v?1:0};   // 글자 값 = 예전 버전이 심은 것
+let backAt=backDepth(history.state),backLeaving=false;   // backLeaving = 앱을 끝내거나 다른 화면으로 가는 중
+function backFill(to=BACK_KEEP){if(!backLeaving)while(backAt<to)history.pushState({[BACK_KEY]:++backAt},"")}
+backFill(1);
+for(const t of["pointerup","click","keydown"])addEventListener(t,e=>{if(e.isTrusted&&navigator.userActivation?.isActive!==false)backFill()},true);   // isTrusted = 진짜 손가락만(코드가 대신 누른 click()은 뺌)
 const cardVerseCount=vCount;
 const cardLang=()=>langOf(cardMode);   // cardMode = 카드에 보이는 역본(js/versions.js)
 /* 한글 카드(2026-12-19): 개역한글 "(N절에 포함되어 있음)" 절(23곳, 렘 32:4·5 등)은 앞 절과 한 카드로 묶음 — 리본 "3–5절", 아래 "3–5/44", 넘기면 6절.
@@ -291,9 +297,6 @@ async function captureCard(){
 function openCards(){
   if(!data.ko[st.b])return;   // 읽기 화면 본문이 아직 없으면
   const hand=raHandOff();   // 읽기 화면 자동넘김(🔊)이 켜져 있었으면 카드가 그 절부터 이어서(2026-12-20 제이쌤, js/readauto.js)
-  const state=history.state&&typeof history.state==="object"?history.state:{};
-  cardHistoryMarker=`${Date.now()}-${++cardHistorySequence}`;
-  history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");
   const rows=$$("#main .v"),head=$("header").getBoundingClientRect().bottom;
   cardV=hand?hand.v:sel.size?Math.min(...sel):Math.max(0,rows.findIndex(r=>r.getBoundingClientRect().bottom>head+30));
   cardMenuOpen=false;cardMode=hand?hand.lang:st.ver;cardHintEn=false;autoOn=false;autoVoice=false;autoStart=null;stopDragSelection();
@@ -320,10 +323,8 @@ function showCardHint(){
   hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
   box.append(hint);cardHintTimer=setTimeout(()=>{hint.remove();cardHintTimer=0},6000);   // 2026-12-21 4 → 5 → 6초(또렷한 시간 +1초씩)
 }
-function closeCards(fromHistory=false){
+function closeCards(){
   if(cardV===null)return;
-  const marker=cardHistoryMarker;cardHistoryMarker=null;
-  if(!fromHistory&&marker&&history.state?.[CARD_HISTORY_KEY]===marker){cardHistoryClosing=true;history.back()}
   closeWheel(true);closeAutoBack();stopAuto();autoStart=null;const v=cardV;cardV=null;cardDrawVersion++;clearTimeout(cardHintTimer);cardHintTimer=0;$("#cards").hidden=true;document.documentElement.style.overflow="";
   sel.clear();return render(v);
 }
@@ -483,11 +484,12 @@ function toggleAuto(voice=false){
   autoWake(true);autoPaint();autoFonts();
   if(!st.raHint){st.raHint=1;stash("pos",st);toast(cardLang()==="en"?"Long-press the auto-read or 🔊 button to change speed or voice":"자동읽기·🔊 버튼을 길게 누르면 빠르기·목소리를 바꿀 수 있어요",4000)}
 }
-// 카드 🔊: 꺼져 있으면 자동읽기와 함께 시작(이 절부터), 켜져 있으면 소리만 켜고/끔
+// 카드 🔊: 꺼져 있으면 자동읽기와 함께 시작(이 절부터), 자동읽기만 켜져 있으면 소리를 붙임
 function cardTtsTap(){
   if(!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}
   if(!autoOn){toggleAuto(true);return}
-  autoVoice=!autoVoice;if(!autoVoice)ttsStop();
+  if(autoVoice){stopAuto();return}   // 켜진 버튼을 다시 누르면 자동읽기까지 함께 꺼짐(2026-12-30 제이쌤, 읽기 화면·통독모드와 같게)
+  autoVoice=true;
   autoPaint();
 }
 function stopAuto(){
@@ -508,21 +510,20 @@ function autoFonts(extra=""){
   return Promise.race([Promise.all(["700 19px Hahmlet","600 13px Hahmlet","400 13.5px 'Noto Sans KR'","700 15px 'Noto Sans KR'"].map(f=>document.fonts?.load(f,t))),new Promise(r=>setTimeout(r,700))]).catch(()=>{});
 }
 // 카드 '뒤로'(버튼·폰 ◁·Esc): 자동읽기로 자리가 바뀌었으면 어디로 돌아갈지 물어요
-function cardBack(fromHistory=false){
+function cardBack(){
   if(cardV===null)return;
   const s=autoStart;
-  if(autoOn&&autoVoice){cardBackReading(fromHistory);return}   // 🔊 읽는 중 = 읽기 화면에서 그 절부터 이어 읽기
-  if(!s||(s.b===st.b&&s.c===st.c&&s.v===cardV)){closeCards(fromHistory);return}
+  if(autoOn&&autoVoice){cardBackReading();return}   // 🔊 읽는 중 = 읽기 화면에서 그 절부터 이어 읽기
+  if(!s||(s.b===st.b&&s.c===st.c&&s.v===cardV)){closeCards();return}
   stopAuto();
-  if(fromHistory){const state=history.state&&typeof history.state==="object"?history.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"")}   // ◁로 이미 뺀 기록을 다시(카드는 그대로)
   openAutoBack();
 }
 // 카드 → 읽기 화면, 목소리는 끊지 않고(2026-12-20 제이쌤). 돌아가는 사이에 그 절을 다 읽었으면 다음 절부터
-async function cardBackReading(fromHistory){
+async function cardBackReading(){
   const cur=ttsNow,{b,c}=st,v=cardV,lang=cardMode;let fin=!cur;
   if(cur)cur.done=()=>{fin=true};
   autoOn=false;autoVoice=false;autoAnim?.cancel();autoAnim=null;   // 자동읽기만 끝(소리·화면 켜짐은 그대로 → stopAuto 안 부름)
-  await closeCards(fromHistory);
+  await closeCards();
   if(st.ver!==lang)await setVers(lang,st.ver2===lang?st.ver:st.ver2);
   if(st.b!==b||st.c!==c||tab!=="read")return;
   const nx=fin?cardEnd(b,c,v)+1:v;

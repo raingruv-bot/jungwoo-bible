@@ -34,31 +34,33 @@ cardPinchGesture($("#cards"));
 // [확인]을 누르면 닫기(2026-12-17): 홈 화면 앱은 '한 단계 뒤'가 없어서 history.back()만으로는 안 닫혀요.
 // 먼저 창 닫기를 해 보고, 그래도 남아 있으면(브라우저에서 연 경우 등) 뒤로 가기, 그래도 남으면 안내.
 function exitApp(){
-  exitHistoryMarker=null;
+  backLeaving=true;
   try{window.close()}catch{}
   setTimeout(()=>{
     if(document.visibilityState!=="visible")return;
-    history.back();
+    history.go(-backAt-1);if(backAt)setTimeout(()=>history.go(-backAt),60);   // 앱 앞에 다른 화면이 있으면 거기로, 없으면(홈 화면 앱) 받침만 모두 치움
     setTimeout(()=>{if(document.visibilityState==="visible")toast("◁를 한 번 더 누르면 앱이 닫혀요")},400);
   },250);
 }
 window.addEventListener("popstate",event=>{
-  if(cardHistoryClosing){cardHistoryClosing=false;return}
-  if(autoBackNode&&cardV!==null){closeAutoBack();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 자동읽기 '뒤로가기' 창만 닫기
-  if($(".ask-shade")&&cardV!==null){$(".ask-shade").click();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // "바꾼 설정을 취소할까요?"만 닫기
-  if(setPanel.isOpen&&cardV!==null){setPanel.back();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 카드 위 속도·목소리 상자만 닫기(2026-12-28)
-  if(!$("#pop").hidden&&cardV!==null){closePop();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}   // 카드 위 빠르기·목소리 창만 닫기(2026-12-20)
-  if(wheelNode&&cardV!==null){closeWheel();const state=event.state&&typeof event.state==="object"?event.state:{};history.pushState({...state,[CARD_HISTORY_KEY]:cardHistoryMarker},"");return}
-  if(cardV!==null&&cardHistoryMarker&&event.state?.[CARD_HISTORY_KEY]!==cardHistoryMarker){cardBack(true);return}
-  if(!exitHistoryMarker||event.state?.[EXIT_HISTORY_KEY]===exitHistoryMarker)return;
-  const state=event.state&&typeof event.state==="object"?event.state:{};
-  const keep=()=>history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
-  if(closeTopLayer()){keep();return}   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  if($("#start")||!window.showStart){   // 시작 화면에서 ◁ = 앱 끝내기
-    if(window.confirm("앱을 종료할까요?")){exitApp();return}
-    keep();return;
+  const d=backDepth(event.state),went=d<backAt;backAt=d;
+  if(backLeaving||!went)return;
+  if(!d)backFill(1);   // 받침을 다 썼으면 한 장이라도(보통은 화면을 만질 때 js/cards.js backFill이 채움)
+  if(cardV!==null){   // 카드 화면: 위에 뜬 것부터 하나씩, 없으면 카드 닫기
+    if(autoBackNode)closeAutoBack();                    // 자동읽기 '뒤로가기' 창
+    else if($(".ask-shade"))$(".ask-shade").click();    // "바꾼 설정을 취소할까요?"
+    else if(setPanel.isOpen)setPanel.back();                  // 속도·목소리 상자
+    else if(!$("#pop").hidden)closePop();
+    else if(wheelNode)closeWheel();
+    else cardBack();
+    return;
   }
-  keep();raStop();hideHint();window.showStart();   // 읽기 화면에서 닫을 창이 없으면 시작 화면으로(2026-12-28 제이쌤)
+  if(closeTopLayer())return;   // 열린 창이 있으면 그것만 닫고 앱은 그대로
+  if($("#start")||!window.showStart){   // 시작 화면에서 ◁ = 앱 끝내기
+    if(window.confirm("앱을 종료할까요?"))exitApp();
+    return;
+  }
+  raStop();hideHint();window.showStart();   // 읽기 화면에서 닫을 창이 없으면 시작 화면으로(2026-12-28 제이쌤)
 });
 document.addEventListener("keydown",e=>{
   // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식

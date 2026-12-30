@@ -250,7 +250,7 @@ addEventListener("keydown",raInterrupt,true);
 
 // ── 🔊 읽어 주기(2026-12-20 제이쌤: 자동넘김에 종속) ──
 // 폰에 들어 있는 음성(speechSynthesis — 사람 목소리 음원 아님).
-// 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 소리만 끔.
+// 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 자동넘김까지 함께 꺼짐(2026-12-30).
 // 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 역본을 하나만 켰을 때만 됨(2026-12-30).
 // 길게 누르기: 🔊·자동넘김 = '속도·목소리' 상자(openTtsSet).
 // 목소리 엔진(ttsPlay·ttsStop·ttsNow·ttsRatio 등)은 js/voice.js 하나로 옮김(2026-12-23 — 성경읽기·카드·통독모드가 같이 씀)
@@ -258,7 +258,7 @@ $("#read-tts").onclick=()=>{
   if(verBoth()){verOneToast();return}
   if(!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}
   if(!raOn){raStart(true);return}
-  if(raVoice){raVoice=false;ttsStop();paintLang();return}   // 소리만 끔
+  if(raVoice){raStop();return}   // 켜진 버튼을 다시 누르면 자동넘김까지 함께 꺼짐(2026-12-30 제이쌤, 통독모드와 같게)
   raVoice=true;raJoin=true;paintLang();   // 자동넘김 중에 소리 붙이기(raChapter가 화면 중간 조금 위 절부터)
 };
 // 길게 누르기(0.55초, 10px 넘게 움직이면 취소). 길게 눌렀으면 뒤따르는 click은 버림

@@ -114,7 +114,8 @@ async function setVers(ver,ver2){
 // 한글로 찾기·바로 가기에 쓸 역본 = 화면에 켜 둔 한글 역본(기준 먼저), 없으면 개역한글
 const koVer=()=>langs().find(l=>langOf(l)==="ko")||"ko";
 // 검색 등에서 그 역본의 절로 갈 때: 화면에 없는 역본이면 대조로 켜 줌
-const verShow=id=>{if(langs().includes(id))return;if(id===st.vA&&st.ver===st.vB){st.ver=id;st.ver2=st.vB}else st.ver2=id;verPair();verPaint()};   // 대조만 켜 둔 때 기준 역본의 절로 가면 둘 다
+let verOnly=null;   // 통독모드(역본 하나만)는 고를 수 있는 역본인지 보는 함수를 넣어 둠(tong/js/core.js) → 대조로 켜지 않고 그 역본으로 바꿈
+const verShow=id=>{if(langs().includes(id))return;if(verOnly){if(verOnly(id)){st.ver=id;verPair();verPaint()}return}if(id===st.vA&&st.ver===st.vB){st.ver=id;st.ver2=st.vB}else st.ver2=id;verPair();verPaint()};   // 대조만 켜 둔 때 기준 역본의 절로 가면 둘 다
 
 /* 고른 짝(2026-12-30 제이쌤): st.vA = 기준으로 고른 역본, st.vB = 대조로 고른 역본(꺼 둬도 기억, 아직 안 골랐으면 "").
    화면에 보이는 것은 늘 st.ver(본문·읽어주기)·st.ver2(그 아래 작은 줄) — 대조만 켜면 st.ver가 대조 역본이 돼요. 바뀔 때마다 여기서 짝을 맞춤 */
@@ -131,6 +132,7 @@ const verOnA=()=>langs().includes(st.vA),verOnB=()=>!!st.vB&&langs().includes(st
 
 /* 설정창 첫 줄 = [역본설정][기준|대조](.row), [역본설정]을 누르면 열리는 상자 속 = .box(js/setpanel.js가 제목·X를 붙임).
    [기준|대조]는 예전 [한글|Eng]처럼: 따로 켜고 끔, 둘 다 켜면 같이 보임, 하나만 켜진 것을 또 누르면 반대쪽으로.
+   통독모드(verOnly)는 기준·대조 없이 하나만(2026-12-30 제이쌤): .row = [톱니 역본 설정][(한) 현재 개역한글 — 보여 주기만], 상자에는 음성인식이 되는 역본만.
    onSet = 바꾸기 직전(통독모드가 읽던 것을 정리), open = 상자 열기, close = 설정창 닫기 */
 function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
   let role="ver",want="";
@@ -148,7 +150,10 @@ function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
     onSet();setVers(A?st.vA:st.vB,A&&B?st.vB:"");
   });
   tog.setAttribute("aria-label","보이는 역본");tog.classList.add("vr-tog");
-  const row=el("div",{className:"sp-vers"},el("button",{type:"button",className:"vr-open",textContent:"역본설정",onclick:()=>show("ver")}),tog);
+  const bare=id=>VER[id].chip.match(/\((.+)\)/)?.[1]||VER[id].chip,full=id=>`${VER[id].lang==="ko"?"한국어":LANG_INFO[VER[id].lang].name} - ${bare(id)}`;   // 한국어 - 개역한글, 영어 - BSB
+  const now=el("div",{className:"vr-now"},el("i"),el("span",{},el("small",{textContent:"현재"}),el("b")));now.setAttribute("role","status");   // 누르는 것이 아니라 보여 주는 창(아래 '수동넘김 중'과 같은 모양): (한) 현재 / 개역한글
+  const row=el("div",{className:"sp-vers"},el("button",{type:"button",className:"vr-open",onclick:()=>show("ver")},verOnly?"역본 설정":"역본설정"),verOnly?now:tog);
+  if(verOnly)row.firstChild.insertAdjacentHTML("afterbegin",SP_GEAR);   // 톱니 + 역본 설정(2026-12-30 제이쌤)
   // ── 상자 ──
   const [seg,R]=pair(k=>{role=k;paint()});seg.setAttribute("aria-label","고를 대상");
   const chips=el("div",{className:"vr-chips"}),prog=el("div",{className:"vr-prog",hidden:true});prog.setAttribute("role","status");
@@ -167,11 +172,12 @@ function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
     if(!verGot.has(id)){if(verNow&&!verNow.fail){toast("먼저 받던 역본을 다 받은 뒤에 눌러 주세요");return}get(role,id);return}
     want="";if(verNow?.fail)verNow=null;apply(role,id);paint();
   };
-  const C=VERS.map(v=>{const b=el("button",{type:"button",className:"vr-c",lang:v.lang,onclick:()=>pick(v.id)},el("span",{textContent:v.chip}),el("small"));b.dataset.ver=v.id;return b});
+  const C=VERS.filter(v=>!verOnly||verOnly(v.id)).map(v=>{const b=el("button",{type:"button",className:"vr-c",lang:v.lang,onclick:()=>pick(v.id)},el("span",{textContent:verOnly?full(v.id):v.chip}),el("small"));b.dataset.ver=v.id;return b});
   chips.append(...C);
-  const box=el("div",{className:"vr-box"},seg,chips,prog,el("button",{type:"button",className:"vr-src",textContent:"저작권·출처",onclick:()=>{close();openSources()}}));
+  const box=el("div",{className:"vr-box"},verOnly?"":seg,chips,prog,el("button",{type:"button",className:"vr-src",textContent:"저작권·출처",onclick:()=>{close();openSources()}}));
   function paint(){
     const on=[verOnA(),verOnB()],nm=[short(st.vA),st.vB?short(st.vB):"없음"],cur=role==="ver"?st.vA:st.vB;
+    now.querySelector("i").textContent={ko:"한",en:"영",ja:"일"}[langOf(st.ver)]||LANG_INFO[langOf(st.ver)].name[0];now.querySelector("b").textContent=bare(st.ver);now.setAttribute("aria-label","현재 역본 "+full(st.ver));
     T.forEach((b,i)=>{press(b,on[i]);b.lastChild.textContent=nm[i]});tog.classList.toggle("both",on[0]&&on[1]);
     R.forEach((b,i)=>{press(b,b.dataset.role===role);b.lastChild.textContent=nm[i]});
     C.forEach(b=>{const id=b.dataset.ver,v=VER[id],got=verGot.has(id);
