@@ -461,7 +461,7 @@ function tfAmenSaid(){
   if(!tfReady)return false;
   const nx=nextPlace(1),end=tongDayEnd();if(!nx&&!end)return false;
   tfReady=false;tfStop();tfState="idle";navigator.vibrate?.(20);
-  if(end){tfSetMode("man");tfReady=false;tongFinish();return true}   // 오늘 분량 끝: 자동·읽어주기를 멈추고 황금 포도 축하(tong/js/plan.js)
+  if(end){const was=tfMode;tfSetMode("man");tfReady=false;tongFinish(was);return true}   // 1회 분량 끝: 자동·읽어주기를 멈추고(was = 읽던 방식, 계속 읽으면 그대로 이어 감) 황금 포도 축하(tong/js/plan.js)
   tongOrb.chapter(...nx,tongLevel(...nx),tongSoon);   // 구슬 붓기는 장 넘김과 한꺼번에 시작(2026-12-26 제이쌤 — 큰 구슬이 너무 오래 떠 있지 않게)
   turn(1,true);   // 다음 장은 늘 첫 절부터(장 넘김 자리 기억 안 씀) → render → tfChapter
   return true;
@@ -490,9 +490,10 @@ function tfChapter(){
   const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(pad):main.prepend(pad);
   h1?.append(el("small",{textContent:(st.b===18?"Psalm":EN[st.b])+" "+(st.c+1)}));   // 제목 밑 작은 영어(확정 시안)
     // 띄움 칸은 제목 밑, 첫 절 위
+  if(st.b+":"+st.c!==tfKey)tongKeep();   // 읽을 차례를 먼저 저장해야 아래 알약이 '1회 분량 끝'인지 바르게 앎(늦으면 통독 마지막 장의 알약이 안 밀렸음, 2026-12-30)
   const next=nextPlace(1),end=tongDayEnd(),go=next||end,am=el("div",{className:"tf-amen"+(go?"":" last")},el("div",{className:"fill"}),
-    el("div",{className:"txt"},el("b",{textContent:go?"아멘,":"아멘"}),go?el("small",{textContent:end?"밀면 오늘끝":"밀면 다음"+(next[0]===18?"편":"장")}):""),el("div",{className:"knob",textContent:"›"}));
-  am.setAttribute("aria-label",end?"아멘, 밀면 오늘 통독 끝":next?"아멘, 밀면 다음 장":"아멘");
+    el("div",{className:"txt"},el("b",{textContent:go?"아멘,":"아멘"}),go?el("small",{textContent:end?"밀면 1회끝":"밀면 다음"+(next[0]===18?"편":"장")}):""),el("div",{className:"knob",textContent:"›"}));
+  am.setAttribute("aria-label",end?"아멘, 밀면 1회 분량 끝":next?"아멘, 밀면 다음 장":"아멘");
   main.querySelector(".foot")?.replaceWith(am);tfBindAmen(am);
   tfBottom();
   const key=st.b+":"+st.c,same=key===tfKey;tfKey=key;

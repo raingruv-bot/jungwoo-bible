@@ -57,7 +57,7 @@ if(IS_TEST){
    처음 들어올 때 한 번만 성경읽기의 pos를 그대로 복사해서 시작해요(글자 크기·색을 다시 맞추지 않게).
    통독모드에만 쓸 새 저장 값도 TONG_KEYS에 이름을 넣으면 따로 저장돼요 */
 (function(){
-  var TONG_KEYS={pos:1,plan:1};   // plan = 통독 기록(마친 날짜 목록, tong/js/plan.js — 2026-12-27)
+  var TONG_KEYS={pos:1,plan:1,plans:1};   // plans = 진행 중인 통독(tong/js/programs.js, 2026-12-30), plan = 통독 기록(마친 날짜 목록, tong/js/plan.js — 2026-12-27)
   try{
     var S=Storage.prototype,get=S.getItem,set=S.setItem,del=S.removeItem;
     var k2=function(k){return TONG_KEYS[k]?"tong:"+k:k};
@@ -99,8 +99,8 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121663;
-const APP_JS=["versions","voice-follow","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","grape","setpanel","nav","plan","flow","main"];
+const APP_VERSION=2026121689;
+const APP_JS=["versions","voice-follow","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","grape","setpanel","nav","programs","plan","home","flow","main"];
 const SHARED_JS=["versions","voice","voice-follow","orb","grape","setpanel"];   // 일반읽기와 같이 쓰는 파일 = js/ 폴더, 나머지는 tong/js/
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
@@ -121,23 +121,24 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <!-- 글꼴 서버에 미리 연결해 두면 글꼴이 조금 더 빨리 와요(2026-12-18) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400;7..72,700&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="tong/css/base.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/read.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/notes.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/marks.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/books.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/search.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/settings.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/cards.css?v=2026121663">
-<link rel="stylesheet" href="css/orb.css?v=2026121663">
-<link rel="stylesheet" href="css/setpanel.css?v=2026121663">
-<link rel="stylesheet" href="css/grape.css?v=2026121663">
-<link rel="stylesheet" href="tong/css/flow.css?v=2026121663">
+<link rel="stylesheet" href="tong/css/base.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/read.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/notes.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/marks.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/books.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/search.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/settings.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/cards.css?v=2026121689">
+<link rel="stylesheet" href="css/orb.css?v=2026121689">
+<link rel="stylesheet" href="css/setpanel.css?v=2026121689">
+<link rel="stylesheet" href="css/grape.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/flow.css?v=2026121689">
+<link rel="stylesheet" href="tong/css/home.css?v=2026121689">
 
 <!-- (2026-12-26 제이쌤 확정 시안) 위는 얇은 손잡이 바 하나(js/setpanel.js) + 왼쪽 위 진행 구슬(js/orb.js). 예전 위 메뉴는 옛 코드가 찾기 때문에 숨겨만 둠 -->
-<header><div id="sp-bar"></div><div class="wrap tg-hide">
+<header><div id="sp-bar"></div><button type="button" id="th-go" aria-label="통독 첫 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="wrap tg-hide">
   <button id="aa" aria-label="화면 설정"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.78a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
   <div class="row location-row tg-hide">
     <div class="location-control book-control">
@@ -192,7 +193,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121663"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121689"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="'+(SHARED_JS.includes(n)?"js/":"tong/js/")+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));

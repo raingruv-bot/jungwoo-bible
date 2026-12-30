@@ -162,10 +162,15 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 .vr-seg button.on{position:relative;z-index:1}
 .vr-tog.both button:first-child{clip-path:inset(-24px 0 -24px -24px)}.vr-tog.both button:last-child{clip-path:inset(-24px -24px -24px 0)}   /* 둘 다 켜졌을 때 가운데 이음매 */
 .vr-box{display:flex;flex-direction:column;gap:12px;padding-top:4px}
-.vr-box .vr-seg{flex:none}
+.vr-tabs{flex:none}
+.vr-tabs button{min-width:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:800 15px/1 var(--ui)}
+.vr-tabs button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/1.15 var(--ui);opacity:.75}
+.vr-tabs button:active:not(:disabled){transform:none}
 .vr-box button.vr-src{min-height:38px;height:38px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font:700 13px/1 var(--ui)}
 .vr-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;min-width:0}
 .vr-chips button.vr-c{min-width:0;min-height:44px;height:44px;padding:0 2px;flex-direction:column;margin:0;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:3px;font:700 clamp(12px,3.8vw,14.5px)/1 var(--ui);letter-spacing:-.02em;white-space:nowrap}
+.vr-chips button.vr-c>span{display:flex;align-items:center;justify-content:center;gap:4px}
+.vr-flag{flex:none;width:15px;height:10px;margin:0;border-radius:1.5px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.35)}   /* 아주 작은 국기 */
 .vr-chips button.vr-c[hidden]{display:none}
 .vr-chips button.vr-c small{font:600 9.5px/1 var(--ui);opacity:.72}.vr-chips button.vr-c small:empty{display:none}
 .vr-chips button.vr-c:disabled{opacity:.36}

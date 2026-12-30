@@ -87,7 +87,8 @@ function vfSim(a,b){   // 0(다름) ~ 1(같음)
 function vfStart(texts,on,v=0,lang="ko"){
   vfL=vfCan(lang)?lang:"ko";vfN={...VF,...VF_LANG[vfL]};
   const S=[],at=[],tail=[];   // S = 장 전체 음절, at[v] = 절이 시작하는 자리
-  for(const t of texts){at.push(S.length);const skip=vfL==="ko"?/^\s*\(.*\)\s*$/.test(t||""):/[가-힣]/.test(t||""),n=skip?[]:vfNorm(t,vfL),w=skip?[]:vfNorm(String(t).trim().split(/\s+/).pop(),vfL);
+  // 읽지 않는 절 = "(없음)"·"(N절에 포함되어 있음)" 같은 안내뿐(js/voice.js ttsSkip, 읽어주기와 같은 기준). 괄호로 통째 싸인 진짜 말씀(요 4:2 등)은 읽음(2026-12-30 제이쌤이 찾음)
+  for(const t of texts){at.push(S.length);const skip=vfL==="ko"?ttsSkip(t):/[가-힣]/.test(t||""),n=skip?[]:vfNorm(t,vfL),w=skip?[]:vfNorm(String(t).trim().split(/\s+/).pop(),vfL);
     S.push(...n);tail.push(Math.min(n.length,Math.max(2,Math.min(4,w.length))))}
   at.push(S.length);
   vf={S,at,tail,n:texts.length,hit:new Uint8Array(S.length),done:new Set(),v:0,pos:0,on:on||{},ses:null,cut:-1,amen:0,text:"",score:0,end:false,ownAmen:vfAmens(vfLast(texts[texts.length-1]))>0};
@@ -147,7 +148,10 @@ function vfFeed(text,final=false,alts=[],ses=0){
     if(vf)vfBlank();
   }
   if(!vf)return;
-  if(vf.v>=vf.n){vfEnd();return}
+  if(vf.v>=vf.n){vfEnd();
+    // 마지막 절 끝과 '아멘'이 한 덩어리로 왔으면 그 아멘도 들은 것(절이 아멘으로 끝나는 장은 아멘이 두 번 이어질 때, 2026-12-30)
+    if([text,...alts].some(t=>vfAmens(vfLast(t,vf.ownAmen?6:5))>=(vf.ownAmen?2:1))){vf.amen=99;vf.on.onAmen?.()}
+    return}
   if(vf.pos!==p0)vf.on.onPos?.(vf.v,Math.max(0,Math.min(1,(vf.pos-vf.at[vf.v])/vfLen(vf.v))));
 }
 const vfInfo=()=>vf&&{v:vf.v,pos:vf.pos,score:vf.score,end:vf.end,cov:vf.v<vf.n?vfCov(vf.v):1,tail:vf.v<vf.n?vfTail(vf.v):1,hit:vf.hit,at:vf.at};

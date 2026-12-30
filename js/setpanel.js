@@ -95,7 +95,8 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   pg.addEventListener("pointerup",put);pg.addEventListener("pointercancel",()=>{if(lift){lift=null;free()}});
   pg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();close();bar.focus()}});
   const outside=e=>open&&!e.target.closest?.("#sp,#sp-det,#sp-mask,#sp-bar,.ask-box,.ask-shade");
-  document.addEventListener("pointerdown",e=>{if(outside(e))close()},true);
+  let shut=false;   // 지금 터치가 설정창을 닫은 터치인지 → 그 터치로는 구절을 고르지 않음(js/read.js bindRow, 2026-12-30 제이쌤)
+  document.addEventListener("pointerdown",e=>{shut=outside(e);if(shut)close()},true);
   addEventListener("wheel",e=>{if(outside(e))close()},{capture:true,passive:true});
 
   // ── 살짝 보여 주기: 손으로 글을 거슬러 올릴 때만(앱이 스스로 움직인 스크롤에는 안 나옴) ──
@@ -204,6 +205,6 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
     if(k==="vol"){ttsVolSet();return}applyLook();q("[data-s=size]").textContent=st.kpt+"pt"});
   det.addEventListener("change",e=>{const k=e.target.dataset.r;if(!k)return;if(k!=="vol"){rememberRatio();resized()}save()});
   paint();
-  return {open:show,close,paint,box:openDet,get isOpen(){return open||!!dk},
+  return {open:show,close,paint,box:openDet,get isOpen(){return open||!!dk},get shutTap(){return shut},
     back(){if(font){font=null;paintDet();return true}if(dk){closeDet();return true}if(open){close();return true}return false}};   // 폰 ◁·Esc: 글꼴 목록 → 상세 상자 → 설정창
 }

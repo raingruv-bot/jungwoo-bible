@@ -126,7 +126,7 @@ function bindRow(row,v){
     long=false;x=e.clientX;y=e.clientY;
     timer=setTimeout(()=>{
       long=true;
-      if(tab!=="read"||turning||touchCount>1||hintTap)return;   // 두 손가락(확대·축소)이거나 안내를 끈 터치면 선택하지 않아요
+      if(tab!=="read"||turning||touchCount>1||hintTap||setPanel.shutTap)return;   // 두 손가락(확대·축소)이거나 안내·설정창을 닫은 터치면 선택하지 않아요
       // 그 손가락이 아직 닿아 있고 혼자일 때만(이미 뗀 손가락으로 시작하면 끝 신호가 안 와서 스크롤이 영영 막혔음, 2026-12-16)
       if(e.pointerType!=="mouse"&&(!downPointers.has(e.pointerId)||downPointers.size>1))return;
       navigator.vibrate?.(20);
@@ -141,7 +141,7 @@ function bindRow(row,v){
   row.oncontextmenu=e=>{e.preventDefault()};
   const pick=()=>{sel.has(v)?sel.delete(v):sel.add(v);paintRow(row,v);paintBar()};
   row.onclick=e=>{
-    if(long){long=false;return}if(Date.now()-swipedAt<400||hintTap)return;
+    if(long){long=false;return}if(Date.now()-swipedAt<400||hintTap||setPanel.shutTap)return;
     if(e.target.closest?.("button.memo")&&tab==="read"){openMemo(st.b,st.c,v);return}   // 메모 글씨를 누르면 그 메모가 바로 열려요
     pick()};
   row.onkeydown=e=>{if(e.target!==row)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};

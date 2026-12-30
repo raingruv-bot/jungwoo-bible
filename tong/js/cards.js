@@ -624,7 +624,7 @@ function wheelOptions(en,onMode){
   const seg=el("div",{className:"wseg"}),pct=el("b"),gl=en?"a":"가",minus=el("button",{type:"button"},el("span",{className:"g-s",textContent:gl}),"−"),plus=el("button",{type:"button"},"+",el("span",{className:"g-l",textContent:gl}));   // 작게는 작은 글자, 크게는 큰 글자(영어 모드는 a)
   // 카드에서 볼 역본(2026-12-30): 기준·대조 역본 + 개역한글 + 받아 둔 영어 하나. 이름은 짧게(한글 · Eng · 日本語 …, 영어가 둘이면 BSB · KJV)
   const ids=[...new Set([st.ver,st.ver2,"ko",[st.ver,st.ver2,"en","kjv","web"].find(m=>langOf(m)==="en"&&verGot.has(m))])].filter(m=>m&&(verGot.has(m)||langs().includes(m)));
-  const many=ids.filter(m=>langOf(m)==="en").length>1,kos=ids.filter(m=>langOf(m)==="ko").length>1,short=m=>langOf(m)==="ko"?kos?VER[m].chip:"한글":many&&langOf(m)==="en"?m==="en"?"BSB":m.toUpperCase():VER[m].chip.split("(")[0];
+  const many=ids.filter(m=>langOf(m)==="en").length>1,kos=ids.filter(m=>langOf(m)==="ko").length>1,short=m=>langOf(m)==="ko"?kos?VER[m].name:"한글":many&&langOf(m)==="en"?m==="en"?"BSB":m.toUpperCase():VER[m].chip.split("(")[0];
   const modes=ids.map(m=>el("button",{type:"button",textContent:short(m),onclick:()=>{
     if(cardMode===m)return;cardMode=m;sync();drawCard();onMode?.()}}));
   seg.append(...modes);

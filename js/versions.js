@@ -7,18 +7,32 @@
    · 본문 글자는 원본 그대로(굵게·밑줄 같은 강조도 안 넣음). 장·절 나눔이 다른 역본은 '자리'만 개역한글에 맞춰 두고 원래 번호를 작게 보여 줘요(ref.json)
    · 口語訳: 일본에서는 저작권이 끝났지만 미국에서는 남아 있다는 의견이 있음 → 널리 공개하기 전에 확인할 것 */
 const VERS=[   // mb = 받는 양(tools/make_versions.py가 알려 줌), src = 저작권·출처 화면의 한 줄
-  {id:"ko",lang:"ko",chip:"개역한글",name:"개역한글",mb:0,src:"성경전서 개역한글판(1961), 대한성서공회"},
+  {id:"ko",lang:"ko",chip:"한글(개역한글)",name:"개역한글",mb:0,src:"성경전서 개역한글판(1961), 대한성서공회"},
   {id:"en",lang:"en",chip:"Eng(BSB)",name:"Berean Standard Bible(BSB)",mb:1.3,src:"berean.bible · 퍼블릭 도메인"},
-  {id:"kjv",lang:"en",chip:"Eng(KJV)",name:"King James Version(KJV)",mb:1.3,src:"ebible.org(eng-kjv) · 퍼블릭 도메인"},
+  {id:"kjv",lang:"en",fl:"uk",chip:"Eng(KJV)",name:"King James Version(KJV)",mb:1.3,src:"ebible.org(eng-kjv) · 퍼블릭 도메인"},
   {id:"web",lang:"en",chip:"Eng(WEB)",name:"World English Bible(WEB)",mb:1.3,src:"ebible.org(engwebp) · 퍼블릭 도메인"},
   {id:"ja",lang:"ja",chip:"日本語(口語訳)",name:"口語訳聖書(1954·1955 초판)",mb:1.5,src:"日本聖書協会 · 글 자료 shingokmg/bible-ja-kougo-1955(CC BY 4.0, 절 자리만 앱에 맞춤)"},
   {id:"es",lang:"es",chip:"Español(RV1909)",name:"Reina-Valera 1909",mb:1.3,src:"ebible.org(spaRV1909) · 퍼블릭 도메인"},
   {id:"fr",lang:"fr",chip:"Français(LSG)",name:"Louis Segond 1910(LSG)",mb:1.4,src:"ebible.org(fraLSG) · 퍼블릭 도메인"}];
 /* 개역개정·새번역(2026-12-30 제이쌤: "일단 PC에서만"): 제이쌤 PC(localhost)에서만 칩이 보여요. 본문은 pc-only/ 폴더에만 있고 깃허브·테스트 앱에는 안 올림
    (tools/pc_only_bible.py로 뽑음. 대한성서공회 허락 + 이메일 잠금 뒤에 테스트 앱으로). 받기 없이 폴더에서 바로 읽음 */
-if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))VERS.splice(1,0,
-  {id:"nkrv",lang:"ko",local:true,chip:"개역개정",name:"개역개정",mb:0,src:"성경전서 개역개정판, 대한성서공회 · 이 PC에서만 시험 중"},
-  {id:"rnksv",lang:"ko",local:true,chip:"새번역",name:"새번역",mb:0,src:"성경전서 새번역, 대한성서공회 · 이 PC에서만 시험 중"});
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+  VERS.unshift(   // 개역개정이 맨 앞(2026-12-30 제이쌤): 개역개정 · 개역한글 · 새번역
+  {id:"nkrv",lang:"ko",local:true,chip:"한글(개역개정)",name:"개역개정",mb:0,src:"성경전서 개역개정판, 대한성서공회 · 이 PC에서만 시험 중"});
+  VERS.splice(2,0,
+  {id:"rnksv",lang:"ko",local:true,chip:"한글(새번역)",name:"새번역",mb:0,src:"성경전서 새번역, 대한성서공회 · 이 PC에서만 시험 중"});
+}
+/* 아주 작은 국기(2026-12-30 제이쌤): 윈도는 국기 이모지가 "KR" 글자로 나와서 그림으로. 역본에 fl이 있으면 그것, 없으면 언어로.
+   영어 = 미국에서 나온 BSB·WEB는 성조기, KJV는 영국기 */
+const FLAG=(()=>{const r=(x,y,w,h,f)=>`<path fill="${f}" d="M${x} ${y}h${w}v${h}h${-w}z"/>`,bars=(x,y,a,g)=>`<g transform="translate(${x} ${y}) rotate(${a})">${g.map((b,i)=>b?r(-3,-2.6+i*2,6,1.3,"#111"):r(-3,-2.6+i*2,2.6,1.3,"#111")+r(.4,-2.6+i*2,2.6,1.3,"#111")).join("")}</g>`;
+return {
+  ko:r(0,0,36,24,"#fff")+`<g transform="rotate(33.7 18 12)"><circle cx="18" cy="12" r="6" fill="#0047a0"/><path fill="#cd2e3a" d="M12 12a6 6 0 0 1 12 0a3 3 0 0 1-6 0a3 3 0 0 0-6 0z"/></g>`+bars(7.2,5.6,-56.3,[1,1,1])+bars(28.8,18.4,-56.3,[0,0,0])+bars(28.8,5.6,56.3,[0,1,0])+bars(7.2,18.4,56.3,[1,0,1]),
+  en:r(0,0,36,24,"#fff")+[0,1,2,3].map(i=>r(0,i*6.86,36,3.43,"#c8102e")).join("")+r(0,0,16,13.7,"#1f3a7a")+[3,8,13].flatMap(x=>[3,7,11].map(y=>`<circle cx="${x}" cy="${y}" r="1.1" fill="#fff"/>`)).join(""),
+  uk:r(0,0,36,24,"#1f3a7a")+'<path stroke="#fff" stroke-width="5" d="M0 0l36 24M36 0L0 24"/><path stroke="#c8102e" stroke-width="2" d="M0 0l36 24M36 0L0 24"/><path stroke="#fff" stroke-width="8" d="M18 0v24M0 12h36"/><path stroke="#c8102e" stroke-width="4.6" d="M18 0v24M0 12h36"/>',
+  ja:r(0,0,36,24,"#fff")+'<circle cx="18" cy="12" r="7.2" fill="#bc002d"/>',
+  es:r(0,0,36,24,"#c60b1e")+r(0,6,36,12,"#ffc400"),
+  fr:r(0,0,12,24,"#1f3a8a")+r(12,0,12,24,"#fff")+r(24,0,12,24,"#e1283a")}})();
+const flagSvg=id=>`<svg class="vr-flag" viewBox="0 0 36 24" fill="none" aria-hidden="true">${FLAG[VER[id].fl||VER[id].lang]||""}</svg>`;
 const verDir=id=>`${VER[id]?.local?"pc-only":"data"}/bible/${id}/`;
 const VER=Object.fromEntries(VERS.map(v=>[v.id,v]));
 // tts = 기기 목소리 언어, key = 고른 기기 목소리를 기억하는 이름, first = 미리 듣기 글
@@ -137,7 +151,7 @@ const verOnA=()=>langs().includes(st.vA),verOnB=()=>!!st.vB&&langs().includes(st
 function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
   let role="ver",want="";
   const press=(b,on)=>{b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))};
-  const short=id=>{const [a,z]=VER[id].chip.split("(");return z&&a==="Eng"?z.slice(0,-1):a};   // 작은 이름: Eng(BSB) → BSB
+  const short=id=>{const [a,z]=VER[id].chip.split("(");return z&&/^(Eng|한글)$/.test(a)?z.slice(0,-1):a};   // 작은 이름: Eng(BSB) → BSB, 한글(개역한글) → 개역한글
   const pair=mk=>{const g=el("div",{className:"vr-seg"}),B=[["ver","기준"],["ver2","대조"]].map(([k,t])=>{const b=el("button",{type:"button",onclick:()=>mk(k)},el("span",{textContent:t}),el("small"));b.dataset.role=k;return b});g.append(...B);g.setAttribute("role","group");return [g,B]};
   // ── 첫 줄 ──
   const show=k=>{role=k;paint();open()};
@@ -156,6 +170,7 @@ function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
   if(verOnly)row.firstChild.insertAdjacentHTML("afterbegin",SP_GEAR);   // 톱니 + 역본 설정(2026-12-30 제이쌤)
   // ── 상자 ──
   const [seg,R]=pair(k=>{role=k;paint()});seg.setAttribute("aria-label","고를 대상");
+  seg.className="vr-tabs fpk-tabs";seg.setAttribute("role","tablist");for(const b of R)b.setAttribute("role","tab");   // 상자 속 기준·대조는 켜고 끄기가 아니라 탭(2026-12-30 제이쌤) — 모양은 글꼴 고르기 탭(css/settings.css .fpk-tabs)
   const chips=el("div",{className:"vr-chips"}),prog=el("div",{className:"vr-prog",hidden:true});prog.setAttribute("role","status");
   const apply=(k,id)=>{onSet();
     if(k==="ver2")return setVers(st.vA,id);
@@ -172,14 +187,14 @@ function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
     if(!verGot.has(id)){if(verNow&&!verNow.fail){toast("먼저 받던 역본을 다 받은 뒤에 눌러 주세요");return}get(role,id);return}
     want="";if(verNow?.fail)verNow=null;apply(role,id);paint();
   };
-  const C=VERS.filter(v=>!verOnly||verOnly(v.id)).map(v=>{const b=el("button",{type:"button",className:"vr-c",lang:v.lang,onclick:()=>pick(v.id)},el("span",{textContent:verOnly?full(v.id):v.chip}),el("small"));b.dataset.ver=v.id;return b});
+  const C=VERS.filter(v=>!verOnly||verOnly(v.id)).map(v=>{const b=el("button",{type:"button",className:"vr-c",lang:v.lang,onclick:()=>pick(v.id)},el("span",{textContent:verOnly?full(v.id):v.chip}),el("small"));b.firstChild.insertAdjacentHTML("afterbegin",flagSvg(v.id));b.dataset.ver=v.id;return b});
   chips.append(...C);
   const box=el("div",{className:"vr-box"},verOnly?"":seg,chips,prog,el("button",{type:"button",className:"vr-src",textContent:"저작권·출처",onclick:()=>{close();openSources()}}));
   function paint(){
     const on=[verOnA(),verOnB()],nm=[short(st.vA),st.vB?short(st.vB):"없음"],cur=role==="ver"?st.vA:st.vB;
     now.querySelector("i").textContent={ko:"한",en:"영",ja:"일"}[langOf(st.ver)]||LANG_INFO[langOf(st.ver)].name[0];now.querySelector("b").textContent=bare(st.ver);now.setAttribute("aria-label","현재 역본 "+full(st.ver));
     T.forEach((b,i)=>{press(b,on[i]);b.lastChild.textContent=nm[i]});tog.classList.toggle("both",on[0]&&on[1]);
-    R.forEach((b,i)=>{press(b,b.dataset.role===role);b.lastChild.textContent=nm[i]});
+    R.forEach((b,i)=>{const o=b.dataset.role===role;b.classList.toggle("on",o);b.setAttribute("aria-selected",String(o));b.lastChild.textContent=nm[i]});
     C.forEach(b=>{const id=b.dataset.ver,v=VER[id],got=verGot.has(id);
       press(b,id===cur);b.disabled=taken(role,id);
       b.lastChild.textContent=got?"":`↓${v.mb}MB`;

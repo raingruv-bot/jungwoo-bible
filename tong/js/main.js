@@ -57,7 +57,7 @@ window.addEventListener("popstate",event=>{
     return;
   }
   if(closeTopLayer())return;   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  toStart();   // ★ 통독모드: 닫을 창이 없으면 묻지 않고 바로 시작 화면으로(2026-12-21 제이쌤)
+  toStart();   // ★ 통독모드: 첫 화면에서 닫을 창이 없으면 묻지 않고 바로 시작 화면으로(2026-12-21 제이쌤)
 });
 // ★ 통독모드 → 시작 화면(index.html). 시작 화면에서 들어왔으면 한 칸 뒤로(그 시작 화면 그대로),
 //   통독모드 주소로 바로 열었으면 시작 화면 주소로 바꿔 열어요
@@ -71,6 +71,7 @@ function toStart(){
   else home();
 }
 document.addEventListener("keydown",e=>{
+  if(tongHomeOn()&&e.key!=="Escape")return;   // 첫 화면 밑의 읽기 화면이 화살표로 넘어가지 않게
   // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식
   if(e.key==="Escape"&&cardV===null&&!wheelNode&&!autoBackNode&&!e.target.closest(".memo-field,textarea")){if(closeTopLayer())e.preventDefault();return}
   if(tfPanel.isOpen&&cardV!==null){if(e.key==="Escape")e.preventDefault(),tfPanel.back();return}
@@ -105,7 +106,7 @@ document.addEventListener("keydown",e=>{
   }
 })();
 applyLook();
-render();
+tongStart();   // 통독 첫 화면부터(tong/js/home.js). 글은 [바로 읽기]를 누르면 그려요
 setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.

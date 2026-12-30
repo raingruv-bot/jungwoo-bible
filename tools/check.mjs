@@ -14,7 +14,7 @@ const [W = "320", H = "617"] = process.argv.slice(2);
 const APP_URL = process.env.CHECK_URL || "http://localhost:8000/?noframe";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PORT = +(process.env.CHECK_PORT || 9335);   // 320·384를 함께 돌릴 땐 한쪽에 CHECK_PORT=9336
-const PART = process.env.CHECK_PART || "";   // tong = 통독모드(1-9·1-11·1-12)만, main = 나머지만, 1-11처럼 번호 = 그것만, 없으면 모두. 서로 상관없어서 동시에 돌려도 됨(CHECK_PORT는 다르게)
+const PART = process.env.CHECK_PART || "";   // tong = 통독모드(1-9·1-11·1-12·1-13)만, main = 나머지만, 1-11처럼 번호 = 그것만, 없으면 모두. 서로 상관없어서 동시에 돌려도 됨(CHECK_PORT는 다르게)
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "check-out");
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "jwb-check-"));
@@ -54,7 +54,7 @@ const goRef = async q => { if (!(await visible("#search"))) { await click("#find
 // 확인 목록 — CHECKLIST.md와 같은 번호
 const results = [];
 async function check(no, name, fn) {
-  if (/^\d/.test(PART) ? PART !== no : PART && (PART === "tong") !== ["1-9", "1-11", "1-12"].includes(no)) return;
+  if (/^\d/.test(PART) ? PART !== no : PART && (PART === "tong") !== ["1-9", "1-11", "1-12", "1-13"].includes(no)) return;
   const before = errors.length;
   try { await fn(); if (errors.length > before) throw new Error("화면 오류: " + errors.slice(before).join(" / ")); results.push([no, name, true]); console.log(`✅ ${no} ${name}`); }
   catch (e) { results.push([no, name, false, e.message]); console.log(`❌ ${no} ${name} — ${e.message}`); try { await shot(`실패-${W}-${no}`); } catch {} }
@@ -70,7 +70,7 @@ await send("Page.reload", { ignoreCache: true });
 await until(`return document.querySelectorAll("#main .v").length>20`, 15000, "본문이 뜨기");
 await sleep(800);
 
-if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12"].includes(PART)) { await tap("#start .st-read"); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 시작 화면부터 걷기
+if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12", "1-13"].includes(PART)) { await tap("#start .st-read"); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 시작 화면부터 걷기
 // ── 1. 읽기 ──
 await check("1-1", "시작 화면 → [성경읽기] 한 번 → 창세기 1장 31절", async () => {
   ok(await visible("#start .st-read") && await visible("#start .st-tong"), "시작 화면 두 버튼이 안 보임");
@@ -472,17 +472,34 @@ await check("9-1", "아무 창도 없을 때 ◁ → 시작 화면, 거기서 �
   await swipe(+W - 25, 42, +W - 25, 220);
   ok(await ev(`return document.querySelector("#sp").classList.contains("on")`), "오른쪽 끝을 끌면 설정창이 안 열림");
   await back(); ok(!(await ev(`return document.querySelector("#sp").classList.contains("on")`)) && !(await ev(`return !!document.querySelector("#start")`)), "◁가 설정창만 닫지 않음");
+  // 설정창이 내려와 있을 때 구절을 누르면(짧게·길게) 창만 닫히고, 그다음 터치부터 골라짐(2026-12-30)
+  const low = () => ev(`const r=[...document.querySelectorAll("#main .v")].map(v=>v.getBoundingClientRect()).find(r=>r.top>innerHeight*.5&&r.top+12<innerHeight-70);return [r.left+r.width/2,r.top+10]`);
+  const press = async (x, y, ms) => { await touch("touchStart", x, y); await sleep(ms); await touch("touchEnd", x, y); await sleep(400); };
+  for (const ms of [60, 800]) {
+    await swipe(+W - 25, 42, +W - 25, 220); ok(await ev(`return setPanel.isOpen`), "설정창이 안 열림");
+    const [x, y] = await low();
+    ok(await ev(`return !!document.elementFromPoint(${x},${y})?.closest("#main .v")`), "누를 구절이 설정창에 가려 있음");
+    await press(x, y, ms);
+    ok(await ev(`return !setPanel.isOpen&&sel.size===0`), "설정창을 닫는 터치로 구절이 골라짐(" + ms + "ms)");
+    await press(x, y, ms); ok(await ev(`return sel.size===1`), "설정창을 닫은 뒤 구절이 안 골라짐(" + ms + "ms)");
+    await press(x, y, 60); ok(await ev(`return sel.size===0`), "고른 구절이 안 풀림");
+  }
 });
 
+// 통독 첫 화면(2026-12-30)이 먼저 나오니: 신약 60일 통독 43일째(오늘 = 살전 1~4장)를 [책, 장] 자리로 심고 [바로 읽기]
+const seedPlan = (b, c, days = 42) => ev(`localStorage.setItem("tong:plans",JSON.stringify({active:[{pid:"nt",days:60,start:"2026-10-01",done:Array.from({length:${days}},(_,i)=>"2025-01-"+i),at:[${b},${c}]}],ended:[]}));return 1`);
+const readToday = async () => { await until(`return !!document.querySelector("#th.on .th-read")`, 10000, "통독 첫 화면"); await click("#th .th-read"); };
 // ── 통독모드(시작 화면에서 꾹 누르기) — 다른 페이지로 가니 맨 마지막에 ──
 await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD][읽어주기][자동넘김][음성인식], 자동넘김 → 금빛 줄·체크 동그라미, 손잡이 바·구슬·설정창", async () => {
   await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
+  await seedPlan(51, 0);
   const [x, y] = await center("#start .st-tong");
   await touch("touchStart", x, y); await sleep(1200);
   ok(await ev(`return document.querySelector("#start .st-tong").classList.contains("hold")`), "누르는 동안 채워지는 표시가 없음");
   await touch("touchEnd", x, y); await sleep(2500);
   ok(await ev(`return !location.pathname.includes("tong")&&!!document.querySelector("#start")&&!document.querySelector("#start .st-tong").classList.contains("hold")`), "1.2초에 뗐는데 취소가 안 됨");
   await touch("touchStart", x, y); await sleep(3500); await touch("touchEnd", x, y);
+  await until(`return location.pathname.endsWith("tong.html")`, 6000, "통독모드로"); await readToday();
   await until(`return location.pathname.endsWith("tong.html")&&document.querySelectorAll("#main .v").length>5`, 10000, "통독모드 화면");
   // (2026-12-23) 아래 탭 = [LCD 현재 수동넘김 중][읽어주기][자동넘김][음성인식], [카드로 읽기][검색][마이노트]는 숨김
   ok(await ev(`return ["#tf-lcd","#tf-tts","#tf-auto","#tf-ear"].every(s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r&&r.width>0})&&!document.querySelector("nav [data-tab=read]").offsetWidth&&!document.querySelector("#find").offsetWidth`), "아래 탭이 [LCD][읽어주기][자동넘김][음성인식]이 아님");
@@ -547,44 +564,52 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   // 읽던 자리는 따로(tong:pos), 메모 등(saved)과 화면 색·글꼴·크기·속도(look)는 같이
   await click("#next"); await sleep(1200);
   await until(`return !!document.querySelector("#orb").dataset.pour`, 3000, "띠가 안으로 부어지는 장면");
-  await until(`return document.querySelector("#orb .no").textContent==="2"&&document.querySelector("#orb .tb2").textContent==="20%"&&!document.querySelector("#orb").dataset.pour`, 4000, "부어진 뒤 2장·오늘분량 20%");
+  await until(`return document.querySelector("#orb .no").textContent==="2"&&document.querySelector("#orb .tb2").textContent==="25%"&&!document.querySelector("#orb").dataset.pour`, 4000, "부어진 뒤 2장·오늘분량 25%");
   ok(await ev(`return !!localStorage["tong:pos"]&&localStorage["tong:pos"]!==localStorage["pos"]`), "통독모드 자리가 따로 저장 안 됨(tong:pos)");
   await swipe(cx, 12, cx, 160); await sleep(500); await back();
   ok(await ev(`return location.pathname.endsWith("tong.html")&&!document.querySelector("#sp").classList.contains("on")`), "설정창이 열렸을 때 ◁가 설정창만 닫지 않음");
+  await back(); ok(await ev(`return location.pathname.endsWith("tong.html")&&document.querySelector("#th").classList.contains("on")`) && (await text("#th .th-orb")) === "1/4", "읽기에서 ◁가 통독 첫 화면으로 안 가거나 카드가 1/4이 아님");
   await back(); await sleep(1500);
   ok(await ev(`return document.documentElement.dataset.skin===${JSON.stringify(skin)}`), "통독모드에서 바꾼 화면 색이 일반읽기에 안 이어짐");
   ok(await ev(`return !location.pathname.endsWith("tong.html")&&!!document.querySelector("#start .st-read")`), "◁가 시작 화면으로 바로 안 감");
 });
 
-await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 한 알 → [아멘] → 다음 장, 같은 날은 한 번만, ◁로 포도나무 닫기", async () => {
-  const at5 = async () => {   // 오늘 분량 마지막 장(살전 5장) 끝에서 알약 밀기
+await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 한 알 → [아멘] → 다음 장, 같은 날 더 읽으면 또 한 알, ◁로 포도나무 닫기", async () => {
+  const at5 = async seed => {   // 오늘 분량 마지막 장(살전 4장) 끝에서 알약 밀기
     await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
-    await ev(`localStorage.setItem("tong:pos",JSON.stringify({...JSON.parse(localStorage.getItem("tong:pos")||"{}"),b:51,c:4}));return 1`);
-    await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 5장")`, 8000, "살전 5장");
+    if (seed) await seedPlan(51, 3);
+    await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await readToday(); await until(`return document.querySelector("#main h1")?.textContent.includes(${JSON.stringify(seed ? "전서 4장" : "후서 3장")})`, 8000, "오늘 마지막 장");
     await until(`const o=document.querySelector("#orb").classList;return !o.contains("big")&&!o.contains("pre")`, 6000, "구슬이 작아지기"); await sleep(500);
     await ev(`scrollTo(0,1e6)`); await until(`return document.querySelector("#main .tf-amen").classList.contains("ready")`, 3000, "아멘 알약"); await sleep(300);
   };
   const slide = async () => { const [x, y] = await ev(`const r=document.querySelector("#main .tf-amen .knob").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await swipe(x, y, x + 150, y); };
-  const days = () => ev(`return JSON.parse(localStorage.getItem("plan")||"{}").done?.length||0`), golds = () => ev(`return document.querySelectorAll("#gp-mini .bf").length`);
-  await ev(`localStorage.removeItem("tong:plan");return 1`); await at5();
-  ok(await days() === 0 && await golds() === 0, "처음인데 포도알이 있음");
+  const days = () => ev(`return JSON.parse(localStorage.getItem("plans")).active[0].done.length`), golds = () => ev(`return document.querySelectorAll("#gp-mini .bf").length`);
+  await at5(true);
+  ok(await days() === 42 && await golds() === 6, "42일 마쳤는데 이번 송이가 6알이 아님: " + await golds());
   await slide();
   await until(`return document.querySelector("#gp-cel").classList.contains("say")`, 9000, "축하 화면 글");
-  ok(await days() === 1 && await golds() === 1 && (await text("#gp-cel p")).includes("1/13알"), "포도알 한 알이 안 남음: " + await text("#gp-cel p"));
-  await sleep(600); await ev(`window.__w=innerWidth;const t0=performance.now();(function f(){__w=Math.max(__w,innerWidth);if(performance.now()-t0<5000)requestAnimationFrame(f)})();return 1`); await tap("#gp-cel .ok");
-  await until(`return document.querySelector("#main h1").textContent.includes("후서 1장")&&document.querySelector("#orb .no").textContent==="1"&&document.querySelector("#orb .tb2").textContent==="0%"&&!document.querySelector("#gp-cel").classList.contains("on")`, 5000, "[아멘] 뒤 살후 1장·금물 0%");
+  ok(await days() === 43 && await golds() === 7 && (await text("#gp-cel p")).includes("7/12알"), "포도알 한 알이 안 남음: " + await text("#gp-cel p"));
+  await sleep(600); await ev(`window.__w=innerWidth;const t0=performance.now();(function f(){__w=Math.max(__w,innerWidth);if(performance.now()-t0<5000)requestAnimationFrame(f)})();return 1`); await until(`return !!document.querySelector(".th-more")`, 5000, "계속 읽을까요 물음"); await sleep(500); await tap(".th-more .on");
+  await until(`return document.querySelector("#main h1").textContent.includes("전서 5장")&&document.querySelector("#orb .no").textContent==="5"&&document.querySelector("#orb .tb2").textContent==="0%"&&!document.querySelector("#gp-cel").classList.contains("on")`, 5000, "[아멘] 뒤 살전 5장·금물 0%");
+  await sleep(1200); ok(await ev(`return !document.querySelector(".ai-dlg")&&document.querySelector("#tf-lcd").textContent.includes("수동넘김")`), "수동으로 읽었는데 계속 읽을게요 뒤 수동이 아님");
   await tap("#gp-mini"); await sleep(500); ok(await ev(`return __w`) === +W, "장이 넘어가는 동안 화면 폭이 넓어짐(작은 송이·구슬이 밀림): " + await ev(`return __w`));
-  ok(await ev(`return document.querySelector("#gp-vine").classList.contains("on")&&document.querySelector("#gp-vine small").textContent.includes("송이 중 0송이")`), "작은 송이를 눌러도 포도나무가 안 열림");
+  ok(await ev(`return document.querySelector("#gp-vine").classList.contains("on")&&document.querySelector("#gp-vine small").textContent.includes("송이 중 3송이")`), "작은 송이를 눌러도 포도나무가 안 열림");
   await back(); ok(await ev(`return location.pathname.endsWith("tong.html")&&!document.querySelector("#gp-vine").classList.contains("on")`), "◁가 포도나무만 닫지 않음");
-  await at5(); await slide(); await until(`return document.querySelector("#main h1").textContent.includes("후서 1장")`, 5000, "같은 날 다시: 바로 다음 장");
-  ok(await days() === 1 && !(await ev(`return document.querySelector("#gp-cel").classList.contains("on")`)), "같은 날 포도알을 두 번 셈");
+  // 같은 날 다음 분량(살전 5~살후 3장)까지 다 읽으면 또 한 알(2026-12-30 제이쌤: 읽은 만큼)
+  await ev(`const p=JSON.parse(localStorage.getItem("plans"));p.active[0].at=[52,2];localStorage.setItem("plans",JSON.stringify(p));return 1`);
+  await at5(); await slide(); await until(`return document.querySelector("#gp-cel").classList.contains("say")`, 9000, "같은 날 두 번째 축하");
+  ok(await days() === 44 && await golds() === 8 && (await text("#gp-cel p")).includes("8/12알"), "같은 날 더 읽었는데 포도알이 안 늘어남: " + await text("#gp-cel p"));
+  await until(`return !!document.querySelector(".th-more")`, 5000, "계속 읽을까요 물음"); await sleep(500); await tap(".th-more .ask-row button:last-child"); await sleep(500); ok(await visible("#th") && (await text(".th-card")).includes("디모데전서 1"), "오늘은 여기까지 뒤 첫 화면·다음 분량이 아님");
+  // 통독 마지막 장으로 이어서 넘어와도 아멘 알약이 살아 있어야(2026-12-30 제이쌤: 요 21장에서 아멘이 안 됐음)
+  await seedPlan(65, 20); await send("Page.reload"); await readToday(); await until(`return document.querySelector("#main h1")?.textContent.includes("계시록 21장")`, 8000, "계 21장"); await ev(`await go(65,21,0);return 1`); await sleep(500);
+  ok(await ev(`const a=document.querySelector("#main .tf-amen");return !a.classList.contains("last")&&a.textContent.includes("1회끝")`), "마지막 장의 아멘 알약을 밀 수 없음");
 });
 
 // 가짜 크롬 음성인식(점점 긴 글을 되풀이하고 가끔 끊김)으로
 await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 체크(건너뛴 절은 초록 없음)·동그라미 눌러 체크 → '아멘' → 다음 장, 조용하면 쉬었다 이어 듣기, 마이크 거절이면 자동넘김", async () => {
   await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
-  await ev(`const p=JSON.parse(localStorage.getItem("tong:pos")||"{}");delete p.tfEarHint;localStorage.setItem("tong:pos",JSON.stringify({...p,b:51,c:0}));return 1`);
-  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 1장")&&!document.querySelector("#orb").classList.contains("big")`, 9000, "살전 1장");
+  await ev(`const p=JSON.parse(localStorage.getItem("tong:pos")||"{}");delete p.tfEarHint;localStorage.setItem("tong:pos",JSON.stringify({...p,b:51,c:0}));return 1`); await seedPlan(51, 0);
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await readToday(); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 1장")&&!document.querySelector("#orb").classList.contains("big")`, 9000, "살전 1장");
   await ev(`window.SR=null;window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){SR=this;this.rs=[];setTimeout(()=>this.onstart?.(),10)}abort(){this.onend?.()}
     say(t){const a=[{transcript:t}];a.isFinal=true;this.rs.push(a);this.onresult?.({results:this.rs})}};
     window.verses=(await(await fetch("data/bible/ko/52.json")).json())[0];
@@ -642,6 +667,31 @@ await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 
     ok(await ev(`return tfCur`) === heard.length && await ev(`return [...CSS.highlights.get("tf-heard")].map(String).join("").length`) > 60, ver + ": 읽어도 다음 절로 안 가거나 초록이 없음(" + await ev(`return tfCur`) + ", 체크 " + g0 + " → " + await green() + ")");
   }
   await ev(`tfSetMode("man");await setVers("ko","");return 1`);
+  // 괄호로 통째 싸인 절(요 4:2)도 읽고 체크(2026-12-30 제이쌤이 찾음)
+  await ev(`SR=null;await go(42,3,0);scrollTo(0,0);return 1`); await sleep(900); await ev(`document.querySelector("#tf-ear").click();return 1`); await until(`return !!SR`, 2000, "요 4장 듣기"); await sleep(1500);
+  await ev(`await readOut(data.ko[42][3][0]);return 1`); await sleep(900); ok(await ev(`return tfCur`) === 1, "요 4:1을 읽은 뒤 4:2(괄호 절)에 안 머묾: " + await ev(`return tfCur`));
+  await ev(`await readOut(data.ko[42][3][1]);return 1`); await sleep(900); ok(await ev(`return tfCur`) === 2 && await ev(`return document.querySelectorAll("#main .v")[1].classList.contains("tf-done")`), "요 4:2(괄호 절)를 읽어도 체크가 안 됨");
+  await ev(`tfSetMode("man");return 1`);
+});
+
+await check("1-13", "통독 첫 화면: 0/2 → 주간 요한복음 7일(3장·약 12분·1송이) 시작 → 카드 → 하나 더 → 세 번째는 막힘 → ◁", async () => {
+  await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면"); await ev(`localStorage.removeItem("tong:plans");return 1`);
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-tile").length===7`, 9000, "타일 7개"); await sleep(600);
+  ok((await text(".th-h")) === "현재 나의 통독0 / 2" && await visible(".th-none"), "맨 위가 '현재 나의 통독 0 / 2'가 아님");
+  const sheet = () => ev(`return document.querySelector("#th .th-shade").classList.contains("on")`);
+  await tap("[data-pid=john]"); ok(await sheet() && /3장.*약 12분.*약 18분.*1송이 \(7알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
+  await back(); ok(!(await sheet()) && await visible("#th"), "◁가 기간 창만 닫지 않음");
+  await tap("[data-pid=john]"); await tap(".th-start"); await sleep(500);
+  ok(!(await sheet()) && (await text(".th-card")).includes("1회째 · 7회 중") && (await text(".th-card")).includes("요한복음 1~3장"), "시작했는데 카드가 없음: " + await text(".th-card"));
+  ok(await ev(`return document.querySelector("[data-pid=john]").disabled`) && (await text("[data-pid=john]")).includes("진행 중") && (await text(".th-read")) === "바로 읽기", "진행 중인 타일이 d/t가 아님");
+  await tap(".th-ended"); ok((await text(".th-flash")) === "아직 통독을 마친 적이 없어요", "끝낸 통독 안내가 다름: " + await text(".th-flash"));
+  await tap("[data-pid=moses]"); await tap(".th-start"); await sleep(500); await tap("[data-pid=nt]");
+  ok((await text(".th-h")).includes("2 / 2") && await ev(`return document.querySelector(".th-start").disabled`) && await visible(".th-why"), "두 개인데 세 번째가 안 막힘");
+  await back(); await tap(".th-card .x-box"); ok((await text(".th-quit")).includes("정말로 통독을 포기하려 하시나요?"), "포기 물음이 안 뜸"); await tap(".th-quit .on"); ok((await text(".th-h")).includes("2 / 2"), "포기 안 해요인데 바뀜");
+  await click(".th-card:nth-of-type(2) .th-read"); await until(`return document.querySelector("#main h1")?.textContent.includes("창세기 1장")`, 8000, "모세 → 창세기 1장");
+  await click("#th-go"); ok(await visible("#th"), "‹가 첫 화면으로 안 감"); await back(); await sleep(1500);
+  ok(await ev(`return !location.pathname.endsWith("tong.html")`), "첫 화면에서 ◁가 시작 화면으로 안 감");
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-card").length===2`, 9000, "카드 2개"); await tap(".th-card .x-box"); await tap(".th-quit .ask-row button:last-child"); ok((await text(".th-h")).includes("1 / 2") && !(await text(".th-cur")).includes("요한복음"), "정말로 포기했는데 카드가 남음");
 });
 
 // 결과
