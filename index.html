@@ -76,8 +76,8 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121689;
-const APP_JS=["versions","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","backup","top","main"];
+const APP_VERSION=2026121753;
+const APP_JS=["versions","voice-follow","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","backup","top","tiles","recite","grape","programs","lunar","first","sched","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
   APP_JS.forEach(n=>pre(`js/${n}.js?v=${APP_VERSION}`,"script"));
@@ -97,85 +97,31 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <!-- 글꼴 서버에 미리 연결해 두면 글꼴이 조금 더 빨리 와요(2026-12-18) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121689">
-<link rel="stylesheet" href="css/read.css?v=2026121689">
-<link rel="stylesheet" href="css/notes.css?v=2026121689">
-<link rel="stylesheet" href="css/marks.css?v=2026121689">
-<link rel="stylesheet" href="css/books.css?v=2026121689">
-<link rel="stylesheet" href="css/search.css?v=2026121689">
-<link rel="stylesheet" href="css/settings.css?v=2026121689">
-<link rel="stylesheet" href="css/cards.css?v=2026121689">
-<link rel="stylesheet" href="css/orb.css?v=2026121689">
-<link rel="stylesheet" href="css/setpanel.css?v=2026121689">
-<!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] 두 버튼.
-     성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
-     통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
-     시작 화면은 이 파일(index.html)에만 있어요. tong.html에는 없음 -->
-<style>
-#start{position:fixed;inset:0;z-index:9990;background:#161a22;color:#fbf6ea;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* 배경 그림(계절마다 바꿔요): img/start/에 새 그림을 넣고 아래 --st-bg 한 줄만 고치기. 가운데는 비고 성경이 맨 아래인 세로 9:16 그림 */
-#start{--st-bg:url(img/start/xmas.webp?v=1)}
-#start::before{content:"";position:absolute;inset:0;z-index:-3;background:var(--st-bg) center/cover}
-@media (min-aspect-ratio:7/10){#start::before{background-size:auto 100%;background-repeat:no-repeat;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 28.1vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28.1vh));mask:linear-gradient(90deg,#0000 calc(50% - 28.1vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28.1vh))}}   /* 태블릿처럼 넓으면 그림을 가운데에 다 보이게, 양옆은 스르르 */
-#start canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#start #st-fx{z-index:-2}#start #st-fx2{z-index:3}
-#start .st-head{position:absolute;left:0;right:0;top:12.6%;text-align:center}
-#start .st-title{font:700 min(17.5vw,68px,10.5vh)/1.15 Hahmlet,var(--ko),serif;letter-spacing:.05em;text-indent:.05em;margin:0;text-shadow:0 2px 6px #0007}
-#start .st-sub{margin:9px 0 0;font:400 min(5.6vw,22px,3.2vh)/1.38 Hahmlet,var(--ko),serif;color:#f0d9a8;text-shadow:0 1px 4px #0009}
-#start .st-btns{position:absolute;left:0;right:0;top:44%;display:flex;flex-direction:column;align-items:center;gap:14px}
-#start .st-byeol{position:relative;display:inline-block}
-#start .st-star{position:absolute;z-index:-1;left:-.5em;top:-.42em;width:.98em;height:.98em;transform:rotate(-12deg);filter:drop-shadow(0 0 4px #f5c84aaa) drop-shadow(0 1px 1px #0005);pointer-events:none;animation:st-breathe 5s ease-in-out infinite}
-@keyframes st-breathe{50%{filter:drop-shadow(0 0 9px #f5c84acc) drop-shadow(0 1px 1px #0005)}}
-@media (prefers-reduced-motion:reduce){#start .st-star{animation:none}}
-#start .st-bar{width:110px;height:3px;border-radius:2px;background:#f0cf7a;margin:18px auto 0}
-#start button.st-go{position:relative;overflow:hidden;width:240px;min-height:62px;border-radius:18px;font:700 22px/1.2 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 16px;touch-action:none;-webkit-touch-callout:none}
-#start button.st-read{background:#f0d58f;border-color:#f6e2ac;color:#3a2e18;box-shadow:0 0 0 1px #f6e2ac,0 0 14px 1px #f0d58f88}
-#start button.st-tong{font-size:19px;background:#ffffff1c;border-color:#ffffff55;color:#fbf6ea;box-shadow:0 2px 4px #0002}
-#start button.st-tong>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-/* 꾹 누르는 동안 왼쪽부터 3초 동안 채워짐(.hold). 떼면 빨리 비워짐 */
-#start .st-fill{position:absolute;inset:0;background:#f0d58f;opacity:.4;transform:scaleX(0);transform-origin:left center;transition:transform .25s ease}
-#start button.st-tong.hold .st-fill{transform:scaleX(1);transition:transform 3s linear}
-#start button.st-tong.hold{transform:none}
-</style>
-<div id="start" role="dialog" aria-label="시작 화면">
-  <canvas id="st-fx" aria-hidden="true"></canvas>
-  <div class="st-head">
-    <h1 class="st-title"><span class="st-byeol">별<svg class="st-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="st-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#f5c84a"/><stop offset="1" stop-color="#c8901c"/></linearGradient></defs><path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" fill="url(#st-gold)" stroke="#a8761a" stroke-width=".6"/></svg></span>성경</h1>
-    <p class="st-sub">늘 손이 가는,<br>나의 별난 성경</p>
-    <div class="st-bar"></div>
-  </div>
-  <div class="st-btns">
-    <button type="button" class="st-go st-read">성경읽기</button>
-    <button type="button" class="st-go st-tong" aria-label="통독모드(개발중)"><i class="st-fill"></i><span>통독모드(개발중)</span></button>
-  </div>
-  <canvas id="st-fx2" aria-hidden="true"></canvas>
-</div>
+<link rel="stylesheet" href="css/base.css?v=2026121753">
+<link rel="stylesheet" href="css/read.css?v=2026121753">
+<link rel="stylesheet" href="css/notes.css?v=2026121753">
+<link rel="stylesheet" href="css/marks.css?v=2026121753">
+<link rel="stylesheet" href="css/books.css?v=2026121753">
+<link rel="stylesheet" href="css/search.css?v=2026121753">
+<link rel="stylesheet" href="css/settings.css?v=2026121753">
+<link rel="stylesheet" href="css/cards.css?v=2026121753">
+<link rel="stylesheet" href="css/orb.css?v=2026121753">
+<link rel="stylesheet" href="css/setpanel.css?v=2026121753">
+<link rel="stylesheet" href="tong/css/home.css?v=2026121753">
+<link rel="stylesheet" href="css/recite.css?v=2026121753">
+<link rel="stylesheet" href="css/first.css?v=2026121753">
+<!-- (2026-12-31 제이쌤) 별이 쏟아지던 시작 화면은 없앰 → 앱을 열면 바로 첫 화면(js/first.js, 처음 한 번은 오늘이 첫 인사).
+     #boot = 앱이 준비되는 잠깐 동안 밑의 읽기 화면이 번쩍 보이지 않게 덮는 밤하늘색 판. js/main.js가 걷음(혹시 앱이 못 켜져도 8초 뒤 저절로 사라져 안내 글이 보임) -->
+<style>#boot{position:fixed;inset:0;z-index:9990;background:#111a2e;animation:boot-off 0s 8s forwards}@keyframes boot-off{to{visibility:hidden}}</style>
+<div id="boot" aria-hidden="true"></div>
 <script>
 (()=>{
-  const box=document.getElementById("start");
-  if(window.__framed||window.__oldBrowser){box.remove();return}   // 컴퓨터 틀 바깥 창·옛 브라우저는 시작 화면 없음(틀 안쪽 창에 뜸)
-  const HOLD_MS=3000;   // 통독모드: 이만큼 꾹 눌러야 들어가요
-  const read=box.querySelector(".st-read"),tong=box.querySelector(".st-tong");
-  let first=true;   // 읽기 안내는 앱을 켠 뒤 처음 한 번만
-  window.showStart=()=>{document.body.prepend(box);window.startFx?.()};   // 읽기 화면에서 폰 ◁(js/main.js) → 시작 화면 다시
-  read.onclick=()=>{box.remove();
-    if(first&&typeof hideHint==="function"){hideHint();showHint()}first=false;if(typeof topStart==="function")topStart()};   // 읽기 화면 안내(#hint)는 시작 화면이 걷힌 뒤 처음부터 다시 보여 줘요
-  let timer=0,who=null;
-  const start=k=>{if(timer)return;who=k;tong.classList.add("hold");timer=setTimeout(()=>{timer=0;
-    navigator.vibrate?.(30);location.href="tong.html"+location.search},HOLD_MS)};
-  const stop=()=>{clearTimeout(timer);timer=0;who=null;tong.classList.remove("hold")};
-  tong.addEventListener("pointerdown",e=>{tong.setPointerCapture?.(e.pointerId);start("p")});
-  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>tong.addEventListener(t,()=>{if(who==="p")stop()}));
-  tong.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat){e.preventDefault();start("k")}});   // 키보드도 Enter·스페이스 꾹
-  tong.addEventListener("keyup",e=>{if(who==="k"&&(e.key==="Enter"||e.key===" "))stop()});
-  tong.addEventListener("blur",()=>{if(who==="k")stop()});
-  box.addEventListener("contextmenu",e=>e.preventDefault());   // 길게 누를 때 폰 메뉴가 뜨지 않게
-  addEventListener("pageshow",e=>{if(e.persisted)stop()});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
+  let back=false;try{back=sessionStorage.getItem("bkDone")!==null}catch(e){}   // 기록을 가져와 다시 열린 것 → 보던 읽기 화면으로(js/backup.js bkBack)
+  if(window.__framed||window.__oldBrowser||back)document.getElementById("boot").remove();
 })();
 </script>
-<script src="js/start.js?v=2026121689" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
 
 <!-- (2026-12-26 제이쌤) 위는 얇은 손잡이 바 하나(js/setpanel.js, 끌어 내리면 설정창) + 왼쪽 위 진행 구슬(js/orb.js, 누르면 책 고르기).
      예전 위 메뉴는 옛 코드가 찾기 때문에 숨겨만 둠. [한글|Eng]는 설정창 안으로 옮겨 가요(js/top.js) -->
@@ -206,12 +152,13 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <div id="bar" hidden><div class="wrap"><div><span id="count"></span>
 <button id="copy" aria-label="복사" title="복사"><svg viewBox="0 0 24 24" style="stroke-width:1.7"><path d="M15.5 5.5V5a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><rect x="9" y="7.5" width="11" height="13.5" rx="2.2"/><path d="M12 12h5M12 15.5h3.5" opacity=".7"/></svg></button>
 <button id="keep" aria-label="마이노트에 담기" title="마이노트에 담기"><svg viewBox="0 0 24 24"><path d="M7 3h10a1.5 1.5 0 0 1 1.5 1.5V21L12 16.8 5.5 21V4.5A1.5 1.5 0 0 1 7 3z"/><path d="M8.8 13V7.2l3.2 3.6 3.2-3.6V13" stroke="var(--m-mark)" stroke-width="2"/></svg></button>
+<button id="recite-add" aria-label="암송에 담기" title="암송에 담기"></button>
 <button id="memo" aria-label="메모" title="메모"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
 <button id="highlight" aria-label="형광펜 색 선택" title="형광펜 색 선택">
 <svg id="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="hl-band" x="2.5" y="12" width="19" height="8" rx="2" fill="#f5e61b" stroke="none"/><text x="12" y="18.2" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" style="font-family:var(--ui)">가</text></svg><i id="highlight-color">가</i></button>
 <button id="clear" aria-label="선택 해제" title="선택 해제">✕</button></div></div></div>
 <!-- (2026-12-26 제이쌤 나안) [검색 | 카드 | M 메모 | 자동넘김 | 읽어주기] 다섯 칸, 카드·메모만 크게(2026-12-27). 유사시엔 [성경 계속 읽기][↩ …로] 두 개(js/nav.js) -->
-<nav><div class="wrap"><button id="find" class="nb" aria-label="검색" title="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><b class="nm">검색</b></button><button data-tab="read" class="nb"></button><button data-tab="notes" class="nb" aria-label="마이노트"><b class="m-chip">M</b><b class="nm">메모</b></button><button id="read-auto" class="nb" aria-label="자동넘김" aria-pressed="false" title="자동넘김(길게 누르면 빠르기)"></button><button id="read-tts" class="nb" aria-label="읽어 주기" aria-pressed="false" title="읽어 주기(길게 누르면 목소리·빠르기)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><b class="nm">읽어주기</b></button></div></nav>
+<nav><div class="wrap"><button id="find" class="nb" aria-label="검색" title="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><b class="nm">검색</b></button><button data-tab="notes" class="nb" aria-label="마이노트"><b class="m-chip">M</b><b class="nm">메모</b></button><button data-tab="read" class="nb"></button><button id="read-auto" class="nb" aria-label="자동넘김" aria-pressed="false" title="자동넘김(길게 누르면 빠르기)"></button><button id="read-tts" class="nb" aria-label="읽어 주기" aria-pressed="false" title="읽어 주기(길게 누르면 목소리·빠르기)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><b class="nm">읽어주기</b></button></div></nav>
 <div id="search" class="over" hidden></div>
 <div id="cards" role="dialog" aria-label="카드성경" hidden></div>
 <div id="sheet" class="over" hidden></div>
@@ -227,7 +174,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121689"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121753"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));
@@ -270,6 +217,8 @@ if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script 
       ["ko"].forEach(l=>KO.forEach((_,b)=>{const u=bookUrl(l,b);caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})}));
       // 메모 손글씨 글꼴도(모두 2MB, 2026-12-29) — 인터넷 없이도 글꼴 목록이 안 깨지게
       ["NanumPenScript","GamjaFlower","PoorStory","SingleDay"].forEach(n=>{const u=`./fonts/${n}.woff2`;caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})});
+      // 암송 프로그램 목록과 별 목록(2026-12-31) — 인터넷 없이도 암송모드가 열리게
+      ["recite","stars"].forEach(n=>{const u=`./data/${n}.json?v=${APP_VERSION}`;caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})});
     },4000));
   }
 })();

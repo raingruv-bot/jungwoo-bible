@@ -186,7 +186,7 @@ const ROVE=[
   {box:"#sheet .ch-grid",item:".grid.num button",grid:true},             // 장 고르기
   {box:".stars-pane",item:".star-row",grid:false},                       // 별 목록
   {box:".seven-sheet",item:".seven-ghead,.seven-item",grid:false}];      // '성서 속의 7'
-const LAYERS=["#start",".ask-box","#sp-det.on","#sp.on",".fpk",".seven-sheet","#auto-back","#wheel","#pop:not([hidden])","#search:not([hidden])","#sheet:not([hidden])","#cards:not([hidden])"];
+const LAYERS=[".ask-box","#rc-card.on","#rc-sky.on","#rc .th-shade.on","#rc.on","#sp-det.on","#sp.on",".fpk",".seven-sheet","#auto-back","#wheel","#pop:not([hidden])","#search:not([hidden])","#sheet:not([hidden])","#cards:not([hidden])","#sc .ol-shade.on .ol-sheet","#sc .sc-set.on","#oi.on","#sc.on","#hm.on"];
 let kbOn=false,kbQ=0,kbLost=null;
 const kbSeen=x=>x&&x.isConnected&&x.getClientRects().length>0&&!x.disabled;
 const kbLayer=()=>{for(const s of LAYERS){const n=document.querySelector(s);if(kbSeen(n))return n}return null};

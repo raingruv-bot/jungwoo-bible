@@ -50,7 +50,6 @@ button.star-tab.on .tw{fill:#ffd24d}
 .ch-pill{font:700 11.5px/1 var(--ui);padding:6px 10px;border-radius:99px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);letter-spacing:.04em;white-space:nowrap}
 #sheet h2.ch-title{position:relative;width:max-content;margin-inline:auto!important;font:700 30px/1.15 "Hahmlet","Noto Serif KR",serif;color:var(--ink);margin:12px 0 0}
 .ch-en{text-align:center;font:italic 400 16px/1.5 "EB Garamond",serif;color:var(--muted)}
-.ch-bar{display:block;width:36px;height:3px;border-radius:2px;background:var(--accent);margin:8px auto 0}
 .ch-grid{margin-top:0}
 .ch-grp{padding:6px 0}
 .ch-grp:nth-child(even){background:color-mix(in srgb,var(--ink) 11%,transparent)}
@@ -71,8 +70,14 @@ button.star-tab.on .tw{fill:#ffd24d}
 .book-tabs.nt>button.book-tab.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 12px 1px var(--plat-glow)}
 .book-tabs.ot{--tl:var(--gold-line);border-bottom-color:var(--gold-line)}.book-tabs.nt{--tl:var(--plat-line);border-bottom-color:var(--plat-line)}
 .ch-tm{color:var(--gold-t)}.ch-tm.nt{color:var(--plat-t)}
-.ch-head .ch-bar{background:var(--gold-fill)}.ch-head.nt .ch-bar{background:var(--plat-fill);box-shadow:0 0 0 .5px var(--plat-line)}
 .ch-head .ch-pill{color:var(--gold-t);border-color:color-mix(in srgb,var(--gold-line) 60%,transparent);background:color-mix(in srgb,var(--gold-line) 12%,transparent)}
+/* 책 이름 뒤 두루마리(2027-01-01 제이쌤이 그린 그림, 나안): 봉·오른쪽 끝은 그대로 두고 가운데 종이만 옆으로 늘림. 종이가 밝아서 글씨는 어두운 화면에서도 진한 갈색,
+   구약 금빛·신약 플래티넘 블루는 그대로(종이 위라 밝은 화면 색으로). 그림을 바꾸면 ?v=를 올리고 sw.js도 같이 */
+.ch-roll{position:relative;isolation:isolate;padding:41px 0 24px}
+.ch-roll::before{content:"";position:absolute;z-index:-1;box-sizing:border-box;inset:4px -8px auto -8px;height:138px;border-style:solid;border-width:0 20.5px 0 34px;border-image:url(../img/scroll.webp?v=2) 0 81 0 135 fill/0 20.5px 0 34px stretch;pointer-events:none}
+#sheet .ch-roll h2.ch-title{margin-top:0;color:#3a2410;text-shadow:0 1px 0 #fff6}
+.ch-roll .ch-en{font-size:17.5px;font-weight:600;line-height:1.35}   /* 막대는 뺌, 영어 이름도 구약 금빛·신약 플래티넘 블루(2027-01-01 제이쌤) */
+.ch-roll :is(.ch-tm,.ch-en){color:#ac760a}.ch-head.nt .ch-roll :is(.ch-tm,.ch-en){color:#4a6c96}
 .ch-head.nt .ch-pill{color:var(--plat-t);border-color:color-mix(in srgb,var(--plat-line) 70%,transparent);background:color-mix(in srgb,var(--plat-line) 14%,transparent)}
 :root[data-skin="navy"] :is(.grid.books.nt,.ch-grid.nt) button.on,:root[data-skin="ink"] :is(.grid.books.nt,.ch-grid.nt) button.on,:root[data-skin="espresso"] :is(.grid.books.nt,.ch-grid.nt) button.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 12px 1px var(--plat-glow)}
 :root[data-skin="navy"] .grid.books.nt button.on .book-en,:root[data-skin="ink"] .grid.books.nt button.on .book-en,:root[data-skin="espresso"] .grid.books.nt button.on .book-en{color:var(--plat-ink)}
@@ -117,3 +122,21 @@ button.star-tab.on .tw{fill:#ffd24d}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.nt{--tab-glow:rgba(190,215,245,.42)}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.st{--tab-glow:rgba(255,255,255,.38);--tl:#f4f4f4;border-bottom-color:#f4f4f4;box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg),0 3px 7px -2px rgba(255,255,255,.5)}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.star-tab.on{border-color:#f4f4f4;box-shadow:0 0 0 1px #f4f4f4,0 0 12px 2px rgba(255,255,255,.55)}
+/* 초성 서랍(2026-12-31 제이쌤, js/books.js choDrawer): 탭 밑 선에서 내려옴. .cho = 목록을 밀며 나오는 진짜, .cho-peek = 목록 위로 살랑 보이는 끝자락 */
+#sheet:has(.cho){overscroll-behavior:none;overflow-anchor:none}
+.cho,.cho-peek>div{margin:0 calc((100% - 100vw) / 2)}
+.cho{position:relative;height:10px;margin-top:-10px;overflow:hidden}   /* 높이 = 나온 만큼 + 탭 밑 여백 10px */
+.cho.pin{position:sticky;top:var(--cho-top,59px);z-index:2}
+.cho[hidden],.cho-peek[hidden]{display:none}
+.cho[hidden]~.stars-pane{margin-top:0}
+.cho-in{position:absolute;left:0;right:0;bottom:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 16px 14px;background:var(--panel);border-bottom:1px solid var(--line);border-radius:0 0 16px 16px}
+.cho-in>button{min-height:38px;padding:0;font:700 17px/1 "Hahmlet","Noto Serif KR",serif;color:var(--gold-t)}
+.cho-in>button:last-of-type{font-size:14px}
+.nt>.cho-in>button,.nt>div>.cho-in>button{color:var(--plat-t)}
+.cho-in>button.on{background:var(--gold-fill);color:var(--gold-ink);border-color:var(--gold-line);box-shadow:0 0 0 1px var(--gold-line),0 0 10px 1px var(--gold-glow)}
+.nt>.cho-in>button.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 10px 1px var(--plat-glow)}
+.cho-in>i{position:absolute;left:50%;bottom:5px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.cho-peek{position:sticky;top:var(--cho-top,59px);height:0;margin:-10px 0 10px;z-index:2;pointer-events:none}
+.cho-peek>div{position:relative;height:60px;overflow:hidden}
+.cho-peek .cho-in{bottom:100%;transition:transform .26s ease-out;box-shadow:0 3px 8px rgba(0,0,0,.16)}
+@media(prefers-reduced-motion:reduce){.cho-peek .cho-in{transition:none}}

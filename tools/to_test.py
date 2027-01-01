@@ -6,7 +6,7 @@ import filecmp, pathlib, re, shutil, subprocess, sys
 src, dst = pathlib.Path(".").resolve(), pathlib.Path(sys.argv[1]).resolve()
 url = subprocess.run(["git", "-C", str(dst), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
 if not re.search(r"jungwoo-bible-test(\.git)?$", url): sys.exit(f"멈춤: 테스트 저장소 폴더가 아니에요({url})")
-PICK = ["index.html", "tong.html", "ear-test.html", "sw.js", "version.json", "manifest*.webmanifest", "*.webp", "*.png",
+PICK = ["index.html", "tong.html", "ear-test.html", "recite-test.html", "sw.js", "version.json", "manifest*.webmanifest", "*.webp", "*.png",
         "_redirects", ".assetsignore", "css/**/*", "js/**/*", "tong/**/*", "data/**/*", "img/**/*.webp", "fonts/*", "ai/**/*", "낭독본/결과/*/*.json"]
 want = {p.relative_to(src).as_posix() for g in PICK for p in src.glob(g) if p.is_file() and not p.name.endswith(tuple(f".part{i}" for i in range(1, 9)))}
 assert not any("pc-only" in f or "nkrv" in f or "rnksv" in f for f in want), "PC에서만 쓰는 역본이 섞였어요"   # 개역개정·새번역(2026-12-30)

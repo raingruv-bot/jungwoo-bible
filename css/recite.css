@@ -1,0 +1,108 @@
+/* 암송모드(js/recite.js, 2026-12-31). 첫 화면·타일·올라오는 창은 tong/css/home.css의 .th-* 를 같이 쓰고, 여기는 암송에만 있는 것 */
+#rc{z-index:20}
+#rc .th-top .th-acts{align-items:center}
+#rc button.x-box.x-box{width:34px;height:34px;min-height:34px;margin:0;padding:0;border-color:#3d4d69;background:#202d45;color:#d9bd7c;box-shadow:none}
+#rc button.rc-tosky{border-color:#d9bd7c;background:transparent;font-weight:700}
+.rc-today{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid #3a4a6a;border-radius:16px;background:#1a2540}
+.rc-chips{display:flex;flex-wrap:wrap;gap:6px}.rc-chips i{padding:4px 10px;border-radius:10px;background:#26324f;color:#ffe3a0;font-style:normal;font-weight:700;font-size:14px;line-height:1.4}
+#rc .rc-dim{color:#a9b0c2;font-size:13.5px}#rc .rc-run{color:#c9c2b0;font-size:13px}
+#rc button.rc-go{width:100%;min-height:48px;font-size:16px}
+.rc-learn{display:flex;flex-direction:column;gap:8px;margin-top:24px}
+#rc button.rc-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:50px;padding:0 14px;border-color:#3a4a6a;border-radius:14px;background:#1a2540;text-align:left}
+.rc-row b{color:#f1e9d6;font-size:16px;flex:none}.rc-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#a9b0c2;font-size:12.5px;font-weight:400}
+.rc-dots{flex:none;display:flex;gap:4px}.rc-dots u{width:8px;height:8px;border-radius:50%;box-sizing:border-box;border:1px solid #d9bd7c}.rc-dots u.on{background:#d9bd7c}
+.rc-mine{display:flex;align-items:center;gap:8px}#rc .rc-mine .rc-row{background:#121a2b}
+.rc-soon.th-soon{min-height:150px}
+/* 타일 표지: 별 목록 그림은 정사각·투명 바탕 → 자르지 않고 위쪽에 놓음 */
+#rc .rc-tile img.pic{inset:30px 12px 74px;width:calc(100% - 24px);height:calc(100% - 104px);object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+#rc .rc-tile img.dove{object-fit:cover;object-position:24% 30%}
+.rc-tile::after{background:linear-gradient(to bottom,rgba(10,12,20,0) 45%,rgba(10,12,20,.82) 78%)}
+.rc-pic img.pic{inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}.rc-pic img.dove{object-position:24% 30%}
+#rc button.rc-quit{align-self:center;min-height:40px;border:0;background:none;color:#a9b0c2;font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+
+/* ── 연습 카드: 카드성경(css/cards.css)의 #cards 모양을 그대로 옮김 ── */
+#rc-card{position:fixed;inset:0;z-index:22;display:none;flex-direction:column;color:#33291a;color-scheme:light;touch-action:pan-y;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ background:#e8dbbb var(--card-background) center/cover no-repeat}
+#rc-card.on{display:flex}
+#rc-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 40% at 50% 48%,#ffffff 0%,#fffbe8cc 35%,#ffefbd44 62%,transparent 78%);animation:breathe 7s ease-in-out infinite}
+#rc-card p{margin:0}
+.rc-top{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:8px;padding:14px 18px 0;color:#4a3a1c;font:500 12.5px/1.3 var(--ui);text-shadow:0 0 5px #fff,0 0 12px #fff}
+.rc-top span{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-no{flex:none;width:36px;text-align:center;font-size:15px}
+#rc-card button.rc-x,#rc-sky button.rc-x{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:38px;padding:0;border:1px solid #c9b27c;border-radius:50%;background:#fffaf0a6;color:#4a3a1c;box-shadow:none}
+.rc-x svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#rc-card .cref{cursor:default;margin-top:6px}
+#rc-card .cbody{padding:0 26px;margin-top:8px;--ft:0px}
+#rc-card .cin{margin:auto;padding:8px 0 18px}
+.cko.rc-dim{opacity:.62}.cko .w{white-space:nowrap}   /* 낱말 가운데서 줄이 안 바뀌게(여○○○) */
+.cko sup{font:700 .52em/1 var(--ui);color:#8d713a;vertical-align:.5em}
+.cko .w.hid{color:transparent;text-shadow:none;border-bottom:2px solid #c9a24e;border-radius:4px 4px 0 0;background:rgba(236,205,132,.34);cursor:pointer}
+.cko .w.hid.peek{color:inherit;background:rgba(255,246,214,.8)}
+.cko.rc-first{letter-spacing:.02em}
+.cko.rc-veil .w{color:transparent;text-shadow:none;border-bottom:2px dotted #c9a24e88;transition:color .25s}
+.cko .w{transition:color .25s}.cko .w.lit{color:#a8720a;border-color:transparent;text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 20px #ffe9a8,0 0 34px #ffdc80}
+.rc-dot3{font-size:1.4em;letter-spacing:.3em;text-indent:.3em;color:#8d713a}
+#rc-card .cmore{z-index:3}
+.rc-guide{position:relative;z-index:3;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:78px;padding:2px 14px 12px;text-align:center;color:#3b2a12;font:700 14.5px/1.35 var(--ui);text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 18px #fff;word-break:keep-all}
+.rc-guide .sub{margin-top:2px;font-weight:400;font-size:12px;color:#5b4a2a}
+.rc-play{display:flex;align-items:center;gap:10px;text-align:left}
+.rc-bs,.rc-gr{display:flex;gap:7px;justify-content:center;max-width:100%}.rc-gr{width:100%;max-width:420px}
+#rc-card button.rc-b{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:0 15px;border:1px solid #c9b27c;border-radius:12px;background:#fffaf0e6;color:#4a3a1c;box-shadow:0 2px 6px rgba(60,40,10,.16);font:700 14.5px/1.2 var(--ui);white-space:nowrap}
+#rc-card button.rc-b.main,#rc-card .rc-gr button.on{border-color:#b98f36;background:linear-gradient(#f4dc98,#d9b45a);color:#3a2a0c;box-shadow:0 0 10px 2px rgba(224,180,80,.5)}
+#rc-card button.rc-b.round{flex:none;width:50px;height:50px;padding:0;border-radius:50%;border-color:#b98f36;background:linear-gradient(#f4dc98,#d0a74c);color:#fff}
+.rc-b svg{width:20px;height:20px;fill:currentColor}.rc-b svg.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.rc-b.round svg{width:28px;height:28px}.rc-b.round span{display:none}
+#rc-card .rc-gr button.rc-b{flex:1;min-width:0;flex-direction:column;gap:2px;min-height:50px;padding:0 2px}.rc-gr small{font-size:11px;font-weight:400;white-space:nowrap}.rc-gr b{font-size:15px}
+/* 진짜 계단 그림 5칸: 왼쪽이 낮고 오른쪽이 높음, 틈 없이 */
+.rc-stairs{position:relative;z-index:2;flex:none;display:flex;align-items:flex-end;border-bottom:3px solid #5b421c;filter:drop-shadow(0 -3px 8px rgba(80,55,15,.28))}
+#rc-card button.rc-stair{position:relative;flex:1;min-width:0;height:var(--h);min-height:0;padding:7px 0 0;display:flex;align-items:flex-start;justify-content:center;border:0;border-radius:0;transform:none;filter:none;
+ background:linear-gradient(#fff3c8,#eccf86 6px,#a87f3a 7px,#8b6529 55%,#5f431b);box-shadow:inset -1px 0 0 rgba(70,45,10,.45),inset 1px 0 0 rgba(255,236,180,.35);font:800 12.5px/1.2 var(--ui)}
+#rc-card button.rc-stair:disabled{opacity:1;cursor:default}.rc-stair:disabled span{opacity:.42}   /* 아직 안 열린 계단(판은 그대로 두고 글자만 흐리게 — 판까지 비치면 뒤 그림이 보여 구멍 난 것 같음) */
+#rc-card button.rc-stair:disabled{background:linear-gradient(#d8ccb0,#b9a988 6px,#7d6b4a 7px,#66563a 55%,#483a22)}
+.rc-stair::after{content:"";position:absolute;inset:-14px 0 0}   /* 낮은 칸도 누르기 쉽게 */
+.rc-stair span{position:relative;z-index:1;margin-top:3px;color:#fff;-webkit-text-stroke:3px #4a300d;paint-order:stroke fill;text-shadow:0 2px 3px rgba(30,15,0,.75);white-space:nowrap}
+#rc-card button.rc-stair.on{z-index:1;background:linear-gradient(#fffbe6,#ffe9a6 6px,#d9ab4c 7px,#b98a35 55%,#7c5822)}
+.rc-stair.on::before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:0 0 12px 4px #ffdf8a,0 0 26px 10px rgba(255,205,95,.75);animation:rcGlow 2.6s ease-in-out infinite}
+@keyframes rcGlow{0%,100%{opacity:.35}50%{opacity:1}}
+#rc-card .rc-foot{position:relative;z-index:2;flex:none;padding:6px 8px 8px;background:#3f2d12;color:#f3e4bd;text-align:center;font:400 11.5px/1.3 var(--ui)}
+
+/* ── 하늘 ── */
+#rc-sky{position:fixed;inset:0;z-index:21;display:none;flex-direction:column;background:#0c1422;color:#f1e9d6;color-scheme:dark;font:400 14px/1.5 "Noto Sans KR",system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#rc-sky.on{display:flex}#rc-sky p{margin:0}
+.rc-skytop{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px 8px}.rc-skytop h1{margin:0;font:700 22px/1.3 "Gowun Batang",serif}
+#rc-sky button.rc-x{border-color:#3d4d69;background:#202d45;color:#d9bd7c}
+#rc-sky .rc-nums{flex:1;display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;line-height:1.45;color:#a9b0c2;white-space:nowrap}.rc-nums b{color:#ffe3a0;font-size:14px}
+.rc-box{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate;background:#0d1828}
+.rc-box.plain{background:radial-gradient(ellipse 80% 34% at 100% 100%,rgba(255,214,140,.5),transparent 70%),linear-gradient(#060b16,#10203a 60%,#263a52)}
+.rc-bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center bottom}
+.rc-dust{position:absolute;inset:0;z-index:-1;width:100%;height:100%}.rc-steps{position:absolute;left:0;right:0;bottom:0;z-index:-1;width:100%;height:110px}
+/* 별자리 하나(200×200, js/recite.js lay()가 자리·크기·흐림을 넣음) */
+.rc-cs{position:absolute;left:-100px;top:-100px;width:200px;height:200px;transition:transform 1.8s cubic-bezier(.45,0,.2,1),filter 1.8s,opacity 1.8s;pointer-events:none}
+.rc-cs>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.rc-cs>svg path{fill:none;stroke:#f0d693;stroke-width:1.1;opacity:.6}.rc-cs>svg circle{fill:#f0d693;opacity:.3}
+#rc-sky button.rc-nm{position:absolute;left:50%;top:216px;transform:translateX(-50%);min-height:0;padding:2px 6px;border:0;background:none;box-shadow:none;color:#f3dfae;font:700 15px/1.4 "Gowun Batang",serif;white-space:nowrap;opacity:0;transition:opacity 1.2s;pointer-events:none}#rc-sky .rc-cs.front button.rc-nm{opacity:1}
+#rc-sky button.rc-star.up{z-index:8;--o:1;opacity:0;transform:scale(.12);transition:transform 1.7s cubic-bezier(.2,.9,.3,1) .35s,opacity 1s .35s}#rc-sky button.rc-star.up.on{opacity:1;transform:none}
+.rc-star.up b{position:absolute;left:50%;top:calc(50% + var(--s)*.42);transform:translateX(-50%);white-space:nowrap;font:700 14px/1.4 var(--ui);color:#ffe9b5;text-shadow:0 1px 5px #000,0 0 8px #000}
+#rc-sky button.rc-meet{position:absolute;z-index:9;left:16px;right:16px;bottom:14px;min-height:48px;border-color:#d9bd7c;border-radius:14px;background:#d9bd7c;color:#14203a;font-weight:700;font-size:16px;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+#rc-sky .rc-tip{position:absolute;left:16px;right:16px;top:10px;text-align:center;font-size:12.5px;color:#cfd6e6;text-shadow:0 1px 4px #000;word-break:keep-all;pointer-events:none}.rc-tip span{display:inline-block}
+#rc-sky button.rc-star{position:absolute;width:var(--s);height:var(--s);min-height:0;margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);padding:0;border:0;border-radius:50%;background:none;box-shadow:none;filter:none;pointer-events:none;opacity:var(--o)}
+#rc-sky button.rc-star:focus-visible{outline:2px solid #ffe3a0}
+.rc-sv{display:block;width:100%;height:100%;overflow:visible;rotate:var(--tl)}
+.rc-cs.front .rc-sv,.rc-star.up .rc-sv{animation:rcTw var(--tw) ease-in-out var(--td) infinite}
+@keyframes rcTw{0%,100%{opacity:.62;transform:scale(.9) rotate(-1.5deg)}50%{opacity:1;transform:scale(1.04) rotate(1.5deg)}}
+.rc-ry{transform:scaleY(var(--ry,1))}.rc-rx{transform:scaleX(var(--rx,.75))}.rc-dg{transform:scale(var(--rd,.42));opacity:var(--dg,.5)}
+.rc-star.sel{outline:1px solid rgba(255,227,160,.55);outline-offset:2px}
+.rc-star.new{animation:rcNew 1.9s cubic-bezier(.2,.9,.3,1)}@keyframes rcNew{0%{transform:scale(0);opacity:0}45%{transform:scale(2.3);opacity:1}100%{transform:none}}
+.rc-tell{position:absolute;left:0;right:0;bottom:0;z-index:12;display:none;padding:12px 16px 14px;border-top:1px solid #3d4d69;background:#1a2540}
+.rc-tell.on{display:block}.rc-tell>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.rc-tell b{font:700 17px/1.4 "Gowun Batang",serif;color:#ffe3a0}.rc-tell small{color:#a9b0c2;font-size:12.5px}
+.rc-tell p{max-height:92px;overflow:auto;margin:4px 0 10px!important;color:#e4ddcc;font-size:14.5px;line-height:1.6;word-break:keep-all}
+#rc-sky button.rc-again{width:100%;min-height:44px;border-color:#d9bd7c;border-radius:12px;background:#d9bd7c;color:#14203a;font-weight:700;font-size:15px;box-shadow:none}
+.rc-newstar{width:96px;height:96px;margin:2px auto 0}.rc-newstar .rc-sv{animation:rcNew 1.6s cubic-bezier(.2,.9,.3,1)}
+.rc-ask{text-align:center}
+
+/* ── 담기 버튼(읽기 막대·카드·통독 형광펜 창), 통독 첫 화면 '오늘 암송 복습' ── */
+#recite-add svg .st,.rc-take .st{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}#recite-add svg path,.rc-take svg path{stroke-linecap:round}.rc-take svg .pl,.rc-take svg .ck{fill:none;stroke:currentColor;stroke-width:2}
+#recite-add .ck,.rc-take .ck,#recite-add.on .pl,.rc-take.on .pl{display:none}#recite-add.on .ck,.rc-take.on .ck{display:block}
+#recite-add.on .st,.rc-take.on .st{fill:#e6b93f;stroke:#b98f2c}
+.rc-take-row{display:flex}.rc-take-row>button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.rc-take svg{width:21px;height:21px}
+@media(max-width:360px){#bar button{width:32px}#bar span{font-size:12px;padding-left:5px}}
+#th button.rc-remind{align-self:center;min-height:42px;padding:0 18px;border-color:#d9bd7c;border-radius:21px;background:#26324f;color:#ffe3a0;font-weight:700}
+@media(prefers-reduced-motion:reduce){.rc-stair.on::before,.rc-star .rc-sv.rc-sv,.rc-star.new,.rc-newstar .rc-sv,#rc-card::before,#rc-card .cko{animation:none}.rc-stair.on::before{opacity:.8}.rc-cs,#rc-sky button.rc-star.up,#rc-sky button.rc-nm{transition:none}}

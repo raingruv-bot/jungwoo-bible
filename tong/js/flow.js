@@ -50,7 +50,8 @@ const tfEnd=row=>([...row.querySelectorAll("p")].pop()||row).getBoundingClientRe
 const tfRest=row=>{const r=row.getBoundingClientRect(),nx=tfRows()[tfRows().indexOf(row)+1];return nx?(r.bottom+nx.getBoundingClientRect().top)/2:tfEnd(row)};
 const tfSetLine=y=>{tfLineY=y;tfLine.style.transform=`translateY(${y}px)`;tongSoon()};   // 구슬 띠도 줄을 따라
 const tfEase=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-const tfText=v=>verse(st.ver,st.b,st.c,v);
+const tfV=v=>tongSpan()[0]+v;   // v번째 줄의 진짜 절(0부터) — 장의 일부만 읽는 조각이면 첫 줄이 1절이 아님(2026-12-31)
+const tfText=v=>verse(st.ver,st.b,st.c,tfV(v));
 const tfSecs=v=>autoSecsBase(tfText(v),st.ver)*ttsRatioNow();   // 자동넘김도 읽어주기 목소리 빠르기 그대로(2026-12-24 제이쌤 — 바꿀 때 덜 버벅이게). 처음엔 1 ÷ 읽는 속도   // 한 절 읽는 시간 = 성경읽기·카드 자동읽기와 같은 숫자(AUTO_READ ÷ 읽는 속도)
 const tfTp=k=>tfChk.style.setProperty("--tp",Math.pow(Math.max(0,Math.min(1,k)),1.6).toFixed(3));   // 체크 꺾쇠 진하기
 /* 잠깐 멈춤(체크 동그라미를 누르는 동안): 흐름 시계 tfClock이 멈추고, 움직임(tfTween)은 그 자리에서 기다림
@@ -121,7 +122,7 @@ function tfSetMode(m){
   flowOn=m!=="man";autoWake(flowOn);
   if(flowOn&&m!=="ear"){   // 자동넘김을 켜면 AI 엔진을 미리 메모리에 + 읽기 시작할 절부터 1~2절 소리도 미리(읽어주기로 바꿀 때 덜 버벅이게)
     const v=fromMan?tfPick():Math.min(tfCur,tfRows().length-1);
-    if(v<0)ttsWarm();else ttsWarm([st.b,st.c,v],v===0&&(fromMan||scrollY<4));
+    if(v<0)ttsWarm();else ttsWarm([st.b,st.c,tfV(v)],v===0&&(fromMan||scrollY<4));
   }
   if(m==="man"){tfState="idle";tfPaint();tfManualCheck();return}
   if(m==="ear"&&tfEarKeep&&tfEarKeep.key===tfKey&&Math.abs(scrollY-tfEarKeep.y)<4){   // 저절로 꺼진 그 자리 그대로면: 읽던 데부터 이어서
@@ -321,7 +322,7 @@ function tfSpeak(v,g,cb){
 function tfVoicePlay(from){
   const me=tfVoice;if(!me)return;me.from=from;me.t0=tfClock();me.held=false;
   if(from>=tfText(me.v).length){tfVoice=null;tfVoiceDone=me.v;me.cb();return}
-  ttsPlay(st.ver,st.b,st.c,me.v,
+  ttsPlay(st.ver,st.b,st.c,tfV(me.v),
     d=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;tfVoiceDone=me.v;if(!from)ttsLearn(d,me.base);me.cb()},
     e=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;ttsFailToast(e);tfSetMode("auto")},from);
 }
@@ -462,7 +463,7 @@ function tfAmenSaid(){
   const nx=nextPlace(1),end=tongDayEnd();if(!nx&&!end)return false;
   tfReady=false;tfStop();tfState="idle";navigator.vibrate?.(20);
   if(end){const was=tfMode;tfSetMode("man");tfReady=false;tongFinish(was);return true}   // 1회 분량 끝: 자동·읽어주기를 멈추고(was = 읽던 방식, 계속 읽으면 그대로 이어 감) 황금 포도 축하(tong/js/plan.js)
-  tongOrb.chapter(...nx,tongLevel(...nx),tongSoon);   // 구슬 붓기는 장 넘김과 한꺼번에 시작(2026-12-26 제이쌤 — 큰 구슬이 너무 오래 떠 있지 않게)
+  {const i=tongPos()+1;tongOrb.chapter(nx[0],nx[1],tongLevel(i),tongSoon,tongKey(i))}   // 구슬 붓기는 장 넘김과 한꺼번에 시작(2026-12-26 제이쌤 — 큰 구슬이 너무 오래 떠 있지 않게)
   turn(1,true);   // 다음 장은 늘 첫 절부터(장 넘김 자리 기억 안 씀) → render → tfChapter
   return true;
 }
@@ -488,15 +489,15 @@ function tfChapter(){
   const main=$("#main");if(!main.querySelector(".v"))return;
   document.body.classList.toggle("tf-ot",st.b<39);document.body.classList.toggle("tf-nt",st.b>=39);
   const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(pad):main.prepend(pad);
-  h1?.append(el("small",{textContent:(st.b===18?"Psalm":EN[st.b])+" "+(st.c+1)}));   // 제목 밑 작은 영어(확정 시안)
+  h1?.append(el("small",{textContent:(st.b===18?"Psalm":EN[st.b])+" "+(st.c+1)+tongSpanText("en")}));   // 제목 밑 작은 영어(확정 시안)
     // 띄움 칸은 제목 밑, 첫 절 위
-  if(st.b+":"+st.c!==tfKey)tongKeep();   // 읽을 차례를 먼저 저장해야 아래 알약이 '1회 분량 끝'인지 바르게 앎(늦으면 통독 마지막 장의 알약이 안 밀렸음, 2026-12-30)
+  if(tongKey()!==tfKey)tongKeep();   // 읽을 차례를 먼저 저장해야 아래 알약이 '1회 분량 끝'인지 바르게 앎(늦으면 통독 마지막 장의 알약이 안 밀렸음, 2026-12-30)
   const next=nextPlace(1),end=tongDayEnd(),go=next||end,am=el("div",{className:"tf-amen"+(go?"":" last")},el("div",{className:"fill"}),
     el("div",{className:"txt"},el("b",{textContent:go?"아멘,":"아멘"}),go?el("small",{textContent:end?"밀면 1회끝":"밀면 다음"+(next[0]===18?"편":"장")}):""),el("div",{className:"knob",textContent:"›"}));
   am.setAttribute("aria-label",end?"아멘, 밀면 1회 분량 끝":next?"아멘, 밀면 다음 장":"아멘");
   main.querySelector(".foot")?.replaceWith(am);tfBindAmen(am);
   tfBottom();
-  const key=st.b+":"+st.c,same=key===tfKey;tfKey=key;
+  const key=tongKey(),same=key===tfKey;tfKey=key;
   if(same){
     tfHeard(true);
     tfRows().forEach((r,i)=>r.classList.toggle("tf-done",tfDone.has(i)));
@@ -505,7 +506,7 @@ function tfChapter(){
     return;
   }
   tfStop();tfReady=false;tfDone.clear();tfCur=0;tfState="idle";tfTp(0);tfPaint();
-  tongLast=false;tongOrb.chapter(st.b,st.c,tongLevel(),tongSoon);   // 구슬이 커지며 띠가 안으로 부어지고 새 장 숫자로
+  tongLast=false;tongOrb.chapter(st.b,st.c,tongLevel(),tongSoon,key);   // 구슬이 커지며 띠가 안으로 부어지고 새 장 숫자로
   if(tfMode==="ear")tfEarFrom(0);else tfEarForget();
   if(tfMode!=="man"){const g=tfGen;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(g===tfGen)tfDropIn()}))}
 }
@@ -591,10 +592,10 @@ function tfMarks(v){
   const pal=el("div",{className:"pal"},...COLORS.map(([short,name],i)=>{const x=el("button",{textContent:short,className:now===i?"on":"",style:`background-color:var(--h${i});--hline:var(--l${i})`,onclick:()=>done(change(b,c,v,{color:i}))});x.setAttribute("aria-label",name+" 형광펜");return x}));
   const keep=el("button",{onclick:()=>done(change(b,c,v,{n:!kept}).then(ok=>{if(ok)toast(kept?"마이노트에서 뺐어요":"마이노트에 담았어요")}))},el("b",{className:"m-chip",textContent:"M"}),kept?" 구절 빼기":" 구절 담기");
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:`${KO[b]} ${c+1}:${v+1}`,style:"font-family:var(--ko)"})),xBox(closePop)),pal,   // 짧게 한 줄(긴 책 이름도 안 꺾이게)
-    el("div",{className:"row tf-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep));
+    el("div",{className:"row tf-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep),rcTakeBtn(b,c,v,v,closePop));
   $("#pop .box").classList.add("ra-pop");   // 창 글자를 손가락이 잡지 않게(user-select:none)
   // 길게 누른 절 바로 밑에(모자라면 절 위에, 그래도 모자라면 아래 탭 바로 위) — 2026-12-23 제이쌤
-  const p=$("#pop"),box=$("#pop .box"),row=tfRows()[v];
+  const p=$("#pop"),box=$("#pop .box"),row=tfRows()[v-tfV(0)];
   if(row){const r=row.getBoundingClientRect(),h=box.offsetHeight,lo=tfHB()+6,hi=tfNavTop()-6-h;
     let top=r.bottom+6;if(top>hi)top=r.top-6-h>=lo?r.top-6-h:hi;
     p.style.setProperty("--tf-top",Math.round(Math.max(lo,top))+"px");p.classList.add("tf-at")}

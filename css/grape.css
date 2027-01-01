@@ -36,7 +36,7 @@ body.gp-on #orb .hit,body.gp-on #gp-mini{pointer-events:none}
 #gp .say .txt{opacity:1;visibility:visible;transform:none}
 #gp h2{font:700 27px/1.2 "Hahmlet",serif;color:#f6d97c;margin:0 0 8px}
 #gp .txt p{margin:0 0 22px;font:400 15px/1.5 var(--ui)}
-#gp .txt p b{font:400 20px/1 "DotGothic16",monospace;color:#fff;margin:0 2px}
+#gp .txt p b{font:800 24px/1 "EB Garamond",Georgia,serif;color:#fff;margin:0 2px}
 #gp .txt p span{display:block;margin-top:8px;font:700 17px/1.4 var(--ui);color:#f6d97c}
 #gp-vine .txt{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 #gp-vine h2{font-size:min(20px,5vw);white-space:nowrap;line-height:1.3;margin:0;word-break:keep-all}#gp-vine .txt p{margin:2px 0 8px}#gp-vine button.ok{min-height:44px}

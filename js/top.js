@@ -21,9 +21,9 @@ function topPaint(){
 const topSoon=()=>{if(!topRaf)topRaf=requestAnimationFrame(()=>{topRaf=0;topPaint()})};
 addEventListener("scroll",topSoon,{passive:true});addEventListener("resize",topSoon);
 new MutationObserver(topSoon).observe($("#main"),{childList:true});
-// 시작 화면이 걷힌 뒤 구슬이 나타나 커졌다 작아져요(index.html [성경읽기]가 불러요)
+// 첫 화면이 걷힌 뒤 구슬이 나타나 커졌다 작아져요(js/first.js hmOff가 불러요)
 function topStart(){topOn=true;topSoon()}
-if(!$("#start"))topStart();
+if(!$("#boot"))topStart();
 // 장 넘김이 시작될 때(read.js turn): 다 읽고 다음 장으로 가면 붓기를 장 넘김과 한꺼번에
 function topTurn([b,c],d){
   if(!topOn)return;
@@ -31,11 +31,11 @@ function topTurn([b,c],d){
   else topOrb.quiet(b,c,topLevel(b,c));
 }
 
-// 설정창: 세 칸 밑에 역본 줄([역본설정][기준|대조], js/versions.js 2026-12-30), 내 기록 줄(js/backup.js), 버전 줄
+// 설정창: 세 칸 밑에 역본 줄([역본 설정][기준|대조], js/versions.js 2026-12-30), [내 정보] 줄(js/first.js, 내 기록 내보내기·가져오기는 그 안), 버전 줄
 const topBible=bibleParts({open:()=>setPanel.box("bible"),close:()=>setPanel.close()});
-const topExtra=el("div",{},topBible.row,bkRow(),el("div",{className:"sp-ver"}));
+const topExtra=el("div",{},topBible.row,el("div",{className:"sp-ver"}));
 const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,bible:topBible.box,
-  onOpen:()=>topExtra.lastChild.replaceChildren(verRow()),
+  onOpen:()=>{pfPaintRow();topExtra.lastChild.replaceChildren(verRow())},   // [내 정보] 줄은 js/first.js가 끼움
   onResize:()=>{if(raOn)raRefit=true;else if(topSpot)readRestore(topSpot);topSoon()},   // 글자 크기·글꼴이 바뀌면 읽던 절이 제자리에
   lang:()=>ttsVer(),isVoice:()=>(raOn&&raVoice)||(autoOn&&autoVoice),
   beforeDelete:()=>{if(raOn&&raVoice){raVoice=false;ttsStop();paintLang()}if(autoOn&&autoVoice){autoVoice=false;ttsStop();autoPaint()}}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤

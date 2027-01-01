@@ -1,0 +1,15 @@
+{
+  "about": "암송 프로그램 목록(2026-12-31, 「임시」). 하나 더하기 = programs에 한 덩어리. b·c·v1·v2 = 책·장·처음 절·끝 절(모두 0부터), star = 별 목록(data/stars.json) id → 표지 img/stars/<star>.webp. 별 목록에 그림이 없는 별은 화면에 안 나오고, 그림이 생기면(stars.json image) 저절로 나와요. h = 타일 높이, col = 왼쪽 A/오른쪽 B, perDay = 처음 골라 둔 하루 구절 수",
+  "programs": [
+    {"id":"star43","star":"star43","kick":"JOHN 3:16","title":"작은 복음","range":"요한복음 3:16","b":42,"c":2,"v1":15,"v2":15,"perDay":1,"h":190,"col":"B","bg":"linear-gradient(#41262f,#241a2c)","desc":"복음 전체를 한 절에 담은 말씀이에요. 암송을 처음 시작하기에 가장 좋아요."},
+    {"id":"star28","star":"star28","kick":"THE NARROW GATE","title":"좁은 문","range":"마태복음 7:13~14","b":39,"c":6,"v1":12,"v2":13,"perDay":1,"h":200,"col":"A","bg":"linear-gradient(#4a3c28,#251f1c)","desc":"생명으로 인도하는 문은 좁고 길이 협착하다고 하신 두 절이에요."},
+    {"id":"star26","star":"star26","kick":"THE LORD'S PRAYER","title":"주기도문","range":"마태복음 6:9~13","b":39,"c":5,"v1":8,"v2":12,"perDay":1,"h":230,"col":"B","bg":"linear-gradient(#24405a,#182338)","desc":"예수님이 가르쳐 주신 기도를 한 절씩 마음에 담아요."},
+    {"id":"star16","star":"star16","kick":"PSALM 23","title":"여호와는 나의 목자","range":"시편 23:1~6","b":18,"c":22,"v1":0,"v2":5,"perDay":1,"h":240,"col":"A","bg":"linear-gradient(#2c5068,#1b2c36)","desc":"푸른 초장과 쉴 만한 물가로 인도하시는 목자의 노래, 여섯 절이에요."},
+    {"id":"star56","star":"star56","kick":"1 CORINTHIANS 13","title":"사랑장","range":"고린도전서 13:4~7","b":45,"c":12,"v1":3,"v2":6,"perDay":1,"h":220,"col":"B","bg":"linear-gradient(#573040,#2a1c2c)","desc":"사랑은 오래 참고 사랑은 온유하며… 사랑이 무엇인지 말하는 네 절이에요."},
+    {"id":"star59","star":"star59","kick":"ARMOR OF GOD","title":"전신 갑주","range":"에베소서 6:10~18","b":48,"c":5,"v1":9,"v2":17,"perDay":1,"h":260,"col":"A","bg":"linear-gradient(#37495e,#1b2536)","desc":"하나님의 전신 갑주를 하나씩 입어 가는 아홉 절이에요."},
+    {"id":"star11","star":"star11","kick":"TEN COMMANDMENTS","title":"십계명","range":"출애굽기 20:1~17","b":1,"c":19,"v1":0,"v2":16,"perDay":2,"h":290,"col":"B","bg":"linear-gradient(#4a4426,#26231c)","desc":"시내산에서 주신 열 가지 계명, 열일곱 절이에요. 하루 두 절씩이면 아흐레면 다 받아요."},
+    {"id":"star24","star":"star24","kick":"BEATITUDES","title":"팔복","range":"마태복음 5:3~12","b":39,"c":4,"v1":2,"v2":11,"perDay":1,"h":260,"col":"A","bg":"linear-gradient(#3c4a30,#1f281f)","desc":"복이 있나니… 산 위에서 들려주신 여덟 가지 복이에요."},
+    {"id":"star58","star":"star58","kick":"FRUIT OF THE SPIRIT","title":"성령의 열매","range":"갈라디아서 5:22~23","b":47,"c":4,"v1":21,"v2":22,"perDay":1,"h":200,"col":"B","bg":"linear-gradient(#4c3357,#241c30)","desc":"사랑과 희락과 화평… 성령의 아홉 가지 열매예요."},
+    {"id":"star12","star":"star12","kick":"AARON'S BLESSING","title":"아론의 축복","range":"민수기 6:24~26","b":3,"c":5,"v1":23,"v2":25,"perDay":1,"h":200,"col":"A","bg":"linear-gradient(#5a4726,#29221b)","desc":"여호와는 네게 복을 주시고 너를 지키시기를 원하며… 세 절의 축복이에요."}
+  ]
+}

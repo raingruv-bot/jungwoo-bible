@@ -14,7 +14,7 @@ const [W = "320", H = "617"] = process.argv.slice(2);
 const APP_URL = process.env.CHECK_URL || "http://localhost:8000/?noframe";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PORT = +(process.env.CHECK_PORT || 9335);   // 320·384를 함께 돌릴 땐 한쪽에 CHECK_PORT=9336
-const PART = process.env.CHECK_PART || "";   // tong = 통독모드(1-9·1-11·1-12·1-13)만, main = 나머지만, 1-11처럼 번호 = 그것만, 없으면 모두. 서로 상관없어서 동시에 돌려도 됨(CHECK_PORT는 다르게)
+const PART = process.env.CHECK_PART || "";   // tong = 통독모드(1-9·1-11·1-12·1-13·1-14·11-2·11-3)만, main = 나머지만, 1-11처럼 번호 = 그것만, 없으면 모두. 서로 상관없어서 동시에 돌려도 됨(CHECK_PORT는 다르게)
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "check-out");
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "jwb-check-"));
@@ -54,7 +54,7 @@ const goRef = async q => { if (!(await visible("#search"))) { await click("#find
 // 확인 목록 — CHECKLIST.md와 같은 번호
 const results = [];
 async function check(no, name, fn) {
-  if (/^\d/.test(PART) ? PART !== no : PART && (PART === "tong") !== ["1-9", "1-11", "1-12", "1-13"].includes(no)) return;
+  if (/^\d/.test(PART) ? (PART.endsWith("-") ? !no.startsWith(PART) : PART !== no) : PART && (PART === "tong") !== ["1-9", "1-11", "1-12", "1-13", "1-14", "11-2", "11-3"].includes(no)) return;
   const before = errors.length;
   try { await fn(); if (errors.length > before) throw new Error("화면 오류: " + errors.slice(before).join(" / ")); results.push([no, name, true]); console.log(`✅ ${no} ${name}`); }
   catch (e) { results.push([no, name, false, e.message]); console.log(`❌ ${no} ${name} — ${e.message}`); try { await shot(`실패-${W}-${no}`); } catch {} }
@@ -70,12 +70,12 @@ await send("Page.reload", { ignoreCache: true });
 await until(`return document.querySelectorAll("#main .v").length>20`, 15000, "본문이 뜨기");
 await sleep(800);
 
-if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12", "1-13"].includes(PART)) { await tap("#start .st-read"); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 시작 화면부터 걷기
+if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12", "1-13", "1-14", "11-2", "11-3"].includes(PART)) { await clickText("#oi button", "나중에 할게요"); await tap("#hm [data-go=read]"); await sleep(300); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 첫 인사·첫 화면부터 걷기
 // ── 1. 읽기 ──
-await check("1-1", "시작 화면 → [성경읽기] 한 번 → 창세기 1장 31절", async () => {
-  ok(await visible("#start .st-read") && await visible("#start .st-tong"), "시작 화면 두 버튼이 안 보임");
-  await tap("#start .st-read"); await sleep(300);
-  ok(!(await ev(`return !!document.querySelector("#start")`)), "[성경읽기]를 눌렀는데 시작 화면이 남음");
+await check("1-1", "앱을 열면 바로 오늘이 첫 인사 → [나중에 할게요] → 첫 화면 → [성경 읽기] → 창세기 1장 31절", async () => {
+  ok(!(await ev(`return !!document.querySelector("#start,#boot")`)) && (await text("#oi")).includes("저는 별성경 속에 사는, 말씀친구 오늘이라고 해요"), "앱을 열었는데 첫 인사가 안 나옴");
+  await clickText("#oi button", "나중에 할게요"); await sleep(300); ok(await visible("#hm") && !(await visible("#oi")) && (await text("#hm")).includes("내일부터는") && await ev(`return [...document.querySelectorAll("#hm .hm-peek")].some(x=>x.naturalWidth>0)`), "첫 화면이나 오늘이 그림이 안 나옴");
+  await tap("#hm [data-go=read]"); await sleep(300); ok(!(await visible("#hm")) && await visible("#hint"), "[성경 읽기]를 눌렀는데 첫 화면이 남거나 처음 안내가 없음");
   await dismissHint();
   ok((await text("#main h1")).includes("창세기"), "제목에 창세기가 없음");
   ok(await ev(`return document.querySelectorAll("#main .v").length`) === 31, "절 수가 31이 아님");
@@ -108,6 +108,12 @@ await check("1-3", "역본: [역본설정]에서 기준·대조 고르기(처음
 await check("1-4", "책 고르기 → 출애굽기 3장", async () => {
   await until(`return !document.querySelector("#orb").classList.contains("big")`, 6000, "구슬이 작아짐"); await click("#orb .hit"); await until(`return !document.querySelector("#sheet").hidden`);
   ok(await ev(`return document.querySelectorAll("#sheet .book-option").length===39`), "구약 책 39권이 아님");
+  // 초성 서랍(2026-12-31): 열면 잠깐 보였다가 1초 안에 사라지고, ㅊ을 누르면 창세기·출애굽기만, ◁면 다시 모두
+  const choH = `return document.querySelector("#sheet .cho").offsetHeight-10`;
+  ok(await ev(choH) > 60, "책 목록을 열었는데 초성이 안 보임"); await until(choH + `===0`, 2500, "초성이 저절로 사라짐");
+  await clickText("#sheet .book-tab", "구약"); await sleep(80); await clickText("#sheet .cho .cho-in button", "ㅊ"); await sleep(400);
+  ok(await ev(`return document.querySelectorAll("#sheet .book-option").length===2`), "ㅊ을 눌렀는데 두 권만 안 남음");
+  await back(); ok(await ev(`return !document.querySelector("#sheet").hidden&&document.querySelectorAll("#sheet .book-option").length===39`), "◁로 모두 보기가 안 됨");
   await clickText("#sheet .book-option", "출애굽기"); await sleep(500);
   await clickText("#sheet .grid.num button", "3"); await sleep(1000);
   ok((await text("#main h1")).includes("출애굽기 3"), "출애굽기 3장으로 안 감: " + await text("#main h1"));
@@ -208,7 +214,7 @@ await check("1-8", "장 넘김 자리 기억: 10절쯤 읽다 → 다음 장 →
 await check("1-10", "구슬: 띠 = 이 장, 물 = 이 책의 어디쯤, 다 읽고 넘기면 부어짐 · 덜 읽으면 숫자만 / 손잡이 끌면 설정창(언어 줄) / 아래 메뉴 다섯 칸", async () => {
   const orb = () => ev(`const o=document.querySelector("#orb");return {ring:+o.dataset.ring,pour:!!o.dataset.pour,big:o.classList.contains("big"),pc:document.querySelector("#orb .tb2").textContent,no:document.querySelector("#orb .no").textContent}`);
   const names = await ev(`return [...document.querySelectorAll("nav .nb")].map(b=>b.querySelector(".nm").textContent+Math.round(b.offsetWidth))`);
-  ok(names.map(x => x.replace(/\d+/, "")).join() === "검색,카드,메모,자동넘김,읽어주기" && (w => w[0] === 46 && w[3] === 46 && w[4] === 46 && w[1] > 60 && Math.abs(w[1] - w[2]) < 2)(names.map(x => +x.replace(/\D+/, ""))), "아래 메뉴 다섯 칸이 아니거나 크기(작게·크게·크게·작게·작게)가 다름: " + names);
+  ok(/^검색,메모,카드(로 읽기| 읽기)?,자동넘김,읽어주기$/.test(names.map(x => x.replace(/\d+/, "")).join()) && await ev(`const n=document.querySelector("nav .card-go .nm");return n.offsetHeight<22&&n.getBoundingClientRect().right<=n.parentNode.getBoundingClientRect().right`) && (w => w[0] === 46 && w[3] === 46 && w[4] === 46 && w[1] === 46 && w[2] >= 80)(names.map(x => +x.replace(/\D+/, ""))), "아래 메뉴 다섯 칸이 아니거나 크기(카드만 크게)가 다름: " + names);
   ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>30&&h<42`), "위가 얇은 바 하나가 아님");
   const n = await ev(`return chCount(st.b)`), c = await ev(`return st.c+1`);
   await ev(`scrollTo(0,0);return 1`); await sleep(400);
@@ -221,6 +227,7 @@ await check("1-10", "구슬: 띠 = 이 장, 물 = 이 책의 어디쯤, 다 읽�
   const o2 = await orb(); ok(o2.no === String(c + 2) && o2.ring < .05, "부은 뒤 새 장 숫자·빈 띠가 아님: " + JSON.stringify(o2));
   const [hx, hy] = await center("#orb .hit"); await touch("touchStart", hx, hy); await sleep(800); await touch("touchEnd", hx, hy); await sleep(500);
   ok(await ev(`return !document.querySelector("#sheet").hidden&&!!document.querySelector("#sheet .ch-head")&&document.querySelectorAll("#sheet .grid.num button").length===${n}`), "구슬을 길게 눌러도 지금 책의 장 고르기가 안 열림");
+  ok(await ev(`const y=[...document.querySelectorAll("#sheet .grid.num button")].map(b=>b.getBoundingClientRect());return y.length<6||y[4].top===y[0].top&&y[5].top>y[0].top&&y[0].width>40`), "장 번호가 한 줄에 다섯 칸이 아님(다른 화면 모양이 샘)");   // 2027-01-01
   await back(); ok(await ev(`return document.querySelector("#sheet").hidden`), "◁로 장 고르기가 안 닫힘");
   await swipe(W / 2, 12, W / 2, 170); await sleep(600);
   ok(await ev(`return document.querySelector("#sp").classList.contains("on")&&!!document.querySelector("#sp .sp-vers").offsetWidth`), "손잡이를 끌어도 설정창·역본 줄이 안 보임");
@@ -403,14 +410,65 @@ await check("8-2", "설정창 크기 +/−: 바로 바뀌고 읽던 절이 제�
   await ev(`window.scrollTo(0,0);return 1`);
 });
 
-await check("8-3", "설정창 내 기록: 내보내면 메모가 든 파일, 가져오면 지운 메모가 돌아옴, 테스트 앱 파일은 막음", async () => {
+await check("8-3", "내 정보 안 내 기록: 담은 구절·형광펜·메모 개수, 내보내면 메모가 든 파일, 가져오면 지운 메모가 돌아옴, 테스트 앱 파일은 막음", async () => {
   await click("#aa"); await sleep(500);
-  ok(await ev(`const r=document.querySelector("#sp .in").getBoundingClientRect(),b=[...document.querySelectorAll("#sp .sp-bk button")];return r.bottom<innerHeight&&b.map(x=>x.textContent).join()==="내보내기,가져오기"`), "내 기록 줄이 없거나 설정창이 화면을 넘침");
-  await ev(`window.keep0=localStorage.saved;await change(0,0,2,{memo:{r:"옮길 메모"}});const c=URL.createObjectURL,k=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{window.bkBlob=b;return "blob:x"};HTMLAnchorElement.prototype.click=function(){window.bkName=this.download};document.querySelector(".sp-bk button").click();URL.createObjectURL=c;HTMLAnchorElement.prototype.click=k;window.bkFile=JSON.parse(await bkBlob.text());return 1`);
+  ok(await ev(`return document.querySelector("#sp .in").getBoundingClientRect().bottom<innerHeight&&!document.querySelector("#sp").textContent.includes("백업하기")`), "설정창이 화면을 넘치거나 내보내기가 남아 있음");
+  await click(".pf-open"); await sleep(300); const cnt = () => ev(`return document.querySelector(".pf-bk p").textContent.match(/\\d+/g).map(Number)`), c0 = await cnt(); ok((await text(".pf-bk p")) === `현재 ${c0[0]}개의 담은 구절, ${c0[1]}개의 형광펜, ${c0[2]}개의 손글씨 메모가 있습니다.` && (await ev(`return [...document.querySelectorAll(".pf-bk button")].map(x=>x.textContent).join()`)) === "백업하기,복원하기", "내 기록 칸이 다름: " + await text(".pf-bk"));
+  await ev(`window.keepS=[...saved];await change(0,0,3,{n:true});await change(0,0,4,{color:2});await change(0,0,5,{memo:{r:"가"}});pfOpen();return 1`); const c1 = await cnt(); ok(c1[0] === c0[0] + 1 && c1[1] === c0[1] + 1 && c1[2] === c0[2] + 1, "개수가 안 맞음: " + c0 + " → " + c1); await ev(`for(const v of [3,4,5])await change(0,0,v,{n:false,color:null,memo:null});return 1`);
+  await ev(`window.keep0=localStorage.saved;await change(0,0,2,{memo:{r:"옮길 메모"}});const c=URL.createObjectURL,k=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{window.bkBlob=b;return "blob:x"};HTMLAnchorElement.prototype.click=function(){window.bkName=this.download};document.querySelector(".pf-bk button").click();URL.createObjectURL=c;HTMLAnchorElement.prototype.click=k;window.bkFile=JSON.parse(await bkBlob.text());return 1`);
   ok(await ev(`return /^별성경-기록-\\d{8}\\.json$/.test(bkName)&&JSON.stringify(bkFile.data.saved).includes("옮길 메모")`), "내보낸 파일에 메모가 없음");
   ok(await ev(`await change(0,0,2,{memo:null});const m=bkMerge(bkFile.data);return !localStorage.saved.includes("옮길 메모")&&JSON.stringify(m.saved).includes("옮길 메모")`), "가져와도 메모가 안 돌아옴");
-  await ev(`bkAsk({...bkFile,env:"test"});return 1`); ok((await text(".ai-dlg")).includes("테스트 앱에서 내보낸"), "테스트 앱 파일을 막지 않음");
-  await click(".ai-dlg .ask-row button"); await touch("touchStart", 3, 520); await sleep(60); await touch("touchEnd", 3, 520); await sleep(400);
+  await ev(`bkAsk({...bkFile,env:"test"});return 1`); ok((await text(".ai-dlg")).includes("테스트 앱에서 백업한"), "테스트 앱 파일을 막지 않음");
+  await click(".ai-dlg .ask-row button"); await ev(`oiClose();return 1`); await sleep(300);
+  // 가져온 뒤 시작 화면이 아니라 보던 자리로(2026-12-31)
+  const file = await ev(`return JSON.stringify(bkFile)`), was = await ev(`return [st.b,st.c,scrollY]`); await ev(`await go(18,22,0);await go(0,2,0);window.scrollTo(0,500);return 1`); await sleep(400); const at = await ev(`return readSpot().v`);
+  await ev(`bkAsk(${file});return 1`); await click(".ai-dlg .ask-row button"); await sleep(400); await until(`return document.querySelector("#toast").textContent.includes("기록을 복원했어요")`, 15000, "가져온 뒤 알림"); await sleep(500);
+  ok(await ev(`return !document.querySelector("#hm.on,#oi.on")&&st.b===0&&st.c===2&&Math.abs(readSpot().v-${at})<=0`), "가져온 뒤 보던 자리로 안 돌아옴");
+  await ev(`await go(${was[0]},${was[1]});window.scrollTo(0,${was[2]});return 1`); await sleep(400);   // 다음 시험을 위해 원래 자리로
+});
+
+await check("8-5", "복원하기: 새로 적은 것이 있을 때만 [합치기][지우고 되돌리기], 끈 쪽은 그대로, 되돌린 뒤 [복원 취소하기]", async () => {
+  const KS = ["saved", "schedule", "tong:plans", "recite", "profile"], raw = () => ev(`return ${JSON.stringify(KS)}.map(k=>localStorage.getItem(k))`), dlg = () => text(".ai-dlg"), keep = await raw();
+  const reload = async b => { await clickText(".ai-dlg button", b); await sleep(500); await until(`return typeof bkAsk==="function"&&!document.querySelector("#toast").hidden&&/복원|되돌렸/.test(document.querySelector("#toast").textContent)`, 15000, b + " 뒤 알림"); await sleep(300); };
+  await ev(`await change(0,0,2,{memo:{r:"옛 메모"}});const s=scClean(load("schedule",null));s.custom=[{id:"old",kind:"meet",title:"옛 약속",year:2027,month:3,day:1,repeat:"once"}];stash("schedule",s);window.F=bkMake();return 1`); const F = await ev(`return JSON.stringify(F)`), base = await raw();
+  await ev(`bkAsk(${F});return 1`); ok((await dlg()).includes("말씀 기록") && (await dlg()).includes("복원하기") && !(await dlg()).includes("합치기"), "바뀐 것이 없는데 물음: " + await dlg()); await back();
+  const write = `await change(0,0,2,{memo:{r:"새 메모"}});await change(0,0,6,{n:true});await change(0,0,7,{color:1});const s=scClean(load("schedule",null));s.custom.push({id:"new",kind:"meet",title:"새 약속",year:2027,month:3,day:2,repeat:"once"});stash("schedule",s);return 1`;
+  await ev(write); const now = await raw(); await ev(`bkAsk(${F});return 1`); ok((await dlg()).includes("담은 구절 1개 · 형광펜 1개 · 메모 1개 · 일정 1개"), "새로 적은 것의 개수가 다름: " + await dlg()); await shot("8-5_restore");
+  await click('.bk-chk[data-g="word"]'); ok(!(await dlg()).includes("담은 구절 1개") && (await dlg()).includes("일정 1개"), "말씀을 꺼도 셈"); await click('.bk-chk[data-g="sched"]'); ok(await ev(`return document.querySelector(".bk-low button").disabled`), "둘 다 꺼도 눌림"); await click('.bk-chk[data-g="word"]');
+  await reload("지우고 되돌리기"); const a = await raw(); ok(a[0].includes("옛 메모") && !a[0].includes("새 메모") && !a[0].includes("b0c0v6") && a[1] === now[1], "말씀만 되돌리기가 다름: " + a.slice(0, 2));
+  await ev(`pfOpen();return 1`); await click(".bk-undo"); await reload("복원 취소하기"); const u = await raw(); ok(u[0] === now[0] && u[1] === now[1] && await ev(`return localStorage.getItem("bkUndo")===null`), "복원 취소로 안 돌아옴");
+  await ev(`bkAsk(${F});return 1`); await reload("합치기"); const m = await raw(); ok(["옛 메모", "새 메모", "b0c0v6", "b0c0v7"].every(x => m[0].includes(x)) && m[1].includes("옛 약속") && m[1].includes("새 약속"), "합치기에서 잃은 것이 있음: " + m.slice(0, 2));
+  await ev(`bkAsk(${F});return 1`); await reload("지우고 되돌리기"); const e = await raw(); ok(!e[0].includes("새 메모") && !e[1].includes("새 약속") && e[1].includes("옛 약속") && e[2] === base[2], "모두 되돌리기가 다름: " + e.slice(0, 2));
+  await ev(`const k=${JSON.stringify(keep)},n=${JSON.stringify(KS)};n.forEach((x,i)=>k[i]===null?localStorage.removeItem(x):localStorage.setItem(x,k[i]));localStorage.removeItem("bkUndo");return 1`); await send("Page.reload"); await sleep(1500); await until(`return typeof hmOff==="function"&&typeof setPanel!=="undefined"`, 9000, "다시 열기"); await ev(`hmOff();hideHint();return 1`); await sleep(500);
+});
+
+await check("8-4", "설정창 업데이트 체크: 최신이면 ✓, 새 버전이면 금빛 단추 → '업데이트할까요?' → [나중에]·◁, 인터넷이 없으면 다시 확인", async () => {
+  const row = () => ev(`const r=document.querySelector(".sp-upd");return r.querySelector("small").textContent+"|"+r.querySelector("button").className`), fake = v => ev(`window.fetch0=window.fetch0||fetch;window.fetch=(u,o)=>/version\\.json/.test(u)?${v ? `Promise.resolve(new Response('{"version":'+(${v})+'}'))` : `Promise.reject(Error("끊김"))`}:fetch0(u,o);return 1`);
+  const press = async () => { await click(".sp-upd button"); await sleep(900); };
+  await fake("APP_VERSION"); await click("#aa"); await sleep(600); ok((await row()) === await ev(`return "최신 버전이에요 · "+APP_VERSION+"|upd-ok"`), "최신일 때: " + await row());
+  await fake("APP_VERSION+1"); await press(); ok((await row()) === "새 버전이 나왔어요|upd-new" && (await text(".ai-dlg")).includes("업데이트할까요?"), "새 버전일 때: " + await row());
+  await clickText(".ai-dlg button", "나중에"); ok(!(await visible(".ai-dlg")), "[나중에]로 안 닫힘"); await click(".sp-upd button"); await sleep(200); ok(await visible(".ai-dlg"), "다시 눌러도 안 물음"); await back(); ok(!(await visible(".ai-dlg")) && await ev(`return setPanel.isOpen`), "◁가 물음만 닫지 않음");
+  await ev(`setPanel.close();return 1`); await sleep(500); await fake(""); await click("#aa"); await sleep(600); ok((await row()) === "인터넷 연결을 확인해 주세요|upd-re", "인터넷이 없을 때: " + await row()); await fake("APP_VERSION"); await press(); ok((await row()).endsWith("upd-ok"), "다시 확인이 안 됨");
+  ok(await ev(`return document.querySelector("#sp .in").getBoundingClientRect().bottom<innerHeight`), "설정창이 화면을 넘침"); await ev(`window.fetch=fetch0;setPanel.close();return 1`); await sleep(500);
+});
+
+// ── 11. 암송모드(js/recite.js) ──
+await check("11-1", "암송 담기: 떨어진 절은 안내만, 이어진 2절은 한 구절, 담긴 구절은 연습으로, 내보내기·합치기에 암송 기록", async () => {
+  await goRef("요 3:16"); await sleep(400);
+  const pick = async (...n) => { await ev(`sel=new Set([${n}]);refresh();paintBar();return 1`); await sleep(200); };
+  const items = () => ev(`return (JSON.parse(localStorage.getItem("recite")||"null")?.items||[]).map(i=>i.id+"/"+i.program).join()`);
+  await pick(15, 17); await click("#recite-add"); await sleep(200);
+  ok((await text("#toast")).includes("이어진 절만") && await items() === "", "떨어진 절인데 담기거나 안내가 없음: " + await items());
+  await pick(15, 16); ok(await ev(`const b=[...document.querySelectorAll("#bar button")];return b.length===6&&b.every(x=>x.getBoundingClientRect().right<=innerWidth)`), "막대 버튼이 화면을 넘침");
+  await click("#recite-add"); await sleep(400);
+  ok(await items() === "b42c2v15-16/mine" && (await text("#toast")).includes("요 3:16~17"), "이어진 2절이 한 구절로 안 담김: " + await items());
+  await pick(15, 16); ok(await ev(`return document.querySelector("#recite-add").getAttribute("aria-label")`) === "암송 목록에 있어요", "담긴 구절인데 버튼이 그대로");
+  await click("#recite-add"); await until(`return !!document.querySelector("#rc-card.on .cref .ct")`, 5000, "담긴 구절 → 연습 카드");
+  ok((await text("#rc-card .ct")).includes("요한복음 3장 16–17절"), "리본 제목이 다름: " + await text("#rc-card .ct"));
+  await back(); ok(!(await visible("#rc-card")) && await visible("#main"), "◁가 연습 카드를 안 닫음");
+  ok(await ev(`return JSON.stringify(bkMake().data.recite||"").includes("b42c2v15-16")`), "내보내기에 암송 기록이 없음");
+  ok(await ev(`const D=rcRead(),x=JSON.parse(JSON.stringify(D));x.items[0].lv=3;x.items[0].due="2027-01-01";const m=rcMerge(D,x),k=rcMerge(x,D);return m.items.length===1&&m.items[0].lv===3&&k.items[0].lv===3`), "합칠 때 더 많이 외운 쪽이 안 남음");
+  await ev(`localStorage.removeItem("recite");rcBar();await go(0,0,0);return 1`); await sleep(800);   // 뒤따르는 시험이 창세기 1장에서 시작하게
 });
 
 // ── 10. 블루투스 키보드 ──
@@ -449,31 +507,31 @@ await check("9-2", "신약 탭 → 책 → [책 다시 고르기]·◁ 둘 다 �
   await back(); await sleep(600);
   ok(await ev(`return document.querySelector("#sheet").hidden`), "책 목록에서 ◁ 했는데 창이 안 닫힘");
 });
-await check("9-1", "아무 창도 없을 때 ◁ → 시작 화면, 거기서 ◁ → '앱을 종료할까요?', [성경읽기] → 보던 자리", async () => {
+await check("9-1", "아무 창도 없을 때 ◁ → 첫 화면, 거기서 ◁ → '앱을 종료할까요?', [성경 읽기] → 보던 자리", async () => {
   let asked = "";
   await ev(`window.scrollTo(0,300);return 1`); await sleep(300);
   const y0 = await ev(`return Math.round(scrollY)`);
   await ev(`document.querySelector("#read-auto").click();return 1`); await sleep(600);
   await back();
-  ok(await visible("#start .st-read"), "◁ 했는데 시작 화면이 안 나옴");
+  ok(await visible("#hm"), "◁ 했는데 첫 화면이 안 나옴");
   const y1 = await ev(`return Math.round(scrollY)`); await sleep(500);
-  ok(await ev(`return Math.round(scrollY)`) === y1 && !(await ev(`return document.querySelector("#read-auto").classList.contains("run")`)), "시작 화면 뒤에서 자동넘김이 계속 감");
+  ok(await ev(`return Math.round(scrollY)`) === y1 && !(await ev(`return document.querySelector("#read-auto").classList.contains("run")`)), "첫 화면 뒤에서 자동넘김이 계속 감");
   await send("Page.enable");
   const wait = new Promise(r => { const h = e => { const m = JSON.parse(e.data); if (m.method === "Page.javascriptDialogOpening") { asked = m.params.message; send("Page.handleJavaScriptDialog", { accept: false }); r(); } }; ws.addEventListener("message", h); setTimeout(r, 2500); });
   await back(); await wait;
   ok(asked.includes("종료"), "종료 물음이 안 뜸");
-  ok(await visible("#start .st-read"), "종료 [취소] 뒤에 시작 화면이 아님");
-  await tap("#start .st-read");
-  ok(!(await ev(`return !!document.querySelector("#start")`)) && Math.abs(await ev(`return Math.round(scrollY)`) - y1) < 2 && y0 > 0, "[성경읽기]로 보던 자리에 안 돌아옴");
-  await back(); ok(await visible("#start .st-read"), "두 번째 ◁가 시작 화면으로 안 감");
-  await tap("#start .st-read");
+  ok(await visible("#hm"), "종료 [취소] 뒤에 첫 화면이 아님");
+  await tap("#hm [data-go=read]");
+  ok(!(await visible("#hm")) && Math.abs(await ev(`return Math.round(scrollY)`) - y1) < 2 && y0 > 0, `[성경읽기]로 보던 자리에 안 돌아옴(처음 ${y0} · 첫 화면 ${y1} · 지금 ${await ev(`return Math.round(scrollY)+" "+document.querySelector("#hm").className`)})`);
+  await back(); ok(await visible("#hm"), "두 번째 ◁가 첫 화면으로 안 감");
+  await tap("#hm [data-go=read]");
   // 위 손잡이: 화면 맨 위에서 떨어져 있고, 가운데가 아닌 오른쪽 끝을 끌어도 열림
   ok(await ev(`return document.querySelector("#sp-bar i").getBoundingClientRect().top>=20`), "손잡이가 화면 맨 위에 붙어 있음");
   await swipe(+W - 25, 42, +W - 25, 220);
   ok(await ev(`return document.querySelector("#sp").classList.contains("on")`), "오른쪽 끝을 끌면 설정창이 안 열림");
-  await back(); ok(!(await ev(`return document.querySelector("#sp").classList.contains("on")`)) && !(await ev(`return !!document.querySelector("#start")`)), "◁가 설정창만 닫지 않음");
+  await back(); ok(!(await ev(`return document.querySelector("#sp").classList.contains("on")`)) && !(await visible("#hm")), "◁가 설정창만 닫지 않음");
   // 설정창이 내려와 있을 때 구절을 누르면(짧게·길게) 창만 닫히고, 그다음 터치부터 골라짐(2026-12-30)
-  const low = () => ev(`const r=[...document.querySelectorAll("#main .v")].map(v=>v.getBoundingClientRect()).find(r=>r.top>innerHeight*.5&&r.top+12<innerHeight-70);return [r.left+r.width/2,r.top+10]`);
+  const low = () => ev(`const r=[...document.querySelectorAll("#main .v")].map(v=>v.getBoundingClientRect()).find(r=>r.top>Math.max(innerHeight*.5,document.querySelector("#sp").getBoundingClientRect().bottom)&&r.top+12<innerHeight-70);return [r.left+r.width/2,r.top+10]`);
   const press = async (x, y, ms) => { await touch("touchStart", x, y); await sleep(ms); await touch("touchEnd", x, y); await sleep(400); };
   for (const ms of [60, 800]) {
     await swipe(+W - 25, 42, +W - 25, 220); ok(await ev(`return setPanel.isOpen`), "설정창이 안 열림");
@@ -487,18 +545,91 @@ await check("9-1", "아무 창도 없을 때 ◁ → 시작 화면, 거기서 �
 });
 
 // 통독 첫 화면(2026-12-30)이 먼저 나오니: 신약 60일 통독 43일째(오늘 = 살전 1~4장)를 [책, 장] 자리로 심고 [바로 읽기]
+const atStart = async (url = APP_URL) => { await ev(`localStorage.setItem("profile",'{"onboardingDone":true}');return 1`); await send("Page.navigate", { url }); await until(`return typeof hmStart==="function"&&!!document.querySelector("#hm.on .hm-card")`, 9000, "앱을 열면 첫 화면"); };   // 첫 인사는 마친 것으로
 const seedPlan = (b, c, days = 42) => ev(`localStorage.setItem("tong:plans",JSON.stringify({active:[{pid:"nt",days:60,start:"2026-10-01",done:Array.from({length:${days}},(_,i)=>"2025-01-"+i),at:[${b},${c}]}],ended:[]}));return 1`);
 const readToday = async () => { await until(`return !!document.querySelector("#th.on .th-read")`, 10000, "통독 첫 화면"); await click("#th .th-read"); };
-// ── 통독모드(시작 화면에서 꾹 누르기) — 다른 페이지로 가니 맨 마지막에 ──
-await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD][읽어주기][자동넘김][음성인식], 자동넘김 → 금빛 줄·체크 동그라미, 손잡이 바·구슬·설정창", async () => {
-  await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
-  await seedPlan(51, 0);
-  const [x, y] = await center("#start .st-tong");
-  await touch("touchStart", x, y); await sleep(1200);
-  ok(await ev(`return document.querySelector("#start .st-tong").classList.contains("hold")`), "누르는 동안 채워지는 표시가 없음");
-  await touch("touchEnd", x, y); await sleep(2500);
-  ok(await ev(`return !location.pathname.includes("tong")&&!!document.querySelector("#start")&&!document.querySelector("#start .st-tong").classList.contains("hold")`), "1.2초에 뗐는데 취소가 안 됨");
-  await touch("touchStart", x, y); await sleep(3500); await touch("touchEnd", x, y);
+// ── 12. 첫 화면·첫 인사·일정관리(js/first.js·js/sched.js, 2026-12-31) ──
+const setVal = (sel, v) => ev(`const i=document.querySelector(${JSON.stringify(sel)});i.value=${JSON.stringify(v)};i.dispatchEvent(new Event("input"));return 1`);
+const stored = k => ev(`return JSON.parse(localStorage.getItem("${k}"))`);
+await check("12-1", "첫 인사: 이름·직분 바꿀 때마다 부르는 이름, 교회 비워도 됨 → 첫 화면 '통독을 시작해 볼까요?' → 설정창 [내 정보](하루 분량은 없음)에서 교회", async () => {
+  await ev(`for(const k of ["profile","schedule","tong:plans","recite"])localStorage.removeItem(k);return 1`); await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#oi.on .oi-1")`, 9000, "첫 인사"); await clickText("#oi button", "반가워요"); const call = () => text("#oi .pf-call"), chip = k => ev(`document.querySelector('#oi [data-k="${k}"]').click();return 1`);
+  ok(await ev(`return [...document.querySelectorAll("#oi .ol-body>*")].every((x,i,a)=>{const r=x.getBoundingClientRect();return r.width>innerWidth-40&&(!i||r.top>=a[i-1].getBoundingClientRect().bottom)})`), "둘째 장이 위아래 한 줄로 안 놓임");
+  ok(await call() === "친구 님", "이름이 없을 때 '친구 님'이 아님"); await setVal("#pf-name", "정우"); ok(await call() === "정우 님", "이름만 = 정우 님이 아님");
+  for (const [k, w] of [["집사", "정우 집사님"], ["청년", "정우 청년"], ["학생", "정우 학생"], ["none", "정우 님"]]) { await chip(k); ok(await call() === w, `${k} → ${await call()}`); }
+  await chip("custom"); await setVal("#pf-custom", "선교사"); ok(await call() === "정우 선교사님", "직접 입력: " + await call()); await chip("집사");
+  await back(); ok((await text("#oi")).includes("말씀친구 오늘이"), "◁가 앞 장으로 안 감"); await clickText("#oi button", "반가워요"); ok(await call() === "정우 집사님", "◁ 뒤에 적은 이름이 사라짐");
+  await clickText("#oi button", "이렇게 불러 줘요"); ok((await text("#oi")).includes("정우 집사님, 출석하시는 교회를"), "셋째 장이 다름"); await clickText("#oi button", "다음 화면으로");
+  await sleep(300); ok(await visible("#hm") && !(await visible("#oi")) && (await text("#hm .hm-card.invite")).includes("시작해 볼까요?") && / \((월|화|수|목|금|토|주일)\)$/.test(await text("#hm .hm-top small")), "첫 인사 뒤 첫 화면이 다름: " + await text("#hm"));
+  const p = await stored("profile"), pl = (await stored("tong:plans"))?.active || []; ok(p.name === "정우" && p.title === "집사" && p.church === "" && !("dailyChapters" in p) && p.onboardingDone && !pl.length, "저장한 값이 다름: " + JSON.stringify([p, pl]));
+  await tap("#hm [data-go=read]"); await dismissHint(); await ev(`setPanel.open();return 1`); await sleep(400); ok((await text(".pf-open")) === "정우 집사님 ›", "설정창 내 정보 줄: " + await text(".pf-open"));
+  await click(".pf-open"); await sleep(300); await setVal("#pf-church", "동탄 ○○교회"); ok(!(await text("#oi")).includes("하루 분량"), "내 정보에 하루 분량이 남아 있음"); ok((await text("#oi .pf-view")) === "이렇게 부를게요정우 집사님수정" && (await text("#oi")).includes("어디로도 보내지"), "내 정보 모양이 다름: " + await text("#oi")); await clickText("#oi button", "저장하기"); await sleep(300);
+  ok((await stored("profile")).church === "동탄 ○○교회", "내 정보의 교회가 안 바뀜"); ok(!(await visible("#oi")), "내 정보가 안 닫힘");
+  await ev(`pfOpen();return 1`); await sleep(200); ok((await text("#oi")).includes("동탄 ○○교회수정") && !(await text("#oi")).includes("어디로도 보내지") && !(await visible("#pf-name")) && !(await visible("#pf-church")), "교회를 적은 뒤 한 줄 + [수정]이 아님: " + await text("#oi"));
+  await ev(`document.querySelectorAll("#oi .pf-fix")[0].click();document.querySelector("#oi .pf-fix").click();return 1`); await setVal("#pf-name", "민수"); await setVal("#pf-church", "새 교회"); ok(!(await text("#oi")).includes("어디로도 보내지"), "교회를 고칠 때 설명이 나옴"); await clickText("#oi button", "저장하기"); await sleep(200);
+  ok(await ev(`const p=pfRead();return p.name+p.title+p.church`) === "민수집사새 교회", "[수정]으로 바꾼 값이 안 담김"); await ev(`pfSave({...pfRead(),name:"정우",church:"동탄 ○○교회"});pfPaintRow();return 1`);
+  await ev(`tongAll=tongLoad();tongBegin("all",99);return 1`); await back(); await sleep(300); ok(await visible("#hm") && (await ev(`return document.querySelector("#hm .hm-card").getAttribute("aria-label")`)).includes("창세기 1~12장"), "첫 화면에 통독 프로그램의 분량(12장)이 안 보임");
+});
+await check("12-2", "첫 화면: 검색 → ◁, 오늘의 말씀 누르면 카드로 → ◁ → 첫 화면(읽던 자리 그대로), 다가오는 일정", async () => {
+  await until(`return !!document.querySelector(".hm-qt").dataset.ref`, 9000, "오늘의 말씀"); await tap("#hm [data-go=find]"); ok(await visible("#search"), "검색이 안 열림"); await back(); ok(!(await visible("#search")) && await visible("#hm"), "검색에서 ◁가 첫 화면으로 안 감");
+  ok(await ev(`return document.querySelectorAll(".hm-soon .ol-day").length===3`) && (await ev(`return document.querySelector(".hm-soon .hm-sq").getAttribute("aria-label")`)).includes("통독, 창세기 13~24장") && / \d+:\d+/.test(await text(".hm-qt strong")), "다가오는 일정이 다름: " + await text(".hm-soon"));
+  await tap("#hm [data-go=read]"); await dismissHint(); await ev(`await go(18,22,0);await go(0,2,0);window.scrollTo(0,500);return 1`); await sleep(300); const at = await ev(`return readSpot().v`); await back(); await until(`return !!document.querySelector(".hm-qt").dataset.ref`, 9000, "오늘의 말씀");
+  const [b, c, v] = (await ev(`return document.querySelector(".hm-qt").dataset.ref`)).split(",").map(Number); await click(".hm-qt"); await until(`return !document.querySelector("#cards").hidden`, 5000, "오늘의 말씀 카드"); await sleep(500); ok(await ev(`return st.b===${b}&&st.c===${c}&&cardV===cardHead(${b},${c},${v})`), "카드가 오늘의 말씀 절이 아님");
+  await back(); await sleep(500); ok(!(await visible("#cards")) && await visible("#hm"), "카드에서 ◁가 첫 화면으로 안 감"); await tap("#hm [data-go=read]"); await sleep(300); ok(await ev(`return st.b===0&&st.c===2&&readSpot().v===${at}`), "오늘의 말씀을 본 뒤 읽던 자리가 바뀜: " + await ev(`return [st.b,st.c,readSpot().v,${at}].join()`)); await back();
+});
+await check("12-3", "일정관리 첫 설정: 여쭙기 → 요일 → 시간(30분·같은 시간·자주 쓰는 시간) → 봉사 → 저장 → 주간·월간, 다시 안 물음", async () => {
+  await tap("#hm [data-go=sched]"); ok((await text("#sc .ol-sheet")).includes("참석하시는 예배 스케줄을 여쭤봐도 될까요?"), "여쭙기 창이 안 뜸"); await back(); ok(await visible("#hm") && !(await visible("#sc")), "여쭙기에서 ◁가 첫 화면으로 안 감");
+  await tap("#hm [data-go=sched]"); await clickText("#sc .ol-sheet button", "아니요"); await back(); await tap("#hm [data-go=sched]"); ok(!(await visible("#sc .ol-sheet")), "[아니요] 뒤에 또 물음");
+  await click(".sc-cfg"); const S = "#sc .sc-set"; ok((await text(S)).includes("고른 요일: 아직 없어요"), "처음부터 고른 요일이 있음"); await clickText(S + " button", "매일"); ok(await ev(`return document.querySelectorAll(".sc-circ .on").length`) === 7, "매일이 일곱 개가 아님");
+  await clickText(S + " button", "주일 · 수 · 금"); ok((await text(S)).includes("고른 요일: 수요일, 금요일, 주일"), "고른 요일 글이 다름"); await clickText(S + " button", "다음");
+  const ln = k => `.sc-ln[data-k="${k}"]`, tm = k => text(ln(k) + " .tm"), on = k => ev(`return document.querySelector('${ln(k)} .chk').classList.contains("on")`);
+  ok(await tm("wed-eve") === "오후 7:00" && await tm("sun-noon") === "오전 11:00" && await tm("sun-dawn") === "오전 6:00" && await on("wed-eve") && await on("sun-noon") && !(await on("wed-dawn")) && !(await on("sun-eve")), "처음 채워 둔 시간표가 다름");
+  await click(ln("wed-eve") + " .pm:last-child"); ok(await tm("wed-eve") === "오후 7:30" && await tm("fri-eve") === "오후 7:30" && await tm("sun-eve") === "오후 7:30" && await tm("sun-noon") === "오전 11:00", "같은 시간 스위치가 켜졌는데 같이 안 바뀜");
+  await click(".sc-sw"); await click(ln("fri-eve") + " .tap"); await clickText(".sc-card .often:not([hidden]) button", "오후 9:00"); ok(await tm("fri-eve") === "오후 9:00" && await tm("wed-eve") === "오후 7:30", "스위치를 껐는데 같이 바뀌거나 칩이 안 됨");
+  { await ev(`document.querySelector('${ln("wed-eve")}').scrollIntoView({block:"center"});return 1`); const [x, y] = await ev(`const r=document.querySelector('${ln("wed-eve")} .pm').getBoundingClientRect();return [r.left+20,r.top+20]`); await touch("touchStart", x, y); await sleep(1300); await touch("touchEnd", x, y); await sleep(200); const t = await tm("wed-eve"); ok(t !== "오후 7:30" && t !== "오후 7:00", "길게 눌러도 빨리 안 넘어감: " + t); }
+  await clickText(S + " button", "다음"); await clickText(S + " button", "있어요"); await clickText(S + " button", "다음"); ok((await text(S)).includes("3 / 3"), "빈 봉사인데 넘어감"); await clickText(S + " button", "찬양팀 연습"); await click(".sc-serves [data-k=sat]"); await clickText(S + " button", "+ 하나 더"); await ev(`document.querySelectorAll(".sc-serves .sc-card")[1].querySelector("[data-k=QT]").click();return 1`); ok(await ev(`return document.querySelectorAll(".sc-serves .sc-card")[1].querySelectorAll(".sc-circ .on").length===7&&["기도회","중보기도"].every(k=>!!document.querySelector('.sc-serves [data-k="'+k+'"]'))`), "QT가 매일로 안 되거나 기도회가 없음"); await clickText(S + " button", "다음");
+  ok(/수경건QT오전 6:00.*예배수요예배.*금.*예배금요기도회오후 9:00.*토.*봉사찬양팀 연습오후 7:00.*주일.*예배주일 낮예배오전 11:00/.test(await text(S)), "저장 확인 글이 다름: " + await text(S)); await clickText(S + " button", "저장하기"); await sleep(300);
+  const D = await stored("schedule"); ok(D.asked && D.sameTimeForAll === false && D.services.length === 3 && D.services.some(x => x.day === "fri" && x.kind === "eve" && x.label === "금요기도회" && x.time === "21:00") && JSON.stringify(D.serve) === '[{"label":"찬양팀 연습","days":["sat"],"time":"19:00"},{"label":"QT","days":["mon","tue","wed","thu","fri","sat","sun"],"time":"06:00"}]', "저장한 값이 다름: " + JSON.stringify(D));
+  await ev(`scSel=rcMonday(rcDate());scPaint();return 1`); ok(/수요예배/.test(await text("#sc .sc-list")) && /찬양팀 연습/.test(await text("#sc .sc-list")) && await ev(`return document.querySelectorAll(".sc-week button").length`) === 7, "주간 목록에 안 보임");
+  await clickText("#sc .seg2 button", "월간"); ok(await ev(`return document.querySelectorAll(".sc-cal button .dots i").length`) >= 12, "월간에 점이 없음"); await click("#sc .sc-nav .arr:last-child"); await back(); const hmT = await text("#hm"), wd = await ev(`return hmDate(rcDate()).w`);   // 넣은 예배·봉사가 첫 화면에도 바로(2026-12-31)
+  ok(await visible("#hm") && /QTam6:00/.test(await text("#hm .hm-sched")) && (await ev(`return document.querySelectorAll(".hm-soon .hm-ev").length`)) >= 3 && [["수요예배", 2], ["금요기도회", 4], ["찬양팀 연습", 5], ["주일 낮예배", 6]].every(([n, d]) => hmT.includes(n) === ((d - wd + 7) % 7 <= 3)), "첫 화면에 예배·봉사가 제대로 안 보임: " + hmT);
+  ok((await text(".hm-top h1")) === "정우 집사님의 오늘" && (await text(".hm-top small")) === await ev(`const x=hmDate(rcDate());return x.y+"년 "+x.m+"월 "+x.d+"일 ("+["월","화","수","목","금","토","주일"][x.w]+")"`), "맨 윗줄이 다름: " + await text(".hm-top")); await click(".hm-soon .hm-ev"); await sleep(300); ok(await visible("#sc") && await ev(`return scSel>rcDate()`), "첫 화면 일정을 눌러도 일정관리의 그날이 안 열림"); await back();
+  await tap("#hm [data-go=sched]"); ok(!(await visible("#sc .ol-sheet")) && await visible(".sc-cal"), "또 묻거나 마지막에 본 월간이 아님"); await clickText("#sc .seg2 button", "주간");
+});
+await check("12-4", "일정 넣기: 약속·음력 생일·디데이(성탄절까지·세례 받은 날로부터) → 누르면 고치기·지우기(한 번 더 묻기)", async () => {
+  const F = "#sc .ol-sheet", kind = k => ev(`document.querySelector('${F} .kinds [data-k=${k}]').click();return 1`), n = () => ev(`return scRead().custom.length`);
+  await tap(".sc-plus"); await kind("meet"); ok((await text(F + " .clock .tm")) === "오후 12:30", "약속 처음 시간이 12:30이 아님"); await clickText(F + " button", "넣기"); ok(await n() === 0, "이름 없이 들어감"); await setVal("#sc-title", "점심 약속"); await click(F + " .sc-2 .go"); await sleep(300); ok((await text("#sc .sc-list")).includes("점심 약속pm12:30"), "약속이 목록에 없음");
+  await tap(".sc-plus"); await setVal("#sc-title", "○○ 집사님"); await clickText(F + " button", "음력"); await ev(`document.querySelectorAll('${F} .num')[0].querySelector("button:last-child").click();return 1`); ok(/다음은 양력 \d{4}년 \d+월 \d+일/.test(await text(F)), "음력을 양력으로 안 바꿈"); await click(F + " .sc-2 .go");
+  ok(await ev(`return lunarToSolar(2027,1,1)==="2027-02-07"&&lunarToSolar(2026,8,15)==="2026-09-25"&&scHit({kind:"bday",lunar:true,month:8,day:15,repeat:"year"},"2026-09-25")`), "설날·추석이 다름");
+  // 디데이 = 종류가 아니라 체크: 앞날이면 '까지', 지난 날이면 '부터'(2026-12-31 제이쌤)
+  await tap(".sc-plus"); ok(!(await text(F + " .kinds")).includes("디데이"), "종류에 아직 디데이가 있음"); await kind("anniv"); await setVal("#sc-title", "성탄절"); ok(await ev(`return !document.querySelector("${F} .pf-say.dd")`), "체크 전인데 디데이 글이 보임"); await click(F + " .dd-ck");
+  const say = () => text(F + " .pf-say.dd b"), yr = up => ev(`document.querySelectorAll('${F} .num')[0].querySelector("button:${up ? "last" : "first"}-child").click();return 1`);
+  ok(await say() === "오늘이 성탄절이에요!", "오늘: " + await say()); await yr(true); ok(/^성탄절까지 36[56]일$/.test(await say()), "앞날: " + await say()); await yr(false); await yr(false); ok(/^성탄절부터 36[67]일째$/.test((await say()).replace("로부터", "부터")), "지난 날: " + await say()); await yr(true); await yr(true); await click(F + " .sc-2 .go"); ok(await ev(`const x=scRead().custom.at(-1);return x.kind==="anniv"&&x.dd&&x.ddNext`), "디데이 표시가 저장 안 됨");
+  ok(await ev(`const e=(repeat,month,day,kind="meet")=>({kind,repeat,year:2026,month,day});return [scHit(e("month",1,31),"2026-02-28"),scHit(e("month",1,31),"2026-02-27"),scHit(e("month",1,31),"2025-12-31"),scHit(e("week",12,31),"2027-01-07"),scHit(e("week",12,31),"2026-12-24"),scHit(e("once",12,31),"2027-12-31"),scHit(e("year",12,31),"2027-12-31"),scHit(e("year",2,29,"bday"),"2027-02-28"),scHit(e("year",2,29,"bday"),"2028-02-29"),scHit(e("year",2,29,"bday"),"2028-02-28")].map(Number).join("")`) === "1001001110", "되풀이(말일·매주·2월 29일)가 다름");
+  ok(await ev(`const t=rcDate(),x=hmDate(rcPlus(t,5)),D=p=>scClean({custom:[{kind:"meet",title:"가",year:x.y,month:x.m,day:x.d,time:"12:00",previewDays:p}]});return hmSched(rcPlus(t,5),5,D(7)).length===1&&hmSched(rcPlus(t,5),5,D(3)).length===0`), "미리 보여 주기(일주일·3일)가 안 맞음");
+  const dd = await ev(`const g=(o,t)=>scDd(scClean({custom:[{title:"성탄절",year:2026,month:12,day:25,dd:true,kind:"anniv",repeat:"once",...o}]}).custom[0],t).text,p={kind:"dday",ddMode:"plus",title:"세례 받은 날",year:2016,month:5,day:15},o={kind:"dday",ddMode:"minus",yearly:true};
+    return [g(p,"2026-12-31"),g(o,"2026-12-31"),g({},"2026-12-24"),g({},"2026-12-25"),g({},"2026-12-26"),g({repeat:"year",ddNext:true},"2026-12-26"),g({kind:"bday",repeat:"year",title:"어머니"},"2026-12-26"),g({kind:"bday",repeat:"year",lunar:true,month:8,day:15,title:"어머니"},"2026-09-24"),g({kind:"meet",repeat:"week",title:"모임"},"2026-12-27"),scRo("생일"),scRo("우리")].join("|")`);
+  ok(dd === "세례 받은 날로부터 3,883일째|성탄절까지 359일|성탄절까지 1일|오늘이 성탄절이에요!|성탄절로부터 2일째|성탄절까지 364일|어머니 생일까지 364일|어머니 생일까지 1일|모임까지 5일|로|로", "디데이 글이 다름: " + dd);
+  await back(); ok(/성탄절/.test(await text("#hm .dd-row")) && /점심 약속pm12:30/.test(await text("#hm .hm-sched")), "첫 화면에 디데이 줄이나 오늘 약속이 없음"); await click("#hm .dd"); await sleep(300); ok(await visible(F) && await ev(`return document.querySelector("#sc-title").value`) === "성탄절", "디데이를 눌러도 고치기가 안 열림");
+  await clickText(F + " button", "지우기"); ok(await n() === 3 && (await text(".ai-dlg")).includes("정말 지울까요?"), "지우기 전에 안 물음"); await clickText(".ai-dlg button", "지우기"); await sleep(300); ok(await n() === 2 && await visible("#hm") && !(await visible("#sc")) && !(await visible("#hm .dd-row")), "지운 뒤 첫 화면으로 안 돌아옴");
+});
+await check("12-6", "[내 정보] → 첫 인사 다시 보기(테스트용): 처음처럼 빈칸, 끝까지 해도 내 정보·통독 기록은 그대로", async () => {
+  const keep = () => ev(`return JSON.stringify(["profile","schedule","tong:plans","recite"].map(k=>localStorage.getItem(k)))`), open = async () => { await ev(`pfOpen();return 1`); await sleep(200); await clickText("#oi button", "첫 인사 다시 보기"); await sleep(200); };
+  const k0 = await keep();
+  await open(); ok((await text("#oi")).includes("말씀친구 오늘이"), "첫 인사가 안 나옴"); await clickText("#oi button", "반가워요"); ok((await text("#oi .pf-call")) === "친구 님", "빈칸으로 시작하지 않음"); await setVal("#pf-name", "다른이");
+  await clickText("#oi button", "이렇게 불러 줘요"); await setVal("#pf-church", "다른교회"); await clickText("#oi button", "저장해 주세요"); await sleep(300); ok(JSON.parse(k0)[0].includes("정우") && await visible("#hm") && !(await visible("#oi")) && (await keep()) === k0, "다시 본 뒤 기록이 바뀌었거나 첫 화면이 아님");
+  await open(); await back(); await sleep(300); ok(await visible("#hm") && !(await visible("#oi")) && (await keep()) === k0, "다시 보기 첫 장에서 ◁가 첫 화면으로 안 감");
+});
+await check("12-5", "기록 내보내기·가져오기: 내 정보·일정이 담기고 돌아옴, 그 칸이 없는 옛 파일도 됨", async () => {
+  const r = await ev(`const f=bkMake(),had=!!f.data.profile&&!!f.data.schedule,p=localStorage.profile,s=localStorage.schedule;localStorage.removeItem("profile");localStorage.removeItem("schedule");
+    const m=bkMerge(JSON.parse(JSON.stringify(f.data)));const old={...f.data};delete old.profile;delete old.schedule;const o=bkMerge(old);localStorage.profile=p;localStorage.schedule=s;const k=bkMerge(old);
+    return {had,name:m.profile.name,church:m.profile.church,sv:m.schedule.services.length,serve:m.schedule.serve.length,cu:m.schedule.custom.length,oldNew:!o.profile?.onboardingDone&&!o.schedule?.asked,keep:!k.profile||k.profile.name==="정우"}`);
+  ok(r.had && r.name === "정우" && r.church === "동탄 ○○교회" && r.sv === 3 && r.serve === 2 && r.cu === 2 && r.oldNew && r.keep, "가져온 값이 다름: " + JSON.stringify(r));
+});
+
+// ── 통독모드(첫 화면 [통독]) — 다른 페이지로 가니 맨 마지막에 ──
+await check("1-9", "통독모드: 첫 화면 [통독] 한 번 → 아래 [LCD][읽어주기][자동넘김][음성인식], 자동넘김 → 금빛 줄·체크 동그라미, 손잡이 바·구슬·설정창, ◁ → 첫 화면", async () => {
+  await seedPlan(51, 0); await atStart(); ok((await ev(`return document.querySelector("#hm .hm-card").getAttribute("aria-label")`)).includes("데살로니가전서"), "첫 화면 통독 칸에 오늘 분량이 없음: " + await text("#hm .hm-card"));
+  await tap("#hm [data-go=tong]");
   await until(`return location.pathname.endsWith("tong.html")`, 6000, "통독모드로"); await readToday();
   await until(`return location.pathname.endsWith("tong.html")&&document.querySelectorAll("#main .v").length>5`, 10000, "통독모드 화면");
   // (2026-12-23) 아래 탭 = [LCD 현재 수동넘김 중][읽어주기][자동넘김][음성인식], [카드로 읽기][검색][마이노트]는 숨김
@@ -508,7 +639,6 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   await until(`return document.querySelector("#tf-line").classList.contains("on")&&document.querySelector("#tf-chk").classList.contains("show")&&document.querySelector("#tf-lcd b").textContent==="자동넘김 중"`, 4000, "자동넘김 → 금빛 줄·체크 동그라미");
   await ev(`document.querySelector("#tf-auto").click()`);
   ok(await ev(`return !document.querySelector("#tf-line").classList.contains("on")&&!!document.querySelector("#main .tf-amen")`), "수동으로 돌아가도 줄이 남거나 장 끝 아멘 알약이 없음");
-  ok(!(await ev(`return !!document.querySelector("#start")`)), "통독모드에 시작 화면이 뜸");
   // (2026-12-26) 위 얇은 손잡이 바 + 진행 구슬 + 끌어 내리는 설정창
   const has = (s, c) => ev(`return document.querySelector(${JSON.stringify(s)}).classList.contains(${JSON.stringify(c)})`);
   ok(await ev(`const h=document.querySelector("header").getBoundingClientRect().height;return h>30&&h<42&&!document.querySelector("header .wrap").offsetWidth`), "위 메뉴가 얇은 바 하나가 아님");
@@ -571,12 +701,12 @@ await check("1-9", "통독모드: 짧게 떼면 취소, 3초 꾹 → 아래 [LCD
   await back(); ok(await ev(`return location.pathname.endsWith("tong.html")&&document.querySelector("#th").classList.contains("on")`) && (await text("#th .th-orb")) === "1/4", "읽기에서 ◁가 통독 첫 화면으로 안 가거나 카드가 1/4이 아님");
   await back(); await sleep(1500);
   ok(await ev(`return document.documentElement.dataset.skin===${JSON.stringify(skin)}`), "통독모드에서 바꾼 화면 색이 일반읽기에 안 이어짐");
-  ok(await ev(`return !location.pathname.endsWith("tong.html")&&!!document.querySelector("#start .st-read")`), "◁가 시작 화면으로 바로 안 감");
+  ok(await ev(`return !location.pathname.endsWith("tong.html")&&document.querySelector("#hm").classList.contains("on")`), "◁가 첫 화면으로 바로 안 감");
 });
 
-await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 한 알 → [아멘] → 다음 장, 같은 날 더 읽으면 또 한 알, ◁로 포도나무 닫기", async () => {
+await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 한 알 → [아멘] → 다음 장, 같은 날 더 읽으면 또 한 알(4장에 한 알), ◁로 포도나무 닫기", async () => {
   const at5 = async seed => {   // 오늘 분량 마지막 장(살전 4장) 끝에서 알약 밀기
-    await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
+    await atStart();
     if (seed) await seedPlan(51, 3);
     await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await readToday(); await until(`return document.querySelector("#main h1")?.textContent.includes(${JSON.stringify(seed ? "전서 4장" : "후서 3장")})`, 8000, "오늘 마지막 장");
     await until(`const o=document.querySelector("#orb").classList;return !o.contains("big")&&!o.contains("pre")`, 6000, "구슬이 작아지기"); await sleep(500);
@@ -585,20 +715,20 @@ await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 �
   const slide = async () => { const [x, y] = await ev(`const r=document.querySelector("#main .tf-amen .knob").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await swipe(x, y, x + 150, y); };
   const days = () => ev(`return JSON.parse(localStorage.getItem("plans")).active[0].done.length`), golds = () => ev(`return document.querySelectorAll("#gp-mini .bf").length`);
   await at5(true);
-  ok(await days() === 42 && await golds() === 6, "42일 마쳤는데 이번 송이가 6알이 아님: " + await golds());
+  ok(await days() === 42 && await golds() === 3, "신약 185장을 마쳤는데 이번 송이가 3알이 아님: " + await golds());
   await slide();
   await until(`return document.querySelector("#gp-cel").classList.contains("say")`, 9000, "축하 화면 글");
-  ok(await days() === 43 && await golds() === 7 && (await text("#gp-cel p")).includes("7/12알"), "포도알 한 알이 안 남음: " + await text("#gp-cel p"));
+  ok(await days() === 43 && await golds() === 3 && (await text("#gp-cel p")).includes("3/11알"), "포도알 한 알이 안 남음: " + await text("#gp-cel p"));
   await sleep(600); await ev(`window.__w=innerWidth;const t0=performance.now();(function f(){__w=Math.max(__w,innerWidth);if(performance.now()-t0<5000)requestAnimationFrame(f)})();return 1`); await until(`return !!document.querySelector(".th-more")`, 5000, "계속 읽을까요 물음"); await sleep(500); await tap(".th-more .on");
   await until(`return document.querySelector("#main h1").textContent.includes("전서 5장")&&document.querySelector("#orb .no").textContent==="5"&&document.querySelector("#orb .tb2").textContent==="0%"&&!document.querySelector("#gp-cel").classList.contains("on")`, 5000, "[아멘] 뒤 살전 5장·금물 0%");
   await sleep(1200); ok(await ev(`return !document.querySelector(".ai-dlg")&&document.querySelector("#tf-lcd").textContent.includes("수동넘김")`), "수동으로 읽었는데 계속 읽을게요 뒤 수동이 아님");
   await tap("#gp-mini"); await sleep(500); ok(await ev(`return __w`) === +W, "장이 넘어가는 동안 화면 폭이 넓어짐(작은 송이·구슬이 밀림): " + await ev(`return __w`));
-  ok(await ev(`return document.querySelector("#gp-vine").classList.contains("on")&&document.querySelector("#gp-vine small").textContent.includes("송이 중 3송이")`), "작은 송이를 눌러도 포도나무가 안 열림");
+  ok(await ev(`return document.querySelector("#gp-vine").classList.contains("on")&&document.querySelector("#gp-vine small").textContent.includes("6송이 중 4송이")`), "작은 송이를 눌러도 포도나무가 안 열림");
   await back(); ok(await ev(`return location.pathname.endsWith("tong.html")&&!document.querySelector("#gp-vine").classList.contains("on")`), "◁가 포도나무만 닫지 않음");
   // 같은 날 다음 분량(살전 5~살후 3장)까지 다 읽으면 또 한 알(2026-12-30 제이쌤: 읽은 만큼)
   await ev(`const p=JSON.parse(localStorage.getItem("plans"));p.active[0].at=[52,2];localStorage.setItem("plans",JSON.stringify(p));return 1`);
   await at5(); await slide(); await until(`return document.querySelector("#gp-cel").classList.contains("say")`, 9000, "같은 날 두 번째 축하");
-  ok(await days() === 44 && await golds() === 8 && (await text("#gp-cel p")).includes("8/12알"), "같은 날 더 읽었는데 포도알이 안 늘어남: " + await text("#gp-cel p"));
+  ok(await days() === 44 && await golds() === 4 && (await text("#gp-cel p")).includes("4/11알"), "같은 날 더 읽었는데 포도알이 안 늘어남: " + await text("#gp-cel p"));
   await until(`return !!document.querySelector(".th-more")`, 5000, "계속 읽을까요 물음"); await sleep(500); await tap(".th-more .ask-row button:last-child"); await sleep(500); ok(await visible("#th") && (await text(".th-card")).includes("디모데전서 1"), "오늘은 여기까지 뒤 첫 화면·다음 분량이 아님");
   // 통독 마지막 장으로 이어서 넘어와도 아멘 알약이 살아 있어야(2026-12-30 제이쌤: 요 21장에서 아멘이 안 됐음)
   await seedPlan(65, 20); await send("Page.reload"); await readToday(); await until(`return document.querySelector("#main h1")?.textContent.includes("계시록 21장")`, 8000, "계 21장"); await ev(`await go(65,21,0);return 1`); await sleep(500);
@@ -607,7 +737,7 @@ await check("1-11", "황금 포도: 오늘 마지막 장 아멘 → 포도알 �
 
 // 가짜 크롬 음성인식(점점 긴 글을 되풀이하고 가끔 끊김)으로
 await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 체크(건너뛴 절은 초록 없음)·동그라미 눌러 체크 → '아멘' → 다음 장, 조용하면 쉬었다 이어 듣기, 마이크 거절이면 자동넘김", async () => {
-  await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면");
+  await atStart();
   await ev(`const p=JSON.parse(localStorage.getItem("tong:pos")||"{}");delete p.tfEarHint;localStorage.setItem("tong:pos",JSON.stringify({...p,b:51,c:0}));return 1`); await seedPlan(51, 0);
   await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await readToday(); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 1장")&&!document.querySelector("#orb").classList.contains("big")`, 9000, "살전 1장");
   await ev(`window.SR=null;window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){SR=this;this.rs=[];setTimeout(()=>this.onstart?.(),10)}abort(){this.onend?.()}
@@ -674,15 +804,16 @@ await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 
   await ev(`tfSetMode("man");return 1`);
 });
 
-await check("1-13", "통독 첫 화면: 0/2 → 주간 요한복음 7일(3장·약 12분·1송이) 시작 → 카드 → 하나 더 → 세 번째는 막힘 → ◁", async () => {
-  await send("Page.navigate", { url: APP_URL }); await until(`return !!document.querySelector("#start .st-tong")`, 8000, "시작 화면"); await ev(`localStorage.removeItem("tong:plans");return 1`);
-  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-tile").length===7`, 9000, "타일 7개"); await sleep(600);
+await check("1-13", "통독 첫 화면: 0/2 → 주간 요한복음 5일(4~5장·약 17분·1송이 5알) 시작 → 카드 → 하나 더 → 세 번째는 막힘 → ◁", async () => {
+  await atStart(); await ev(`localStorage.removeItem("tong:plans");return 1`);
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-tile").length===11`, 9000, "타일 11개"); await sleep(600);
+  ok(await ev(`return tongTooLight().join()`) === "", "하루 4장보다 적은 기간이 있음: " + await ev(`return tongTooLight().join()`));
   ok((await text(".th-h")) === "현재 나의 통독0 / 2" && await visible(".th-none"), "맨 위가 '현재 나의 통독 0 / 2'가 아님");
   const sheet = () => ev(`return document.querySelector("#th .th-shade").classList.contains("on")`);
-  await tap("[data-pid=john]"); ok(await sheet() && /3장.*약 12분.*약 18분.*1송이 \(7알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
+  await tap("[data-pid=john]"); ok(await sheet() && /4~5장.*약 17분.*약 25분.*1송이 \(5알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
   await back(); ok(!(await sheet()) && await visible("#th"), "◁가 기간 창만 닫지 않음");
   await tap("[data-pid=john]"); await tap(".th-start"); await sleep(500);
-  ok(!(await sheet()) && (await text(".th-card")).includes("1회째 · 7회 중") && (await text(".th-card")).includes("요한복음 1~3장"), "시작했는데 카드가 없음: " + await text(".th-card"));
+  ok(!(await sheet()) && (await text(".th-card")).includes("1회째 · 5회 중") && (await text(".th-card")).includes("요한복음 1~4장"), "시작했는데 카드가 없음: " + await text(".th-card"));
   ok(await ev(`return document.querySelector("[data-pid=john]").disabled`) && (await text("[data-pid=john]")).includes("진행 중") && (await text(".th-read")) === "바로 읽기", "진행 중인 타일이 d/t가 아님");
   await tap(".th-ended"); ok((await text(".th-flash")) === "아직 통독을 마친 적이 없어요", "끝낸 통독 안내가 다름: " + await text(".th-flash"));
   await tap("[data-pid=moses]"); await tap(".th-start"); await sleep(500); await tap("[data-pid=nt]");
@@ -690,8 +821,100 @@ await check("1-13", "통독 첫 화면: 0/2 → 주간 요한복음 7일(3장·�
   await back(); await tap(".th-card .x-box"); ok((await text(".th-quit")).includes("정말로 통독을 포기하려 하시나요?"), "포기 물음이 안 뜸"); await tap(".th-quit .on"); ok((await text(".th-h")).includes("2 / 2"), "포기 안 해요인데 바뀜");
   await click(".th-card:nth-of-type(2) .th-read"); await until(`return document.querySelector("#main h1")?.textContent.includes("창세기 1장")`, 8000, "모세 → 창세기 1장");
   await click("#th-go"); ok(await visible("#th"), "‹가 첫 화면으로 안 감"); await back(); await sleep(1500);
-  ok(await ev(`return !location.pathname.endsWith("tong.html")`), "첫 화면에서 ◁가 시작 화면으로 안 감");
+  ok(await ev(`return !location.pathname.endsWith("tong.html")`), "통독 첫 화면에서 ◁가 첫 화면으로 안 감");
   await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-card").length===2`, 9000, "카드 2개"); await tap(".th-card .x-box"); await tap(".th-quit .ask-row button:last-child"); ok((await text(".th-h")).includes("1 / 2") && !(await text(".th-cur")).includes("요한복음"), "정말로 포기했는데 카드가 남음");
+});
+
+await check("1-14", "바울 1·2차 전도여행(절 단위 조각): 4일 창(4~5장·약 13분·1송이 5알) → 첫날 행 13장~갈 3장 → 예전 7일짜리로 읽던 분은 그대로 3일째 끝 15장 1~35절 → 아멘 → 계속 → 15장 36~41절 → 16장", async () => {
+  const open = async () => { await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return !!document.querySelector("#th.on .th-tile")`, 9000, "통독 첫 화면"); await sleep(600); };
+  await atStart(); await ev(`localStorage.removeItem("tong:plans");return 1`); await open();
+  await tap("[data-pid=paul12]"); ok(/4~5장.*약 13분.*약 18분.*1송이 \(5알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
+  await tap(".th-start"); await sleep(500); ok((await text(".th-card")).includes("현재 사도행전 13~14장, 갈라디아서 1~3장"), "첫날 분량이 다름: " + await text(".th-card"));
+  // 없어진 7일 기간으로 시작했던 통독: 그대로 이어짐. 3일째 마지막 조각(차례로 8번)부터
+  await ev(`localStorage.setItem("tong:plans",JSON.stringify({active:[{pid:"paul12",days:7,start:"2026-12-01",done:["2026-12-01","2026-12-02"],at:8}],ended:[]}));return 1`); await open();
+  const rows = () => ev(`const n=[...document.querySelectorAll("#main .v .n")].map(e=>e.textContent);return n[0]+"~"+n.at(-1)`), h1 = t => until(`return document.querySelector("#main h1")?.textContent.startsWith(${JSON.stringify(t)})`, 9000, t);
+  const amen = async () => { await until(`return !document.querySelector("#orb.big,#orb.pre")`, 9000, "구슬 작아짐"); await sleep(300); await ev(`scrollTo(0,1e6);return 1`); await until(`return !!document.querySelector("#main .tf-amen.ready")`, 5000, "아멘 알약"); await sleep(300); const [x, y] = await center("#main .tf-amen .knob"); await touch("touchStart", x, y); for (let i = 1; i <= 8; i++) { await touch("touchMove", x + 20 * i, y); await sleep(20); } await touch("touchEnd", x + 160, y); };
+  await click("#th .th-read"); await h1("사도행전 15장 1~35절"); ok(await rows() === "1~35", "1~35절만 보여야 하는데: " + await rows());
+  await sleep(1200); await amen(); await until(`return !!document.querySelector(".th-more")`, 15000, "계속 읽을까요"); await sleep(300); await tap(".th-more .on");
+  await h1("사도행전 15장 36~41절"); ok(await rows() === "36~41", "36~41절만 보여야 하는데: " + await rows());
+  await sleep(1200); await amen(); await h1("사도행전 16장"); ok(await rows() === "1~40", "16장 전체가 아님: " + await rows()); await sleep(2500);
+  await click("#th-go"); ok((await text(".th-card")).includes("현재 사도행전 15장 36절~18장 17절") && (await text(".th-orb")) === "1/4", "4일째 카드가 다름: " + await text(".th-card"));
+  await ev(`localStorage.removeItem("tong:plans");return 1`);
+});
+
+await check("11-2", "암송모드: 첫 화면 [암송] → 프로그램 시작 → 다섯 계단 → 말하기로 확인 → 새 별 → 하루 뒤 오늘 복습 → 기억남·잊음 → 하늘", async () => {
+  await atStart();
+  await ev(`for(const k of ["tong:plans","reciteTest:v1","reciteTest:day"])localStorage.removeItem(k);return 1`);
+  await atStart(APP_URL + "&rctest"); await sleep(1000);
+  await tap("#hm [data-go=recite]"); await until(`return document.querySelectorAll("#rc.on .th-tile").length===8`, 6000, "암송 타일 8개(내 구절 + 7)");
+  const D = () => ev(`return JSON.parse(localStorage.getItem("reciteTest:v1"))`), sky = () => visible("#rc-sky"), card = () => visible("#rc-card");
+  const day = n => ev(`localStorage.setItem("reciteTest:day","${n}");rcPaint();return rcToday()`);
+  await tap("#rc [data-pid=star16]"); const calc = await text("#rc .th-calc"); ok(/6구절.*약 7분.*6개/.test(calc), "하루 구절 창 계산이 다름: " + calc);
+  await clickText("#rc .th-opts button", "2구절"); await sleep(200); ok((await text("#rc .th-calc")).includes("약 10분"), "2구절로 바꿔도 시간이 그대로"); await clickText("#rc .th-opts button", "1구절");
+  await back(); ok(await visible("#rc") && await ev(`return !document.querySelector("#rc .th-shade").classList.contains("on")`), "◁가 창만 닫지 않음");
+  await tap("#rc [data-pid=star16]"); await tap("#rc .th-start"); await until(`return !!document.querySelector("#rc-card.on .cko .w")`, 5000, "연습 카드");
+  ok((await text(".rc-top span")).includes("여호와는 나의 목자 · 6절 중 1절") && (await D()).items.length === 1, "첫 카드·새 구절 하나가 아님");
+  // 아직 안 온 계단은 못 누름, 듣기(가짜 기기 목소리로 세 번)를 마치면 [한 번 더 듣기 | 다음 단계로]
+  const open = () => ev(`return [...document.querySelectorAll(".rc-stair")].filter(s=>!s.disabled).length`), btns = () => ev(`return [...document.querySelectorAll(".rc-guide .rc-b")].map(b=>b.textContent.trim()).join("|")`);
+  await tap(".rc-stair:nth-child(4)"); ok(await open() === 1 && (await text(".rc-no")) === "1/5", "1계단인데 다른 계단이 열려 있음");
+  await ev(`window.said=[];ttsStop();ttsPlay=(l,b,c,v,done)=>{said.push(v);setTimeout(done,40)};RC.rest=.05;return 1`); await click(".rc-play button"); await until(`return said.length===3&&!rcS.play`, 4000, "듣기 세 번"); await sleep(400); ok(await ev(`return said.length`) === 3, "세 번 넘게 읽음");
+  ok(await btns() === "한 번 더 듣기|다음 단계로" && await open() === 2, "다 들은 뒤 버튼이 다름: " + await btns()); await clickText(".rc-b", "한 번 더 듣기"); await until(`return said.length===4&&!rcS.play`, 3000, "한 번 더 듣기"); await sleep(300); ok(await ev(`return said.length`) === 4, "한 번 더가 한 번이 아님");
+  await clickText(".rc-b", "다음 단계로"); ok((await text(".rc-no")) === "2/5" && (await text("#rc-card .cko")).includes("부족함이"), "2계단에 글이 다 안 보임");
+  // 2계단: 읽으며 확인(가짜 음성인식) → 금빛 → 3계단이 열림
+  await ev(`window.SR=null;window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){SR=this;this.rs=[];setTimeout(()=>this.onstart?.(),10)}abort(){this.onend?.()}say(t){const a=[{transcript:t}];a.isFinal=true;this.rs.push(a);this.onresult?.({results:this.rs})}};return 1`);
+  await clickText(".rc-b", "읽으며 확인"); ok((await text(".ai-dlg")).includes("구글") && !(await ev(`return !!SR`)), "마이크 켜기 전 안내가 없음"); await click(".ai-dlg .on"); await until(`return !!SR`, 2000, "읽기 듣기 시작"); await sleep(200);
+  ok((await text("#rc-card .cko")).includes("부족함이") && await ev(`return !document.querySelector(".cko.rc-veil")`), "읽는 동안 글이 숨음"); await ev(`SR.say("여호와는 나의 목자시니 내가 부족함이 없으리로다");return 1`); await sleep(400);
+  ok(await btns() === "한 번 더 읽기|다음 단계로" && await open() === 3 && !(await ev(`return listenOn()`)) && await ev(`return document.querySelectorAll(".cko .lit").length`) > 4, "다 읽었는데 3계단이 안 열림: " + await btns()); await clickText(".rc-b", "다음 단계로");
+  const stair = async k => { await tap(`.rc-stair:nth-child(${k})`); return text("#rc-card .cko"); };
+  ok((await stair(1)).length && (await text(".rc-no")) === "1/5" && await open() === 3, "지나온 계단으로 못 내려감"); await stair(3); const h1 = await ev(`return document.querySelectorAll(".cko .hid").length`); await click(".rc-guide .rc-b"); const h2 = await ev(`return document.querySelectorAll(".cko .hid").length`); ok(h1 > 0 && h2 > h1, `더 가리기가 안 늘어남 ${h1}→${h2}`);
+  await tap(".cko .hid"); ok(await ev(`return !!document.querySelector(".cko .hid.peek")`), "빈칸을 눌러도 안 보임"); await sleep(1600); ok(await ev(`return !document.querySelector(".cko .hid.peek")`), "빈칸이 다시 안 가려짐");
+  await clickText(".rc-b", "다음 단계로"); ok((await text("#rc-card .cko")).startsWith("여○○○ 나○ 목○○○") && await open() === 4, "4계단 첫 글자가 다름"); await clickText(".rc-b", "다음 단계로"); ok(!(await text("#rc-card .cko")).includes("여") && (await text(".rc-no")) === "5/5" && (await D()).items[0].step === 5, "5계단이 아님");
+  // 옆으로 밀면 다음 구절, 되밀면 이전
+  await swipe(250, 300, 90, 300); ok((await text("#rc-card .ct")).includes("2절") && (await D()).items.length === 1, "밀어도 2절이 아니거나 구경만 했는데 담김"); await swipe(90, 300, 250, 300); ok((await text("#rc-card .ct")).includes(" 1절"), "되밀어도 1절이 아님");
+  // 말하기로 확인(가짜 음성인식)
+  await ev(`SR=null;return 1`); await clickText(".rc-b", "말하기로 확인"); await until(`return !!SR`, 2000, "듣기 시작"); await sleep(200);
+  await ev(`SR.say("여호와는 나의 목자시니");return 1`); await sleep(200); ok(await ev(`return document.querySelectorAll(".cko .lit").length`) === 3, "들린 낱말 3개가 금빛이 아님");
+  await ev(`SR.say("여호와는 나의 목자시니 내가 부족함이 없으리로다");return 1`); await until(`return document.querySelector(".g-ok")?.getAttribute("aria-pressed")==="true"`, 3000, "[기억남]이 눌린 채 채점"); ok(!(await ev(`return listenOn()`)), "다 외웠는데 마이크가 켜져 있음");
+  await click(".rc-b.main"); await sleep(300); ok((await text(".ai-dlg")).includes("하늘에 새 별이 떴어요") && (await text(".ai-dlg")).includes("오늘이가 작은 선물"), "새 별 창이 없음");
+  let i = (await D()).items[0]; const t0 = await ev(`return rcToday()`), plus = n => ev(`return rcPlus("${t0}",${n})`); ok(i.lv === 1 && i.first === t0 && i.due === await plus(1), "lv1·내일 복습이 아님: " + JSON.stringify(i));
+  await click(".ai-dlg .on"); await until(`return document.querySelectorAll("#rc-sky.on .rc-star").length===1`, 4000, "하늘에 별 하나"); ok((await text(".rc-nums")) === "외운 구절 1오늘 뜬 별 1" && (await text(".rc-cs.front .rc-nm")) === "여호와는 나의 목자", "하늘 숫자·맨 앞 별자리가 다름: " + await text("#rc-sky")); await sleep(2100);
+  const mv = () => ev(`return getComputedStyle(document.querySelector(".rc-star .rc-sv")).animationName`); ok(await mv() === "rcTw", "별이 안 반짝임"); await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); ok(await mv() === "none", "동작 줄이기인데 별이 반짝임"); await send("Emulation.setEmulatedMedia", { features: [] });
+  ok(await ev(`const b=document.querySelector(".rc-star").getBoundingClientRect(),c=document.querySelector(".rc-sv use").getBoundingClientRect();return Math.abs(b.left+b.width/2-c.left-c.width/2)<3&&Math.abs(b.top+b.height/2-c.top-c.height/2)<3`), "별빛이 제자리에서 벗어남");
+  const [sx, sy] = await ev(`const r=document.querySelector(".rc-star").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await touch("touchStart", sx, sy); await sleep(60); await touch("touchEnd", sx, sy); await sleep(400); ok((await text(".rc-tell")).includes("시편 23편 1절") && (await text(".rc-tell")).includes("부족함이"), "별을 눌러도 구절이 안 나옴");
+  await back(); ok(!(await sky()) && await visible("#rc"), "◁가 하늘만 닫지 않음");
+  // 하루 뒤: 오늘 복습 → 힌트 → 헷갈림이 먼저 눌림 → 기억남으로 바꿔 저장(2일 뒤)
+  ok(!(await visible(".rc-go")), "오늘 막 외운 것이 오늘 복습에 나옴"); await day(1); ok((await text(".rc-today")).includes("시 23:1") && (await text(".rc-go")).includes("1구절 복습 시작"), "하루 뒤 오늘 복습에 안 나옴");
+  await tap(".rc-go"); await sleep(600); ok((await text(".rc-no")) === "5/5" && !(await text("#rc-card .cko")).includes("여"), "복습이 떠올리기부터가 아님"); await clickText(".rc-b", "힌트"); ok((await text("#rc-card .cko")).startsWith("여○○○"), "첫 힌트가 첫 글자가 아님");
+  await clickText(".rc-b", "확인"); ok(await ev(`return document.querySelector(".g-meh").getAttribute("aria-pressed")`) === "true", "힌트를 봤는데 [헷갈림]이 먼저 안 눌림"); await click(".g-ok"); await click(".rc-b.main"); await sleep(400);
+  i = (await D()).items[0]; ok(i.lv === 2 && i.due === await plus(3) && !(await card()), "복습 기억남이 lv2·2일 뒤가 아님: " + JSON.stringify(i));
+  await day(3); await tap(".rc-go"); await sleep(600); await clickText(".rc-b", "확인"); await click(".g-miss"); await sleep(400); i = (await D()).items[0]; ok(i.lv === 1 && i.due === await plus(4), "잊음이 한 칸 안 내려감: " + JSON.stringify(i));
+  // 잊은 것은 그날 한 번 더: 바로 뒤 카드로 나오고, 그만두면 하늘에 떠 있고, 떠올리면 내려감(칸은 그대로)
+  ok(await card() && (await text(".rc-top span")).includes("2구절 중 2번째"), "잊은 구절이 한 번 더 안 나옴"); await back(); ok((await text(".rc-go")).includes("1구절"), "그만뒀는데 오늘 복습에서 사라짐");
+  await tap(".rc-tosky"); await sleep(2300); ok(await ev(`return document.querySelectorAll("#rc-sky .rc-star.up.on").length===1&&!document.querySelector(".rc-cs.front")`) && (await text(".rc-star.up b")).startsWith("시 23:1"), "잊은 별이 앞으로 안 떠오름");
+  await tap(".rc-meet"); await sleep(600); await clickText(".rc-b", "확인"); await click(".g-ok"); await sleep(700); i = (await D()).items[0]; ok(i.lv === 1 && !i.again && await sky() && await ev(`return !document.querySelector(".rc-star.up")&&!!document.querySelector(".rc-cs.front")`), "다시 떠올렸는데 별이 안 내려감: " + JSON.stringify(i));
+  // 날이 지날수록 뒤로, 그래도 복습 날이 지난 별은 할 때까지 앞에
+  ok(await ev(`const D=rcRead(),i=D.items.find(x=>x.lv),t=i.last,f=n=>rcFar(i,rcPlus(t,n));return f(0)===0&&f(1)===.5&&f(3)>f(1)&&rcDue(D,rcPlus(t,200)).length===1`), "뒤로 밀리는 셈이 다름"); await back();
+  // 뒤쪽 별자리를 누르면 앞으로, 빈 하늘을 누르면 제자리
+  await ev(`const D=rcRead();for(const id of ["star56","star59"])rcProg(id).verses.forEach(v=>{const i=rcPut(D,v,id);i.lv=3;i.last=i.first=rcPlus(rcToday(),-2);i.due=rcPlus(rcToday(),2)});rcSave(D);await rcSky();return 1`); await sleep(2100);
+  const [bx, by] = await ev(`const r=document.querySelector("[data-cs=star59]").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await touch("touchStart", bx, by); await sleep(60); await touch("touchEnd", bx, by); await sleep(2100); ok((await text(".rc-cs.front .rc-nm")) === "전신 갑주", "뒤의 별자리를 눌러도 앞으로 안 나옴"); ok(await ev(`return getComputedStyle(document.querySelector(".rc-cs.front .rc-nm")).opacity`) === "1", "앞 별자리 이름이 안 보임");
+  ok(await ev(`return [...document.querySelectorAll(".rc-cs.front .rc-star")].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})`), "앞 별자리가 화면을 넘침"); await back(); await sleep(300);
+  ok(await ev(`const D=rcRead(),i=D.items.find(x=>x.lv),g=[];for(let k=0;k<7;k++){const t=i.due;rcGrade(D,i,"ok",t);g.push(rcDays(t,i.due))}return g.join()==="2,4,8,16,30,30,30"&&D.items.length>0`), "복습 간격이 1·2·4·8·16·30이 아님");
+  ok(await ev(`const D=rcClean({items:Array.from({length:9},(_,k)=>({id:"b0c0v"+k+"-"+k,b:0,c:0,v1:k,v2:k,lv:1,due:"2026-01-0"+(k+1)}))});return rcDue(D,"2026-02-01").length===5`), "하루 복습이 5구절을 넘음");
+  await ev(`const D=rcRead();D.items[0].due=rcToday();rcSave(D);return 1`); await back(); await sleep(400); ok(await visible("#hm") && !(await visible("#rc")), "◁가 암송에서 첫 화면으로 안 감"); ok((await text("#hm .hm-rec")).includes("별 1개 복습"), "첫 화면에 떠오른 별 표시가 없음: " + await text("#hm .hm-rec")); await tap("#hm [data-go=read]"); ok(await visible("#main .v"), "[성경 읽기]가 안 됨");
+});
+await check("11-3", "통독: 오늘 분량을 마치면 '오늘 암송 복습 N구절' → 복습 카드, 복습할 게 없으면 안 뜸 / 길게 누르기 창의 [암송에 담기]", async () => {
+  await atStart(); await seedPlan(51, 3);
+  await ev(`localStorage.setItem("recite",JSON.stringify({v:1,items:[{id:"b42c2v15-15",b:42,c:2,v1:15,v2:15,ver:"개역한글",program:"mine",added:"2026-01-01",step:5,lv:2,due:"2026-01-03",last:"2026-01-01",first:"2026-01-01",hist:[]}],days:[],rest:[]}));return 1`);
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return !!document.querySelector("#th.on .th-read")`, 9000, "통독 첫 화면"); ok(!(await visible(".rc-remind")), "분량을 안 마쳤는데 암송 복습 버튼이 뜸");
+  await click("#th .th-read"); await until(`return document.querySelector("#main h1")?.textContent.includes("전서 4장")`, 8000, "살전 4장"); await until(`const o=document.querySelector("#orb").classList;return !o.contains("big")&&!o.contains("pre")`, 6000, "구슬이 작아지기"); await sleep(500);
+  const [hx, hy] = await center("#main .v:nth-of-type(2)"); await touch("touchStart", hx, hy); await sleep(900); await touch("touchEnd", hx, hy); await sleep(400); ok((await text(".rc-take")).includes("암송에 담기"), "길게 누른 창에 [암송에 담기]가 없음"); await click(".rc-take"); await sleep(500);
+  ok(await ev(`return JSON.parse(localStorage.getItem("recite")).items.some(i=>i.b===51&&i.c===3&&i.program==="mine")`), "통독에서 담은 구절이 저장에 없음");
+  await ev(`scrollTo(0,1e6)`); await until(`return document.querySelector("#main .tf-amen").classList.contains("ready")`, 3000, "아멘 알약"); await sleep(300);
+  const [x, y] = await ev(`const r=document.querySelector("#main .tf-amen .knob").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await swipe(x, y, x + 150, y);
+  await until(`return !!document.querySelector(".th-more")`, 12000, "계속 읽을까요 물음"); await sleep(500); ok((await text(".th-more")).includes("오늘 암송 복습 1구절"), "암송 복습 버튼이 없음: " + await text(".th-more"));
+  await clickText(".th-more button", "오늘 암송 복습"); await until(`return document.querySelector("#rc-card.on .ct")?.textContent.includes("요한복음 3장 16절")`, 6000, "복습 카드"); await clickText(".rc-b", "확인"); await click(".g-ok"); await sleep(500);
+  ok(await ev(`return JSON.parse(localStorage.getItem("recite")).items.find(i=>i.b===42).lv`) === 3, "복습이 저장 안 됨"); await back(); ok(await visible("#th") && !(await visible(".rc-remind")), "복습을 마쳤는데 버튼이 남음");
+  await ev(`localStorage.removeItem("recite");return 1`);
 });
 
 // 결과

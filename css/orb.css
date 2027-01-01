@@ -1,8 +1,8 @@
-/* 진행 구슬(js/orb.js) — 2026-12-26 제이쌤 확정 시안 그대로. 기준 지름 210px을 0.4배(작게)·0.95배(크게)로 */
+/* 진행 구슬(js/orb.js) — 2026-12-26 제이쌤 확정 시안 그대로. 기준 지름 210px을 0.4배(작게)·0.68배(크게, 2027-01-01 제이쌤 나안 — 예전 .95)로 */
 #orb-wrap{position:fixed;inset:env(safe-area-inset-top,0px) 0 0;overflow:hidden;pointer-events:none;z-index:6}   /* 설정창이 열리면 구슬이 위로 올라가 상태바 밑에서 잘려 보임 */
 #orb{position:absolute;left:env(safe-area-inset-left,0px);top:0;width:210px;height:210px;transform-origin:0 0;transform:translate(8px,2px) scale(.4);transition:transform .62s cubic-bezier(.5,0,.2,1.15),opacity .3s;-webkit-user-select:none;user-select:none}
 #orb.up{transform:translate(8px,-38px) scale(.4)}
-#orb.big{transform:translate(8px,2px) scale(.95)}
+#orb.big{transform:translate(8px,2px) scale(.68)}
 #orb.pre{transition:none;transform:translate(40px,30px) scale(.15);opacity:0}
 #orb canvas,#orb img{position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
 #orb img{filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}   /* 그림자는 안 움직이는 나무 테 그림에만(매번 다시 그리지 않게) */
@@ -12,8 +12,8 @@
 #orb .sm{display:flex;flex-direction:column;align-items:center;transition:opacity .3s}
 #orb.big .sm{opacity:0}
 #orb .bk{font:800 32px/1 "Noto Sans KR",sans-serif;-webkit-text-stroke:6px #000;margin-bottom:4px}
-/* 황금비: 숫자 글자 높이 = 위 글자 높이 × 1.618(숫자 0.815em, 한글 0.927em → 32px에 59px, 19px에 35px) */
-#orb .no{font:400 59px/1 "DotGothic16",monospace;transition:transform .35s}
+/* 숫자 = 옛 성경책 숫자 EB Garamond(2027-01-01 제이쌤 다안 — 예전 도트 글꼴은 깍두기 같아 거슬림). 세 자리(.n3)만 자간을 좁히고 조금 작게 */
+#orb .no{font:800 56px/1.18 "EB Garamond",Georgia,serif;margin-top:3px;transition:transform .35s}#orb .no.n3{font-size:50px;line-height:1.26;letter-spacing:-.055em;text-indent:-.055em}
 #orb:not(.big) .no{transform:translateY(-3.75px)}   /* 작은 구슬에서 화면 1.5px 위로 */
 /* 큰 구슬 안: [책 이름 / 장] → 위로 넘어가 [오늘분량 / %]. 구슬 원 안에서만 보임 */
 #orb .tk{position:absolute;inset:0;clip-path:circle(30.6% at 50% 50%);opacity:0;transition:opacity .3s}
@@ -21,7 +21,7 @@
 #orb .rail{transition:transform .45s cubic-bezier(.5,0,.2,1)}#orb .rail.now{transition:none}#orb .rail.up{transform:translateY(-210px)}
 #orb .sl{height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:20px}
 #orb .nm{font:800 19px/1.1 "Noto Sans KR",sans-serif;-webkit-text-stroke:4.5px #000}
-#orb .tb{font:400 35px/1 "DotGothic16",monospace;margin-top:4px}
+#orb .tb{font:800 44px/1 "EB Garamond",Georgia,serif;margin-top:3px}#orb .tb.n3{font-size:39px;line-height:1.1;letter-spacing:-.045em;text-indent:-.045em}
 #orb .tb.pop,#orb .sm.pop{animation:orbPop .5s}
 @keyframes orbPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#orb,#orb .rail{transition:none}#orb .tb.pop,#orb .sm.pop{animation:none}}

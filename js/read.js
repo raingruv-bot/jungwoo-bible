@@ -31,6 +31,7 @@ function paintBar(){
     :"none";
   const label=mixed?"여러 형광펜 색":hasSelectionColor?COLORS[colors[0]][1]+" 형광펜":"형광펜 색 선택";
   button.title=label;button.setAttribute("aria-label",label);
+  if(sel.size)rcBar();   // [암송에 담기](js/recite.js)
   if(sel.size||tab!=="read")hideHint();
   positionSelectionBar();
 }
@@ -239,7 +240,7 @@ function fail(){
   const m=$("#main");m.textContent="";
   m.append(el("p",{textContent:"성경 본문을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요."}),el("button",{textContent:"다시 불러오기",onclick:()=>render()}));
 }
-function go(b,c,v,marks){tab="read";st.b=b;st.c=c;sel=new Set();window.scrollTo(0,0);return render(v).then(()=>{
+function go(b,c,v,marks){hmOff();tab="read";st.b=b;st.c=c;sel=new Set();window.scrollTo(0,0);return render(v).then(()=>{
   if(marks?.length){markRanges(marks);return}   // 여러 절·범위: 이어진 절끼리 큰 테두리 하나씩(2026-12-17)
   if(v!==undefined){const r=$$("#main .v")[v];if(r?.animate)r.animate([{boxShadow:"0 0 0 3px var(--accent)"},{boxShadow:"0 0 0 3px transparent"}],{duration:2200})}})}
 // [[첫 절, 끝 절], …]마다 그 절들을 한꺼번에 두르는 테두리를 잠깐 그렸다가 천천히 지워요

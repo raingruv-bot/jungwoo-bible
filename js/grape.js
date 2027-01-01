@@ -1,13 +1,31 @@
 /* 별성경 — js/grape.js : 황금 포도 = 통독 보상(2026-12-27 제이쌤 확정 시안 시안/황금포도-시안.txt)
-   1회 분량을 마치면 진행 구슬(js/orb.js)이 굴러가 포도알 한 알, 다 차면 황금포도 한 송이 → 포도나무로 날아가 걸려요.
-   모양은 css/grape.css. 저장은 하지 않아요(마친 날 수를 밖에서 받음) — 나중에 일반읽기에도 그대로 불러 쓸 수 있게.
-   createGrape({orb, days, done, base}) → {finish(n), view, paint, back, busy}
-     orb = createOrb가 준 것, days() = 통독 전체 회 수(하루 1회면 날 수), done() = 마친 회 수, base = 한 송이 기준 알 수(12, 7·10도 됨)
-     finish(n, ask) = n회째를 막 마침(n은 이번 알까지 센 수). ask = 있으면 마지막 [아멘] 대신 부르는 물음(약속을 돌려줌) → 그 답이 finish의 답 → 축하 화면. [아멘]으로 다 닫히면 끝나는 약속(Promise)
-   그림은 모두 SVG. 움직이는 건 transform·opacity만(폰에서 가볍게), '동작 줄이기'면 결과만 보여 줘요 */
-/* 시간(ms): fill 금물 차기 · pulse 구슬 톡 · cover 어두워지기 · roll 굴러가기 · squash 찌그러짐 · sway 출렁임까지 기다림 · text 글이 나올 때까지 · fly 포도나무로 날기 */
-const GRAPE={fill:800,pulse:420,cover:500,roll:1500,squash:220,sway:180,text:650,fly:2000,ask:1800,dust:24,hangDust:28};
-function createGrape({orb,days,done,base=12}){
+   ■ 규칙(2026-12-30 제이쌤 "4장에 한 알"): 포도알은 '읽은 장 수'로 정해요 → 며칠에 나눠 읽든 같은 통독이면 송이 수가 같음(66권 = 297알 25송이).
+     숫자는 아래 GRAPE의 ch(한 알 = 몇 장)·max(한 송이 가장 많은 알)·min(가장 적은 알)만 고치면 돼요. 알 수는 저장하지 않고 늘 마친 장 수로 계산(grapePlan·grapeGot).
+   1회 분량을 마치면 그 회에 다 찬 알 수만큼 금 구슬이 진행 구슬(js/orb.js)에서 굴러가 박히고, 덜 찬 알은 금물이 읽은 만큼 차올라요. 송이가 다 차면 포도나무로 날아가 걸려요.
+   모양은 css/grape.css. 저장은 하지 않아요(마친 장 수를 밖에서 받음) — 나중에 일반읽기에도 그대로 불러 쓸 수 있게.
+   createGrape({orb, total, read, opt}) → {finish(…), view, paint, back, busy}
+     orb = createOrb가 준 것, total() = 통독 전체 장 수, read() = 마친 장 수(둘 다 소수여도 됨), opt() = grapePlan의 둘째 칸(없어도 됨)
+     finish({from, to, round}, ask) = round회째 분량을 막 마침(마친 장이 from → to로 늘어남). ask = 있으면 마지막 [아멘] 대신 부르는 물음(약속을 돌려줌) → 그 답이 finish의 답 → 축하 화면. 다 닫히면 끝나는 약속(Promise)
+   그림은 모두 SVG. 움직이는 건 transform·opacity만(폰에서 가볍게, 금물 차오르기만 잠깐 예외), '동작 줄이기'면 결과만 보여 줘요 */
+/* 규칙: ch 한 알 = 4장 · max/min 한 송이 = 11~12알(13알은 안 만듦)
+   시간(ms): fill 금물 차기 · pulse 구슬 톡 · cover 어두워지기 · roll 굴러가기 · squash 찌그러짐 · gap 여러 알일 때 다음 알이 늦게 출발하는 틈 · rise 금물이 차오르기 · sway 출렁임까지 기다림 · text 글이 나올 때까지 · fly 포도나무로 날기 */
+const GRAPE={ch:4,max:12,min:11,fill:800,pulse:420,cover:500,roll:1500,squash:220,gap:350,rise:1100,sway:180,text:650,fly:2000,ask:1800,dust:24,hangDust:28};
+/* 전체 장 수 N → {G 알 수, st 알마다 첫 장(0부터, 맨 뒤에 N), sz 송이마다 알 수, from 송이마다 첫 알}. 장도 알도 고르게(차이는 1까지) */
+// 둘째 칸(없어도 됨): floor = 이 통독만 알 수를 버림 · cut(k) = 알 경계를 직접 정함(절 단위 조각이 있는 통독, js/programs.js tongGrapeOpt)
+function grapePlan(N,{floor=false,cut=null}={}){
+  const {ch,max,min}=GRAPE,even=(n,k)=>Array.from({length:k+1},(_,i)=>Math.floor(i*n/k));
+  let G=Math.max(1,(floor?Math.floor:Math.round)(N/ch)),C=Math.ceil(G/max);
+  if(C>1&&G<C*min){const lo=(C-1)*max,hi=C*min;G=G-lo<hi-G?lo:hi;C=Math.ceil(G/max)}   // 11·12알로 안 나뉘는 수면 가장 가까운 되는 수로(신약 260장: 65알 → 66알 = 11알 6송이)
+  // 짧은 통독도 4장에 한 알 그대로(2026-12-31 제이쌤): 요한복음 21장 = 5알 한 송이. 송이를 채우려고 알을 늘리지 않음
+  const from=even(G,C);
+  return {G,st:cut?cut(G):even(N,G),sz:from.slice(1).map((v,i)=>v-from[i]),from:from.slice(0,-1)};
+}
+// 마친 장 수 m → {k 다 찬 알 수, got 다음 알에 찬 장 수, of 그 알의 장 수, on 알이 하나라도 달린 송이 수}
+function grapeGot(P,m){
+  let k=0;while(k<P.G&&P.st[k+1]<=m)k++;
+  return {k,got:k<P.G?m-P.st[k]:0,of:k<P.G?P.st[k+1]-P.st[k]:0,on:P.from.filter(a=>a<k).length};
+}
+function createGrape({orb,total,read,opt=()=>({})}){
   const mq=matchMedia("(prefers-reduced-motion:reduce)"),calm=()=>mq.matches;
   const sleep=ms=>new Promise(r=>setTimeout(r,calm()?Math.min(ms,60):ms)),F=v=>v.toFixed(1),F2=v=>v.toFixed(2);
   const jit=(i,k)=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)-.5};   // 알 번호로 정해지는 흔들림(-.5~.5)
@@ -17,26 +35,25 @@ function createGrape({orb,days,done,base=12}){
     {rows:[2,4,3,2,1],off:[.5,0,0,0,0],tilt:12,side:-1},{rows:[2,4,3,2,1],off:[-.5,0,0,0,0],tilt:7,side:1},
     {rows:[2,3,4,2,1],off:[.5,.5,0,0,0],tilt:15,side:-1},{rows:[2,4,3,3],off:[-.5,0,0,.5],tilt:9,side:1},
     {rows:[2,3,3,2,1,1],off:[.5,.5,0,0,0,.35],tilt:17,side:-1}];
-  const SHP={1:[[1],[0]],2:[[2],[0]],3:[[2,1],[0,0]],4:[[2,2],[0,.5]],5:[[2,2,1],[0,.5,.25]],6:[[2,3,1],[0,0,-.5]],7:[[2,3,2],[0,0,0]],
-    8:[[2,3,2,1],[0,0,0,0]],9:[[2,4,2,1],[.5,0,0,0]],10:[[2,4,3,1],[.5,0,0,.5]],11:[[2,4,3,2],[.5,0,0,0]],13:[[2,4,3,3,1],[.5,0,0,.5,0]],
-    14:[[2,4,4,3,1],[.5,0,.5,0,.5]],15:[[2,4,4,3,2],[.5,0,.5,0,0]],16:[[2,4,4,3,2,1],[.5,0,.5,0,0,0]]};
+  const SHP={13:[[2,4,3,3,1],[.5,0,0,.5,0]],14:[[2,4,4,3,1],[.5,0,.5,0,.5]],15:[[2,4,4,3,2],[.5,0,.5,0,0]],16:[[2,4,4,3,2,1],[.5,0,.5,0,0,0]]};
+  function cut(m){const r=[];for(const c of VAR12[0].rows){if(m<1)break;r.push(Math.min(c,m));m-=c}return [r,VAR12[0].off.slice(0,r.length)]}   // 12알보다 작은 송이 = 12알 모양에서 아래 꼭지 쪽부터 뺀 모양(11알 = 2·4·3·2)
   function gen(m){let k=1;while(k*(k+1)/2<m)k++;const r=[];for(let i=k;i>0;i--)r.push(i);let ex=k*(k+1)/2-m;for(let i=r.length-1;ex>0&&i>=0;i--){const t=Math.min(ex,r[i]);r[i]-=t;ex-=t}return r.filter(x=>x>0)}
   function shapeOf(k,ci){
     if(k===12)return VAR12[ci%5];
-    const [rows,off]=SHP[k]||[gen(k),null],mi=ci%2===1;   // 홀수 번째 송이는 좌우를 뒤집음
+    const [rows,off]=k<12?cut(k):SHP[k]||[gen(k),null],mi=ci%2===1;   // 홀수 번째 송이는 좌우를 뒤집음
     return {rows,off:(off||rows.map(()=>0)).map(v=>mi?-v:v),tilt:[12,7,15,9,17][ci%5],side:mi?1:-1};
   }
 
-  /* ── 송이 나누기 = '고르게 나누기' ── n = 지금 그림에 쓰는 마친 날 수 */
-  let n=0,D=1,sz=[1],from=[0];
-  function plan(count){
-    D=Math.max(1,days());n=Math.max(0,Math.min(D,count));
-    const N=Math.max(1,Math.round(D/base)),q=Math.floor(D/N),r=D%N;let a=0;
-    sz=Array.from({length:N},(_,i)=>q+Math.floor((i+1)*r/N)-Math.floor(i*r/N));from=sz.map(z=>(a+=z)-z);
+  /* ── 지금 그림에 쓰는 값 ── n = 마친 장 수, D = 전체 장 수, now = grapeGot(다 찬 알·차는 중인 알) */
+  let n=0,D=1,O=null,sz=[1],from=[0],pl=grapePlan(1),now=grapeGot(pl,0);
+  function plan(m){
+    const N=Math.max(1,total()),o=opt();if(N!==D||o!==O){D=N;O=o;pl=grapePlan(D,o);({sz,from}=pl)}
+    n=Math.max(0,Math.min(D,m));now=grapeGot(pl,n);
   }
-  const cur=()=>{let i=0;while(i<sz.length-1&&n>=from[i]+sz[i])i++;return i};
-  const filled=i=>Math.max(0,Math.min(sz[i],n-from[i]));
-  const sizeText=()=>{const m={};sz.forEach(v=>m[v]=(m[v]||0)+1);return Object.keys(m).sort((a,b)=>b-a).map(k=>`${k}알 ${m[k]}송이`).join(" + ")};
+  const home=k=>{let i=0;while(i<sz.length-1&&k>=from[i]+sz[i])i++;return i};   // k번째 알(0부터)이 달린 송이
+  const cur=()=>home(now.k);
+  const filled=i=>Math.max(0,Math.min(sz[i],now.k-from[i]));
+  const sizeText=()=>{const m={};sz.forEach(v=>m[v]=(m[v]||0)+1);return Object.keys(m).sort((a,b)=>b-a).map(k=>`${k}알 ${m[k]}송이`).join(" + ").replace(/ /g,"\u00a0")};
 
   /* ── 송이 그리기 ── */
   function layout(rows,cx,top,W,H,maxD,off,sd){
@@ -46,17 +63,29 @@ function createGrape({orb,days,done,base=12}){
       s.push({x:cx+(j-(c-1)/2+off[ri])*d*SX*(1-.07*(1-z))+jit(i+sd,1)*d*.13,y:top+d/2+ri*d*SY+jit(i+sd,2)*d*.11-z*d*.05,r:d*.5*(.82+.26*z),z})}});
     return {s,d};
   }
-  function berry(b,i,kind){   // kind: e 빈 자리 | f 찬 알 | n 지금 막 열릴 알
+  function berry(b,i,kind,lean=0){   // kind: e 빈 자리 | p 금물이 차는 중(높이는 pour가 정함, lean = 송이가 기운 만큼 되돌려 물은 늘 수평) | f 찬 알 | n 지금 막 열릴 알
     const r=b.r;
+    if(kind==="p")return berry(b,i,"e")+`<g class="pt" data-i="${i}" data-r="${F2(r)}" transform="translate(${F(b.x)} ${F(b.y)}) rotate(${-lean})"><g class="in">${berry({...b,x:0,y:0},i,"f").replace('class="bf"','class="bi"')}</g><ellipse class="top" fill="#fff0ae" stroke="#c98f28" stroke-width="${F2(r*.04)}"/></g>`;
     if(kind==="e")return `<circle class="be" cx="${F(b.x)}" cy="${F(b.y)}" r="${F2(r*.94)}"/>`;
     return `<g class="bf${kind==="n"?" nw":""}" data-i="${i}" transform="translate(${F(b.x)} ${F(b.y)})"><g class="cl"><circle r="${F2(r)}" fill="url(#gp-gold)" stroke="#8a5a12" stroke-width="${F2(Math.max(.4,r*.07))}"/>`
       +(r>3?`<ellipse cx="${F2(-r*.34)}" cy="${F2(-r*.4)}" rx="${F2(r*.3)}" ry="${F2(r*.17)}" transform="rotate(-32 ${F2(-r*.34)} ${F2(-r*.4)})" fill="#fffdf0" opacity=".9"/><ellipse cx="${F2(r*.26)}" cy="${F2(r*.5)}" rx="${F2(r*.36)}" ry="${F2(r*.1)}" fill="#fff1b0" opacity=".4"/>`:"")
       +(r>6&&i%3===1?`<use href="#gp-star" fill="#fff" transform="translate(${F2(r*.22)} ${F2(-r*.52)}) scale(${F2(r*.17)})"/>`:"")
       +(b.z<.95?`<circle r="${F2(r)}" fill="#2a1704" opacity="${F2((1-b.z)*.34)}"/>`:"")+`<circle class="hl" r="${F2(r)}"/></g></g>`;
   }
-  // o={cx,top,W,H,maxD,ci, f 찬 알 수, nw 막 열릴 알 번호, halo} → {h 그림, s 알 자리, d 알 지름, ht 높이, rows}
+  // 금물 높이 v(0~1): 알의 아래쪽 v만큼만 보이게 자르고, 물 윗면(납작한 타원)을 그 높이에
+  function pour(g,v){
+    const r=+g.dataset.r,y=r-2*r*v,w=Math.sqrt(Math.max(0,r*r-y*y)),t=g.querySelector(".top");
+    g.style.display=v>0?"":"none";g.querySelector(".in").style.clipPath=`inset(${F((1-v)*100)}% -5% -5% -5%)`;
+    t.setAttribute("cy",F2(y));t.setAttribute("rx",F2(w*.97));t.setAttribute("ry",F2(r>6?w*.17:0));
+  }
+  const pourAll=svg=>svg.querySelectorAll(".pt").forEach(g=>pour(g,now.got/now.of));
+  function rise(g,a,b){   // 금물이 a → b로 차오름
+    if(calm()){pour(g,b);return Promise.resolve()}
+    return new Promise(done=>{const t0=performance.now(),f=t=>{const u=Math.max(0,Math.min(1,(t-t0)/GRAPE.rise)),k=1-(1-u)**3;pour(g,Math.max(0,Math.min(1,a+(b-a)*k+Math.sin(u*Math.PI*5)*(1-u)*.025)));if(u<1)requestAnimationFrame(f);else{pour(g,b);done()}};requestAnimationFrame(f)});
+  }
+  // o={cx,top,W,H,maxD,ci, nw 막 열릴 알 번호들, pt 금물이 찰 알 번호(기본 = 지금 차는 중인 알), halo} → {h 그림, s 알 자리, d 알 지름, ht 높이, rows}
   function cluster(o){
-    const size=sz[o.ci],V=shapeOf(size,o.ci),{rows,off,tilt,side}=V,f=o.f??filled(o.ci),{cx,top}=o;
+    const size=sz[o.ci],V=shapeOf(size,o.ci),{rows,off,tilt,side}=V,f=filled(o.ci),nw=o.nw||[],pt=o.pt??(now.got?now.k-from[o.ci]:-1),wet=now.got?now.k-from[o.ci]:-1,{cx,top}=o;
     const L=layout(rows,cx,top,o.W,o.H,o.maxD,off,(o.ci%5)*17),d=L.d,sc=Math.max(d,6)/30;
     const pmin=-(rows[0]-1)/2+off[0],pmax=(rows[0]-1)/2+off[0],ht=d*(1+(rows.length-1)*SY),a=tilt*Math.PI/180,dx=+F(ht*Math.sin(a)*.45),sx=cx+(pmin+pmax)/2*d*SX;
     let h=o.halo?`<circle class="halo" cx="${cx}" cy="${F(top+ht*.5)}" r="${F(ht*.95)}" fill="url(#gp-glow)"/>`:"";
@@ -65,7 +94,7 @@ function createGrape({orb,days,done,base=12}){
     h+=`<g class="${d<9?"tiny":""}">`;
     for(const i of [...Array(size).keys()].sort((p,q)=>L.s[p].z-L.s[q].z)){   // 뒤쪽 알부터 그려 앞쪽 알이 겹쳐 보임
       const b=L.s[i];
-      h+=i===o.nw?berry(b,i,"e")+`<circle class="gw" cx="${F(b.x)}" cy="${F(b.y)}" r="${F(b.r*2.6)}" fill="url(#gp-glow)"/>`+berry(b,i,"n"):berry(b,i,i<f?"f":"e");
+      h+=nw.includes(i)?berry(b,i,i===wet?"p":"e",tilt)+`<circle class="gw" data-i="${i}" cx="${F(b.x)}" cy="${F(b.y)}" r="${F(b.r*2.6)}" fill="url(#gp-glow)"/>`+berry(b,i,"n"):berry(b,i,i<f?"f":i===pt?"p":"e",tilt);
     }
     // 큰 잎: 줄기에서 나와 맨 위 줄 옆 한 알 자리를 덮음(알보다 위에)
     const ed=side<0?pmin:pmax,ex=cx+ed*d*SX,bx=ex+side*d*.45,by=top-d*.05,vx=cx+(ed+side)*d*SX-bx,vy=top+d*.5-by,w=Math.max(.6,d*.05);
@@ -94,20 +123,20 @@ function createGrape({orb,days,done,base=12}){
 <div id="gp-vine" role="dialog" aria-label="나의 포도나무"><svg aria-hidden="true"></svg><div class="hd"><div><b>나의 포도나무</b><small></small></div></div><div class="txt"><h2></h2><p></p><button type="button" class="ok">아멘</button></div></div>
 <div id="gp-fx" aria-hidden="true"><div class="ball"><div class="g"><svg viewBox="0 0 10 10"><path d="M5 0L6 4L10 5L6 6L5 10L4 6L0 5L4 4Z" fill="#fff8dc" opacity=".8"/></svg></div><img alt="" src="img/%ED%8F%AC%EB%8F%84%EC%95%8C-%EC%9C%A0%EB%A6%AC.webp?v=1"><div class="hx"></div></div></div>`;
   document.body.append(root);
-  const q=s=>root.querySelector(s),mini=q("#gp-mini"),cel=q("#gp-cel"),vine=q("#gp-vine"),fx=q("#gp-fx"),ball=q(".ball"),cs=cel.querySelector("svg"),vs=vine.querySelector("svg");
+  const q=s=>root.querySelector(s),mini=q("#gp-mini"),cel=q("#gp-cel"),vine=q("#gp-vine"),fx=q("#gp-fx"),ball0=q(".ball"),cs=cel.querySelector("svg"),vs=vine.querySelector("svg");
   const okC=cel.querySelector(".ok"),okV=vine.querySelector(".ok");
   vine.querySelector(".hd").append(xBox(()=>closeVine(),"닫기","card"));
   for(const p of [cel,vine])p.addEventListener("wheel",e=>e.preventDefault(),{passive:false});   // 밑에 깔린 본문이 같이 스크롤되지 않게
-  let busy=false,ask=null,shut=null,geo={},last=null,turnNo=0;   // shut = 다 닫히면 부를 것, last = 막 완성된 송이 번호
+  let busy=false,ask=null,shut=null,geo={},last=null,turnNo=0,todo=[],goal=0;   // shut = 다 닫히면 부를 것, last = 막 완성된 송이 번호, todo = 아직 안 보여 준 송이들, goal = 이번에 마친 장 수
 
-  const paint=()=>{if(busy)return;plan(done());drawMini()};
-  function drawMini(){const c=cluster({cx:24,top:17,W:42,H:40,maxD:13,ci:cur()});mini.firstElementChild.innerHTML=c.h}
+  const paint=()=>{if(busy)return;plan(read());drawMini()};
+  function drawMini(){const c=cluster({cx:24,top:17,W:42,H:40,maxD:13,ci:cur()});mini.firstElementChild.innerHTML=c.h;pourAll(mini)}
 
   /* ── 움직임 ── */
   function roll(S,T,r0,r1){   // 구슬 자리 S → 빈 자리 T, 굴러간 거리만큼 돌고 작아짐. 유리 구슬 → 금 구슬
     if(calm())return Promise.resolve();
-    const g=ball.querySelector(".g"),c1={x:S.x+30,y:S.y+170},c2={x:T.x-110,y:T.y+60},N=28,K=[],R=[];let prev=null,rot=0;
-    ball.getAnimations({subtree:true}).forEach(a=>a.cancel());
+    const ball=ball0.cloneNode(true),g=ball.querySelector(".g"),c1={x:S.x+30,y:S.y+170},c2={x:T.x-110,y:T.y+60},N=28,K=[],R=[];let prev=null,rot=0;
+    fx.append(ball);
     ball.style.width=ball.style.height=r1*2+"px";ball.style.display="block";
     for(let i=0;i<=N;i++){
       const u=i/N,t=u<.5?2*u*u:1-((-2*u+2)**2)/2,m=1-t,at=k=>m*m*m*S[k]+3*m*m*t*c1[k]+3*m*t*t*c2[k]+t*t*t*T[k],x=at("x"),y=at("y"),r=r0+(r1-r0)*Math.min(1,t*1.15);
@@ -119,7 +148,7 @@ function createGrape({orb,days,done,base=12}){
     ball.querySelector("img").animate([{opacity:1},{opacity:1,offset:.25},{opacity:0}],o);
     ball.querySelector(".hx").animate([{opacity:0},{opacity:0,offset:.25},{opacity:1}],o);
     return a.finished.then(()=>ball.animate([{transform:K[N].transform},{transform:`translate(${F(T.x-r1)}px,${F(T.y-r1+r1*.12)}px) scale(1.14,.86)`},{transform:K[N].transform}],{duration:GRAPE.squash,easing:"ease-out",fill:"forwards"}).finished)
-      .then(()=>{ball.style.display="none"});
+      .then(()=>ball.remove());
   }
   const bit=(cls,css,ms)=>{const e=el("i",{className:cls});e.style.cssText=css;fx.append(e);setTimeout(()=>e.remove(),ms)};
   function sparkle(x,y,num,spread){if(calm())return;for(let i=0;i<num;i++){const a=i/num*Math.PI*2+jit(i,9);bit("spk",`left:${F(x)}px;top:${F(y)}px;--dx:${(Math.cos(a)*spread).toFixed(0)}px;--dy:${(Math.sin(a)*spread).toFixed(0)}px`,950)}}
@@ -132,45 +161,66 @@ function createGrape({orb,days,done,base=12}){
   }
 
   /* ── 축하 화면 ── 자리는 시안(380×740, 위 상태바 뺌)을 이 화면 크기에 맞춤 */
-  function drawCel(ci,f,nw){
+  function drawCel(ci,nw,pt){
     const W=innerWidth,H=innerHeight,k=Math.min(1,H/740,W/380),cx=W/2,top=Math.round(H*176/740);
-    const c=cluster({cx,top,W:250*k,H:270*k,maxD:58*k,ci,f,nw,halo:true});
-    cs.setAttribute("viewBox",`0 0 ${W} ${H}`);cs.innerHTML=c.h;geo={...c,cx,top};
+    const c=cluster({cx,top,W:250*k,H:270*k,maxD:58*k,ci,nw,pt,halo:true});
+    cs.setAttribute("viewBox",`0 0 ${W} ${H}`);cs.innerHTML=c.h;pourAll(cs);geo={...c,cx,top};
     cel.querySelector(".day").style.top=Math.max(84,H*88/740)+"px";cel.querySelector(".txt").style.top=H*490/740+"px";
   }
-  function celText(h,p,btn){cel.querySelector("h2").textContent=h;cel.querySelector("p").innerHTML=p;okC.textContent=btn;okC.style.display=btn?"":"none";cel.classList.add("say")}
-  function finish(count,more=null){
+  function celText(h,p,btn){const t=cel.querySelector("h2");t.textContent=h;t.style.cssText="white-space:nowrap";for(let s=27;t.scrollWidth>t.clientWidth&&s>18;)t.style.fontSize=--s+"px";   // 긴 제목은 한 줄에 들어가게 조금 작게
+    cel.querySelector("p").innerHTML=p;okC.textContent=btn;okC.style.display=btn?"":"none";cel.classList.add("say")}
+  function finish(r,more=null){
     if(busy)return Promise.resolve();
-    busy=true;ask=more;plan(count-1);drawMini();
-    return new Promise(r=>{shut=r;play(count)});
+    busy=true;ask=more;
+    return new Promise(f=>{shut=f;play(r)});
   }
-  async function play(count){
-    const ci=cur(),size=sz[ci],idx=filled(ci),full=idx===size-1,all=count>=D;
-    document.fonts?.load('700 27px "Hahmlet"',"포도알 한이열렸어요황금송완성통독주나무에번째가");
+  // 이번에 다 찬 알들을 송이마다 묶어(드물게 두 송이에 걸침) 차례로 보여 줌. 다 찬 알이 없으면 차는 중인 알 하나만
+  async function play({from:a,to,round}){
+    plan(to);goal=n;const k1=now.k;plan(a);todo=[];
+    for(let i=now.k;i<k1;i++){const c=home(i),t=todo.at(-1);if(t?.ci===c)t.list.push(i-from[c]);else todo.push({ci:c,list:[i-from[c]]})}
+    if(!todo.length)todo.push({ci:cur(),list:[]});
+    document.fonts?.load('700 27px "Hahmlet"',"포도알 한두세네이열렸어요황금송완성통독주나무에번째가말씀의매차오르고있");
     await sleep(GRAPE.fill);orb.pulse();await sleep(GRAPE.pulse);
-    drawCel(ci,idx,idx);cel.querySelector(".day").textContent=`통독 ${count}회째 · 1회 분량 끝`;
-    document.body.classList.add("gp-on");cel.classList.remove("say");cel.classList.add("on");
+    cel.querySelector(".day").textContent=`통독 ${round}회째 · 1회 분량 끝`;document.body.classList.add("gp-on");
+    show(round,true);
+  }
+  const COUNT=["","한","두","세","네","다섯","여섯"];
+  async function show(round,first){
+    const {ci,list}=todo.shift(),size=sz[ci],end=from[ci]+size,more=todo.length>0,p0=now.got?now.got/now.of:0,k0=now.k;
+    const G=grapeGot(pl,goal),pt=G.got&&home(G.k)===ci?G.k-from[ci]:-1,idx=(list.at(-1)??-1)+from[ci]+1,full=list.length>0&&idx===end;   // pt = 끝난 뒤 금물이 차는 중일 알
+    drawCel(ci,list,pt);const wet=pt>=0?cs.querySelector(`.pt[data-i="${pt}"]`):null,w0=G.k===k0?p0:0;if(wet)pour(wet,w0);
+    cel.classList.remove("say");cel.classList.add("on");
     await sleep(GRAPE.cover);
-    const b=geo.s[idx],o=orb.el.getBoundingClientRect();
-    orb.empty();
-    await roll({x:o.left+o.width/2,y:o.top+o.height/2},b,o.width*.306,b.r);
-    cs.querySelector(".nw").classList.add("on");cs.querySelector(".gw").classList.add("on");
-    sparkle(b.x,b.y,6,Math.max(30,b.r*2));setTimeout(()=>{sway(cs);dust(b.x,b.y+20,150,GRAPE.dust)},GRAPE.sway);
-    plan(count);last=full?ci:null;drawMini();
+    const o=orb.el.getBoundingClientRect(),S={x:o.left+o.width/2,y:o.top+o.height/2};
+    if(first)orb.empty();
+    await Promise.all(list.map(async(i,j)=>{
+      const b=geo.s[i];await sleep(j*GRAPE.gap);await roll(S,b,o.width*.306,b.r);
+      cs.querySelectorAll(`.nw[data-i="${i}"],.gw[data-i="${i}"]`).forEach(e=>e.classList.add("on"));sparkle(b.x,b.y,6,Math.max(30,b.r*2));
+    }));
+    if(wet){const b=geo.s[pt];if(!list.length)sparkle(b.x,b.y,8,Math.max(30,b.r*2));await rise(wet,w0,G.got/G.of)}
+    const at=geo.s[list.at(-1)??pt];setTimeout(()=>{sway(cs);dust(at.x,at.y+20,150,GRAPE.dust)},GRAPE.sway);
+    plan(more?pl.st[end]:goal);last=full?ci:null;drawMini();
+    if(more)next=()=>show(round,false);
     await sleep(GRAPE.text);
+    if(!list.length){
+      const rem=G.of-G.got;
+      celText("말씀의 열매가 차오르고 있어요",Number.isInteger(G.got)&&Number.isInteger(G.of)?`이번 포도알 <b>${G.got}</b>/<b>${G.of}</b>장<span>${rem}장만 더 읽으면 포도알 한 알!</span>`:`이번 포도알 <b>${Math.round(G.got/G.of*100)}</b>%<span>조금만 더 읽으면 포도알 한 알!</span>`,ask?"":"아멘");askSoon();return;
+    }
     if(!full){
-      const rem=size-idx-1,msg=rem>=4?"어서 한 송이를 채워 보아요!":rem>1?`${rem}알만 더 채우면 황금포도 한 송이!`:"한 알만 더 채우면 한 송이가 완성돼요!";
-      celText("포도알 한 알이 열렸어요",`이번 송이 <b>${idx+1}</b>/<b>${size}</b>알<span>${msg}</span>`,ask?"":"아멘");askSoon();return;
+      const rem=end-idx,msg=rem>=4?"어서 한 송이를 채워 보아요!":rem>1?`${rem}알만 더 채우면 황금포도 한 송이!`:"한 알만 더 채우면 한 송이가 완성돼요!";
+      celText(`포도알 ${COUNT[list.length]||list.length} 알이 열렸어요`,`이번 송이 <b>${size-rem}</b>/<b>${size}</b>알<span>${msg}</span>`,ask?"":"아멘");askSoon();return;
     }
     cs.querySelectorAll(".bf").forEach(e=>{e.querySelector(".hl").style.animationDelay=e.dataset.i*70+"ms";e.classList.add("rip")});
     cs.querySelector(".halo").classList.add("on");
     cs.insertAdjacentHTML("beforeend",twinkles(geo.cx,geo.top,geo.d,geo.rows));sparkle(geo.cx,geo.top+geo.ht*.4,14,120);
     await sleep(500);
     const hang=sz.length>1?"포도나무에 걸기":ask?"":"아멘";   // 한 송이뿐인 짧은 통독은 포도나무 없이 여기서 끝
-    if(all)celText("통독 완주!",sz.length>1?`황금포도 <b>${sz.length}</b>송이가 다 열렸어요`:`믿음의 열매 · <b>${D}</b>회 분량`,hang);
-    else celText("황금포도 한 송이 완성!",`믿음의 열매 · <b>${size}</b>회 분량`,hang);
+    if(n>=D)celText("통독 완주!",sz.length>1?`황금포도 <b>${sz.length}</b>송이가 다 열렸어요`:`믿음의 열매 · <b>${round}</b>회 분량`,hang);
+    else celText("황금포도 한 송이 완성!",`믿음의 열매 · <b>${Math.round(pl.st[end]-pl.st[from[ci]])}</b>장`,hang);
     if(sz.length<2)askSoon();
   }
+  let next=null;   // 포도나무에 건 뒤 이어서 보여 줄 다음 송이(이번에 두 송이에 걸쳐 찼을 때)
+  const goNext=()=>{const f=next;next=null;vine.classList.remove("on","say");f()};
   // 마지막 [아멘] 자리의 물음: 글을 읽을 틈(GRAPE.ask)을 준 뒤 축하 화면 위에 띄움. ◁나 ×로 서두르면 바로
   const askNow=()=>{if(!ask)return;const f=ask;ask=null;f().then(over)},askSoon=()=>{if(ask)setTimeout(askNow,GRAPE.ask)};
   function over(v){busy=false;last=null;cel.classList.remove("on","say");vine.classList.remove("on","say");document.body.classList.remove("gp-on");const f=shut;shut=null;f?.(v)}
@@ -198,16 +248,16 @@ function createGrape({orb,days,done,base=12}){
       h+=taper(pts,6.5,1.6)+line(pts.map(p=>({x:p.x,y:p.y-1.3})),1.1)+`<path d="M${F(e.x)} ${F(e.y)}c${sd*6}-5 ${sd*11} 1 ${sd*7} 6c${-sd*3} 3 ${-sd*6} 0 ${-sd*4}-3" stroke="#8a6440" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
       [.32,.78].forEach((t,j)=>{const p=bez(bz,t);h+=`<use href="#gp-leaf" transform="translate(${F(p.x)} ${F(p.y-1)}) rotate(${sd*(j?62:28)}) scale(${F2(lf*(j?.8:1))})"/>`})});
     h+="</g>";
-    let P=null;const now=n<D?cur():-1,cw=reach/(half+.18);
+    let P=null;const here=n<D?cur():-1,cw=reach/(half+.18);
     used.forEach((u,i)=>{
       const bz=B[u.r+"_"+u.sd],gx=TX+u.sd*reach*(u.k+.62)/(half+.18);let p=null,bd=1e9;
       for(let t=0;t<=60;t++){const c=bez(bz,t/60),dd=Math.abs(c.x-gx);if(dd<bd){bd=dd;p=c}}
       const top=p.y+5,c=cluster({cx:p.x,top,W:cw*.8,H:rh*.62,maxD:cw*.25,ci:i});
       if(i===hi){P={cx:p.x,top,d:c.d,ht:c.ht,rows:c.rows};h+=`<circle class="gw" cx="${F(p.x)}" cy="${F(top+c.ht*.5)}" r="${F(c.ht*1.6)}" fill="url(#gp-glow)"/>`}
       h+=`<g${i===hi?' class="fly"':""}>${c.h}</g>`;
-      if(i===now)h+=`<circle class="be nxt" cx="${F(p.x+c.ht*.08)}" cy="${F(top+c.ht*.5)}" r="${F(Math.max(c.ht*.62,10))}"/>`;
+      if(i===here)h+=`<circle class="be nxt" cx="${F(p.x+c.ht*.08)}" cy="${F(top+c.ht*.5)}" r="${F(Math.max(c.ht*.62,10))}"/>`;
     });
-    vs.setAttribute("viewBox",`0 0 ${W} ${H}`);vs.innerHTML=h;
+    vs.setAttribute("viewBox",`0 0 ${W} ${H}`);vs.innerHTML=h;pourAll(vs);
     vine.querySelector("small").textContent=`${C}송이 중 ${sz.filter((z,i)=>filled(i)===z).length}송이 완성 · ${sizeText()}`;
     return P;
   }
@@ -230,15 +280,15 @@ function createGrape({orb,days,done,base=12}){
     const all=n>=D;
     vine.querySelector("h2").textContent=all?"황금포도나무가 다 열렸어요!":`포도나무에 ${hi+1}번째 황금포도가 열렸어요`;
     vine.querySelector("p").textContent=all?"통독 완주, 믿음의 열매예요":"다음 송이도 어서 채워 보아요!";
-    okV.style.display=ask?"none":"";vine.classList.add("say");askSoon();
+    okV.style.display=ask&&!next?"none":"";vine.classList.add("say");if(!next)askSoon();
   }
-  function closeVine(){turnNo++;if(busy&&ask){askNow();return}vine.classList.remove("on","say");if(busy)over()}
+  function closeVine(){turnNo++;if(busy&&next){goNext();return}if(busy&&ask){askNow();return}vine.classList.remove("on","say");if(busy)over()}
   okV.onclick=closeVine;
   // 작은 송이를 누름: 포도나무 보기(송이가 하나뿐인 통독이면 그 송이만 크게)
   function view(){
     if(busy)return;
     paint();if(sz.length>1){openVine();return}
-    last=null;drawCel(0);cel.querySelector(".day").textContent="이번 송이";document.body.classList.add("gp-on");cel.classList.add("on");celText(`${n}/${sz[0]}알`,"1회 분량마다 한 알씩 채워져요","닫기");
+    last=null;drawCel(0);cel.querySelector(".day").textContent="이번 송이";document.body.classList.add("gp-on");cel.classList.add("on");celText(`${now.k}/${sz[0]}알`,`${Math.round(D/pl.G)}장쯤 읽을 때마다 한 알씩 채워져요${now.got?`<span>다음 알 ${Number.isInteger(now.got)&&Number.isInteger(now.of)?`${now.got}/${now.of}장`:Math.round(now.got/now.of*100)+"%"}</span>`:""}`,"닫기");
   }
   mini.onclick=view;
   addEventListener("resize",()=>{if(!busy&&vine.classList.contains("on"))drawVine()});

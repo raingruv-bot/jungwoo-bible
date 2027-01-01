@@ -20,7 +20,7 @@ html, n2 = re.subn(r'((?:href|src)="(?:\./)?[\w/-]+\.(?:css|js)\?v=)\d+', rf"\g<
 sw, n3 = re.subn(r'("\./[\w/-]+\.(?:css|js)\?v=)\d+', rf"\g<1>{new}", read(sw_p))
 # index.html이 부르는 파일(css·js 줄 + APP_JS 목록)과 sw.js가 미리 저장하는 파일이 똑같은지 확인
 html_files = set(re.findall(r'(?:href|src)="(?:\./)?([\w/-]+\.(?:css|js))\?v=', html))
-html_files |= {f"js/{n}.js" for n in re.findall(r'"(\w+)"', re.search(r"const APP_JS=\[(.*?)\];", html).group(1))}
+html_files |= {f"js/{n}.js" for n in re.findall(r'"([\w-]+)"', re.search(r"const APP_JS=\[(.*?)\];", html).group(1))}
 html_files.add("js/voice-worker.js")   # 화면이 아니라 js/voice.js가 부르는 일꾼 파일(sw.js 목록엔 있어야 함)
 sw_files = set(re.findall(r'"\./([\w/-]+\.(?:css|js))\?v=', sw))
 if n1 != 1 or n2 == 0 or html_files != sw_files:

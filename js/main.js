@@ -46,6 +46,7 @@ window.addEventListener("popstate",event=>{
   const d=backDepth(event.state),went=d<backAt;backAt=d;
   if(backLeaving||!went)return;
   if(!d)backFill(1);   // 받침을 다 썼으면 한 장이라도(보통은 화면을 만질 때 js/cards.js backFill이 채움)
+  if(rcBack())return;   // 암송모드(js/recite.js)가 맨 위에 떠 있으면 그것부터
   if(cardV!==null){   // 카드 화면: 위에 뜬 것부터 하나씩, 없으면 카드 닫기
     if(autoBackNode)closeAutoBack();                    // 자동읽기 '뒤로가기' 창
     else if($(".ask-shade"))$(".ask-shade").click();    // "바꾼 설정을 취소할까요?"
@@ -56,11 +57,11 @@ window.addEventListener("popstate",event=>{
     return;
   }
   if(closeTopLayer())return;   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  if($("#start")||!window.showStart){   // 시작 화면에서 ◁ = 앱 끝내기
+  if(hmOn()||oiOn()){   // 첫 화면·첫 인사 첫 장에서 ◁ = 앱 끝내기
     if(window.confirm("앱을 종료할까요?"))exitApp();
     return;
   }
-  raStop();hideHint();window.showStart();   // 읽기 화면에서 닫을 창이 없으면 시작 화면으로(2026-12-28 제이쌤)
+  raStop();hideHint();hmShow();   // 읽기 화면에서 닫을 창이 없으면 첫 화면으로(2026-12-31, js/first.js)
 });
 document.addEventListener("keydown",e=>{
   // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식
@@ -97,8 +98,8 @@ document.addEventListener("keydown",e=>{
   }
 })();
 applyLook();
-render();
-setTimeout(showHint,900);
+if(!bkBack())render();   // 읽기 안내(#hint)는 첫 화면의 [성경 읽기]를 처음 누를 때(js/first.js hmRead)
+if($("#boot")){hmStart();$("#boot").remove()}   // 앱을 열면 첫 화면(처음 한 번은 첫 인사). 기록을 가져온 뒤엔 #boot가 없어 보던 자리로(js/backup.js)
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION(index.html 아래쪽)과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402)
@@ -122,18 +123,31 @@ function showUpdate(){
   btn.onclick=()=>getLatest(btn);
   document.body.append(bar);
 }
-// 보기 설정 맨 아래 버전 줄: 열 때마다 서버 번호를 새로 확인해요
+/* 설정창 맨 아래 '업데이트 체크'(2027-01-01 제이쌤 나안): 글 두 줄 + 동그란 단추 하나. 설정창을 열 때마다 저절로 확인.
+   최신 = 초록 ✓(누르면 다시 확인) · 새 버전 = 금빛 ↓(누르면 "업데이트할까요?") · 인터넷 없음 = ↻(누르면 다시 확인) */
+const UPD_IC={ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',new:'<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>',re:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4h-4"/>'};
 function verRow(){
-  const server=el("span",{textContent:"서버 확인 중…"}),row=el("div",{className:"ver-row"},el("span",{textContent:"지금 "+APP_VERSION}),el("span",{textContent:"·"}),server);
-  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(({version})=>{
-    const n=Number(version);if(!n)throw 0;
-    if(n>APP_VERSION){server.textContent="서버 "+n;row.append(el("button",{type:"button",textContent:"최신 버전 받기",onclick:e=>getLatest(e.currentTarget)}))}
-    else{server.textContent="서버 "+n;row.append(el("span",{textContent:"·"}),el("span",{textContent:"최신이에요"}))}
-  }).catch(()=>{server.textContent="서버 확인 못 함"});
-  return row;
+  const say=el("small"),btn=el("button",{type:"button"}),row=el("div",{className:"sp-lang sp-upd"},el("span",{},el("b",{textContent:"업데이트 체크"}),say),btn);let run=0;
+  say.setAttribute("aria-live","polite");
+  const set=(k,t,label,fn)=>{btn.className="upd-"+k;btn.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${UPD_IC[k]||UPD_IC.re}</svg>`;say.textContent=t;btn.setAttribute("aria-label",label);btn.disabled=!fn;btn.onclick=fn};
+  const check=async tap=>{
+    const n=++run;set("wait","확인하고 있어요…","업데이트 확인 중",null);
+    try{
+      const [r]=await Promise.all([fetch("./version.json?t="+Date.now(),{cache:"no-store"}),tap?new Promise(ok=>setTimeout(ok,600)):0]);   // 손으로 눌렀을 땐 도는 모습이 보이게 조금
+      const v=r.ok?Number((await r.json()).version):0;if(!v)throw 0;if(n!==run)return;
+      if(v>APP_VERSION){set("new","새 버전이 나왔어요","업데이트하기",updAsk);if(tap)updAsk()}
+      else set("ok","최신 버전이에요 · "+APP_VERSION,"최신 버전이에요. 다시 확인하기",()=>check(true));
+    }catch{if(n===run)set("re","인터넷 연결을 확인해 주세요","다시 확인하기",()=>check(true))}
+  };
+  check();return row;
+}
+function updAsk(){
+  const d=aiDlg("업데이트할까요?",null);
+  d.set(el("p",{textContent:"새 버전이 나왔어요. 잠깐이면 받아요."}),el("p",{className:"ai-why",textContent:"메모·형광펜·통독 기록은 그대로 있어요."}),
+    aiBtns(["업데이트",e=>getLatest(e.currentTarget),true],["나중에",()=>d.close()]));
 }
 // 최신 버전 받기: 폰에 보관해 둔 옛 파일을 지우고(메모·형광펜·마이노트는 그대로예요) 깃허브의 새 파일을 받아요.
-// '새 버전' 안내의 [지금 받기]와 보기 설정 맨 아래 [최신 버전 받기]가 같이 써요
+// '새 버전' 안내의 [지금 받기]와 설정창 '업데이트 체크'가 같이 써요
 async function getLatest(btn){
   btn.disabled=true;btn.textContent="받는 중…";
   try{

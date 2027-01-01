@@ -77,11 +77,13 @@ nav:not(.from-notes) .wrap>button.nb.run,nav:not(.from-notes) .wrap>button.nb.on
 nav .wrap>button.nb:disabled{opacity:.35}
 /* [카드] = 42 누가복음 카드 그림의 비둘기. 어두운 화면에서도 밝은 종이 그대로. 그림을 바꾸면 ?v=를 올리고 sw.js도 같이 */
 nav:not(.from-notes) .wrap>button.nb.card-go{background:url(../img/card-dove.webp?v=1) 0 30%/auto 100% no-repeat,#ecd8ae;border-color:#b99b63;color:#4a3412;justify-content:flex-end;padding-bottom:5px;text-shadow:0 0 3px #fff8e8,0 0 5px #fff8e8,0 0 5px #fff8e8}
-/* 칸 크기(2026-12-27 제이쌤 나안): 검색·자동넘김·읽어주기는 작게 46px(그림 위, 이름 아래), 카드(마이노트에선 성경)·메모는 크게 — 그림 옆에 큰 글씨 */
+/* 칸 크기(2027-01-01 제이쌤 나안): [검색][메모][카드][자동넘김][읽어주기] — 넷은 46px 작은 칸(그림 위, 이름 아래), 카드(마이노트에선 성경)만 한가운데 큰 칸 */
 body nav:not(.from-notes) .wrap>button.nb{flex:0 0 46px}
-body nav:not(.from-notes) .wrap>button.nb[data-tab]{flex:1 1 0;flex-direction:row;gap:6px}
-body nav:not(.from-notes) .wrap>button.nb[data-tab] .nm{font-size:15px}
-body nav:not(.from-notes) .wrap>button.nb[data-tab] .m-chip{width:24px;height:24px;font-size:15px;line-height:24px;border-radius:7px}
-body nav:not(.from-notes) .wrap>button.nb[data-tab] svg{width:23px;height:23px}
-body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0;background-position:0 50%}body nav:not(.from-notes) .wrap>button.nb.card-go .nm{margin-right:10px}
-body nav:not(.from-notes) .wrap>button.nb[data-tab="read"]{margin-left:5px}body nav:not(.from-notes) .wrap>button.nb[data-tab="notes"]{margin-right:5px;gap:5px}   /* 검색 ↔ 카드, 메모 ↔ 자동넘김 사이는 9px(나머지 4px) — 작은 칸·큰 칸 묶음이 나뉘어 보이게(2026-12-27 제이쌤) */
+body nav:not(.from-notes) .wrap>button.nb .m-chip{width:19px;height:19px;font-size:12.5px;line-height:19px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab="read"]{flex:1 1 0;flex-direction:row;gap:6px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab="read"] .nm{font-size:15px}
+body nav:not(.from-notes) .wrap>button.nb[data-tab="read"] svg{width:23px;height:23px}
+body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0 6px 0 46px;justify-content:center;background-position:0 50%}   /* 글씨는 비둘기 오른쪽 빈자리의 가운데 */
+body nav:not(.from-notes) .wrap>button.nb[data-tab="read"]{margin-inline:4px}   /* 옆 작은 칸들과 8px 틈 */
+@media(max-width:359px){body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0 3px 0 36px}}   /* 이름은 늘 한 줄: 들어가는 가장 긴 것으로(js/nav.js fitCardName) */
+nav.from-notes .wrap>button[data-tab="notes"]{order:1}   /* 유사시엔 예전처럼 [성경 계속 읽기]가 왼쪽 */

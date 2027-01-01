@@ -114,7 +114,7 @@ document.fonts?.ready.then(fitHead);
 document.fonts?.addEventListener?.("loadingdone",fitHead);
 function refresh(){
   paintHead();
-  if(tab==="read")$$("#main .v").forEach(paintRow);else renderNotes();
+  if(tab==="read")$$("#main .v").forEach(r=>paintRow(r,+r.dataset.verse));else renderNotes();
 }
 
 function bindRow(row,v){
@@ -219,8 +219,8 @@ async function render(focusVerse){
   const {b,c}=st;
   paintHead();
   const main=$("#main");main.textContent="";
-  main.append(el("h1",{textContent:verTitle(st.ver,b,c),lang:langOf(st.ver)}));
-  for(let v=0;v<verseCount(b,c);v++){
+  main.append(el("h1",{textContent:verTitle(st.ver,b,c)+tongSpanText(langOf(st.ver)),lang:langOf(st.ver)}));
+  for(let [v,z]=tongSpan();v<z;v++){   // 통독 조각이면 그 절만(tong/js/plan.js)
     const box=el("div");
     langs().forEach((l,i)=>box.append(verPara(l,b,c,v,i>0)));
     const row=el("div",{className:"v"+(st.ver2?" pair":""),tabIndex:0},el("span",{className:"n"+(v+1>=100?" n3":""),textContent:v+1}),box);
@@ -233,7 +233,7 @@ async function render(focusVerse){
   main.append(el("div",{className:"foot"},nx),el("p",{className:"note"},...langs().flatMap((l,i)=>[i?el("br"):"",`${LANG_INFO[langOf(l)].name}: ${VER[l].name}`])));
   paintFindMarks();   // 검색에서 왔으면 찾은 낱말에 연한 형광 표시
   tfChapter();   // 통독 흐름: 아멘 알약·줄·체크 동그라미(tong/js/flow.js)
-  if(focusVerse!==undefined)main.querySelectorAll(".v")[focusVerse]?.scrollIntoView({block:"center"});
+  if(focusVerse!==undefined)main.querySelector(`.v[data-verse="${focusVerse}"]`)?.scrollIntoView({block:"center"});
 }
 function fail(){
   const m=$("#main");m.textContent="";
@@ -241,7 +241,7 @@ function fail(){
 }
 function go(b,c,v,marks){tab="read";st.b=b;st.c=c;sel=new Set();window.scrollTo(0,0);return render(v).then(()=>{
   if(marks?.length){markRanges(marks);return}   // 여러 절·범위: 이어진 절끼리 큰 테두리 하나씩(2026-12-17)
-  if(v!==undefined){const r=$$("#main .v")[v];if(r?.animate)r.animate([{boxShadow:"0 0 0 3px var(--accent)"},{boxShadow:"0 0 0 3px transparent"}],{duration:2200})}})}
+  if(v!==undefined){const r=$(`#main .v[data-verse="${v}"]`);if(r?.animate)r.animate([{boxShadow:"0 0 0 3px var(--accent)"},{boxShadow:"0 0 0 3px transparent"}],{duration:2200})}})}
 // [[첫 절, 끝 절], …]마다 그 절들을 한꺼번에 두르는 테두리를 잠깐 그렸다가 천천히 지워요
 function markRanges(marks){
   const rows=$$("#main .v");
@@ -324,11 +324,11 @@ async function coverTurn(m,d,goNext){
 }
 async function springBack(m){await waitFor(m.animate([{transform:"none",opacity:1}],{duration:200,easing:"ease-out",fill:"forwards"}));clearFx(m)}
 async function turn(d,fresh=false){   // fresh = 자동넘김(늘 첫 절부터, 기억한 자리로 안 감)
-  const p=nextPlace(d),m=$("#main");
+  const p=nextPlace(d),i=tongPos()+d,m=$("#main");   // i = 넘어갈 조각 번호(tong/js/plan.js)
   if(!p||turning){clearFx(m);return}
   turning=true;
   chKeep(st.b,st.c,readSpot());
-  const goP=async()=>{await go(...p);const s=!fresh&&chRecall(...p);if(s)readRestore(s)};
+  const goP=async()=>{tongI=i;await go(p[0],p[1]);const s=!fresh&&chRecall(p[0],p[1]);if(s)readRestore(s)};
   try{
     navigator.vibrate?.(8);
     if(!calm.matches&&st.fx==="cover"){await coverTurn(m,d,goP);return}

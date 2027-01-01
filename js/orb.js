@@ -28,10 +28,10 @@ function createOrb({label2="오늘분량",onTap=null}={}){
   const place=()=>{orb.classList.toggle("up",up)};
   const say=()=>hit.setAttribute("aria-label",`${name}, ${label2} ${pc}%`);
   const setRing=(p,now)=>{p=Math.max(0,Math.min(1,p));orb.dataset.ring=p.toFixed(3);art.ring(p,now)};
-  const setLevel=p=>{lv=p=Math.max(0,Math.min(1,p));pc=Math.round(p*100);art.level(p);q(".tb2").textContent=pc+"%";say()};
+  const setLevel=p=>{lv=p=Math.max(0,Math.min(1,p));pc=Math.round(p*100);art.level(p);q(".tb2").textContent=pc+"%";q(".tb2").classList.toggle("n3",pc>99);say()};
   function names(b,c){
     art.color(b<39);
-    q(".bk").textContent=orbShort(b);q(".no").textContent=q(".tb1").textContent=c+1;
+    q(".bk").textContent=orbShort(b);for(const s of [".no",".tb1"]){q(s).textContent=c+1;q(s).classList.toggle("n3",c>98)}   // n3 = 세 자리(시편 100편~): 좁히고 조금 작게
     q(".nm1").replaceChildren(...orbLong(b).map(t=>el("div",{textContent:t})));
     name=`${KO[b]} ${c+1}${b===18?"편":"장"}`;say();
   }
@@ -54,22 +54,22 @@ function createOrb({label2="오늘분량",onTap=null}={}){
     ring(p){if(!held)setRing(p)},level(p){if(!held)setLevel(p)},
     // 황금 포도(js/grape.js)가 쓰는 것: fill 하루 분량을 마침(작은 채로 띠가 부어지며 금물이 가득, 그동안 key 장으로 바뀌어도 안 커짐)
     //   → pulse 톡 → empty 금 구슬이 빠져나가 빔 → fresh 새 글자·물·빈 띠(아직 잡고 있음) → free 다시 스크롤을 따라감
-    fill(b,c,ms){stop();key=b+":"+c;held=true;orb.classList.remove("big");clearTimeout(sizeT);art.big(false);
+    fill(b,c,ms,id=b+":"+c){stop();key=id;held=true;orb.classList.remove("big");clearTimeout(sizeT);art.big(false);
       if(art.calm())setRing(0,true);else{setRing(1,true);art.pour(ms);later(ms,()=>setRing(0,true))}setLevel(1)},
     pulse(){if(!art.calm())orb.animate([{scale:"1",translate:"0px 0px"},{scale:"1.12",translate:"-6px -5.3px"},{scale:"1",translate:"0px 0px"}],{duration:420,easing:"ease-in-out"})},   // 구슬 가운데(50,44)를 축으로
     empty(){setLevel(0)},
     fresh(b,c,to){names(b,c);setRing(0,true);setLevel(to);const s=q(".sm");s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop")},
     free(){held=false},
     // 그냥 다른 장으로 감(다 읽고 넘긴 게 아님): 안 커지고 작은 구슬의 숫자만 조용히
-    quiet(b,c,to){
-      if(first)return this.chapter(b,c,to);
-      if(key===b+":"+c)return;key=b+":"+c;
+    quiet(b,c,to,id=b+":"+c){
+      if(first)return this.chapter(b,c,to,null,id);
+      if(key===id)return;key=id;
       stop();held=false;delete orb.dataset.pour;names(b,c);setLevel(to);setRing(0,true);shrink();
     },
     // 장이 바뀜: 커지면서 (물이 to로 오를 때만) 띠가 안으로 부어짐 → 붓는 도중 숫자가 새 장으로 톡 튀며 바뀜.
-    // to = 새 물 높이 0~1, after = 다 끝난 뒤 한 번(새 %를 다시 재라고). 장 넘김보다 먼저 불러도 됨(같은 장으로 또 부르면 무시)
-    chapter(b,c,to,after){
-      if(key===b+":"+c)return;key=b+":"+c;
+    // to = 새 물 높이 0~1, after = 다 끝난 뒤 한 번(새 %를 다시 재라고). 장 넘김보다 먼저 불러도 됨(같은 장으로 또 부르면 무시, id = 한 장을 나눠 읽는 통독 조각의 이름)
+    chapter(b,c,to,after,id=b+":"+c){
+      if(key===id)return;key=id;
       if(first){   // 처음 열 때: 작게 나타나 커짐
         first=false;names(b,c);orb.classList.add("pre");void orb.offsetWidth;
         setTimeout(()=>{orb.classList.remove("pre");pop();grow()},500);after?.();return;
@@ -102,7 +102,7 @@ function orbArt(c1,c2){
   const h=new Float32Array(N),v=new Float32Array(N),sparks=[],drops=[];
   const glowHex=c=>"#"+c.glow.split(",").map(v=>(+v).toString(16).padStart(2,"0")).join("");
   const cl=(p,a=0,b=1)=>Math.max(a,Math.min(b,p)),ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
-  function size(){const px=Math.round(210*(isBig?.95:.42)*Math.min(3,devicePixelRatio||1));for(const c of [c1,c2])c.width=c.height=px;k=px/100}
+  function size(){const px=Math.round(210*(isBig?.68:.42)*Math.min(3,devicePixelRatio||1));for(const c of [c1,c2])c.width=c.height=px;k=px/100}
   const yLv=l=>50+R-2*R*l;
   const surf=(X,t)=>{const f=cl((X-50+R)/DX,0,N-1.001),i=f|0,r=f-i;   // 물 표면 높이 = 물높이 + 출렁임(물리) + 잔물결
     return yLv(lvS)+(h[i]*(1-r)+h[i+1]*r)+(mq.matches?0:cl(lvS*9)*cl((1-lvS)*9)*(.75*Math.sin(X/6.6+t*1.7)+.5*Math.sin(X/3.5-t*2.4)))};

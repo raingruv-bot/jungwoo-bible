@@ -47,6 +47,7 @@ window.addEventListener("popstate",event=>{
   const d=backDepth(event.state),went=d<backAt;backAt=d;
   if(backLeaving||!went)return;
   if(!d)backFill(1);   // 받침을 다 썼으면 한 장이라도(보통은 화면을 만질 때 js/cards.js backFill이 채움)
+  if(rcBack())return;   // 암송모드(js/recite.js)가 맨 위에 떠 있으면 그것부터
   if(cardV!==null){   // 카드 화면: 위에 뜬 것부터 하나씩, 없으면 카드 닫기
     if(autoBackNode)closeAutoBack();                    // 자동읽기 '뒤로가기' 창
     else if($(".ask-shade"))$(".ask-shade").click();    // "바꾼 설정을 취소할까요?"
@@ -57,16 +58,16 @@ window.addEventListener("popstate",event=>{
     return;
   }
   if(closeTopLayer())return;   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  toStart();   // ★ 통독모드: 첫 화면에서 닫을 창이 없으면 묻지 않고 바로 시작 화면으로(2026-12-21 제이쌤)
+  toStart();   // ★ 통독모드: 첫 화면에서 닫을 창이 없으면 묻지 않고 바로 앱의 첫 화면으로(2026-12-21 제이쌤)
 });
-// ★ 통독모드 → 시작 화면(index.html). 시작 화면에서 들어왔으면 한 칸 뒤로(그 시작 화면 그대로),
-//   통독모드 주소로 바로 열었으면 시작 화면 주소로 바꿔 열어요
+// ★ 통독모드 → 첫 화면(index.html, 2026-12-31). 거기서 들어왔으면 한 칸 뒤로(그 화면 그대로),
+//   통독모드 주소로 바로 열었으면 index.html로 바꿔 열어요
 function toStart(){
   let fromStart=false;
   try{const r=new URL(document.referrer);fromStart=r.origin===location.origin&&!r.pathname.endsWith("tong.html")}catch{}
-  backLeaving=true;
+  backLeaving=true;try{sessionStorage.setItem("hmGo","1")}catch{}   // 늘 첫 화면으로(js/first.js hmFresh)
   const home=()=>location.replace("./"+location.search);
-  if(fromStart&&history.length>1)history.go(-backAt-1);   // 남은 받침(js/cards.js)까지 한꺼번에 지나 시작 화면으로
+  if(fromStart&&history.length>1)history.go(-backAt-1);   // 남은 받침(js/cards.js)까지 한꺼번에 지나 첫 화면으로
   else if(backAt){addEventListener("popstate",home,{once:true});history.go(-backAt)}
   else home();
 }

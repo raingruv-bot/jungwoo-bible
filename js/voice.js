@@ -78,7 +78,7 @@ const AI={
   titleSoft:45,          // 끝소리가 이만큼(ms) 걸려 스르르 사라지면 부드러운 것으로 봄
   comma:.3,              // 쉼표 하나 더할 때마다 쉼(초)
   maxLen:120,            // 한 번에 만드는 최대 글자 수(공식 예제와 같음)
-  notice:"AI 음성 · Supertonic 3 (Supertone, OpenRAIL\u2011M)\n사람이 아닌 AI가 만든 목소리예요"
+  notice:"AI 음성 · Supertonic 3 (Supertone, OpenRAIL\u2011M)\n사람 목소리로 훈련된 AI가 합성하는 목소리예요"
 };
 const AI_FILES=[
   {k:"ort", url:AI.ORT+"ort.webgpu.min.mjs",size:66261},
@@ -472,7 +472,8 @@ const ttsPack={
   }
 };
 let VOICE_ENGINE_ID="ai";   // 기본 엔진(2026-12-24 = AI 목소리). 사용자가 '기기 음성'을 고르면(st.ttsEng="web") 그것으로
-const voiceEngineId=()=>VOICE_ENGINE_ID==="ai"&&(st.ttsEng==="web"||!aiSupported())?"web":VOICE_ENGINE_ID;
+let ttsWebOnly=false;   // 이번 소리만 기기 음성으로(암송 듣기: AI 목소리를 안 받았을 때, js/recite.js)
+const voiceEngineId=()=>VOICE_ENGINE_ID==="ai"&&(ttsWebOnly||st.ttsEng==="web"||!aiSupported())?"web":VOICE_ENGINE_ID;
 const voiceEngine=()=>VOICE_ENGINES[voiceEngineId()]||VOICE_ENGINES.web;
 function voiceUse(id){ttsStop();st.ttsEng=id;stash("pos",st)}
 // 자동넘김을 켜면 AI 엔진만 미리 메모리에(모델을 받아 둔 경우만, 물어보지 않음). ref = [책,장,절]이면 그 절부터 1~2절 소리도 미리
@@ -484,6 +485,15 @@ function ttsWarm(ref,title){
     if(title){aiTitles=true;aiGet(aiItem({title:ref.slice(0,2),ver:ttsVer()}),false)}
     aiGet(aiItem({ref,ver:ttsVer()}),false);if(!title)aiAhead({ref,ver:ttsVer()});
   })}).catch(()=>{});
+}
+// 이 절들의 소리를 지금 만들어 둠(암송 1계단: 카드를 여는 순간, 2026-12-31 제이쌤). 다른 카드 것이 줄에 서 있으면 버림
+function ttsWarmList(refs,ver="ko"){
+  if(voiceEngineId()!=="ai")return;
+  aiHaveAll().then(h=>{if(!h||aiJob)return;
+    const its=refs.map(ref=>aiItem({ref,ver},"")),want=new Set(its.map(aiKey));
+    for(let i=aiQueue.length-1;i>=0;i--){const q=aiQueue[i];if(!want.has(q.k)){aiQueue.splice(i,1);aiBufs.delete(q.k);q.res(null)}}
+    for(const it of its)aiGet(it,false);
+  }).catch(()=>{});
 }
 const ttsAI=()=>voiceEngineId()==="ai";
 // 읽어 주기 창의 AI 부분(성경읽기·카드·통독이 같이 씀). mark = 바뀌었다고 [적용]에 알림
@@ -499,7 +509,7 @@ function ttsAiPart(mark){
     box.textContent="";
     box.append(el("b",{className:"spd-hd",textContent:"품질"}),
       aiSeg([["auto","자동"],["fast","속도우선"],["clear","품질우선"]],aiQ(),v=>set("aiQ",v)),
-      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"더 또렷하지만 만드는 데 오래 걸려요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}));
+      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"목소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"목소리가 더 또렷하지만 기기 성능이 좋아야 해요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}));
   };
   draw();return box;
 }

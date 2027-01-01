@@ -144,7 +144,7 @@ const verBoth=()=>!!st.ver2,verOneToast=(n="읽어주기는")=>toast(n+" 기준�
 const verDim=(b,on)=>{b.classList.toggle("dt",on);b.setAttribute("aria-disabled",String(on))};
 const verOnA=()=>langs().includes(st.vA),verOnB=()=>!!st.vB&&langs().includes(st.vB);
 
-/* 설정창 첫 줄 = [역본설정][기준|대조](.row), [역본설정]을 누르면 열리는 상자 속 = .box(js/setpanel.js가 제목·X를 붙임).
+/* 설정창 첫 줄 = [역본 설정][기준|대조](.row), [역본 설정]을 누르면 열리는 상자 속 = .box(js/setpanel.js가 제목·X를 붙임).
    [기준|대조]는 예전 [한글|Eng]처럼: 따로 켜고 끔, 둘 다 켜면 같이 보임, 하나만 켜진 것을 또 누르면 반대쪽으로.
    통독모드(verOnly)는 기준·대조 없이 하나만(2026-12-30 제이쌤): .row = [톱니 역본 설정][(한) 현재 개역한글 — 보여 주기만], 상자에는 음성인식이 되는 역본만.
    onSet = 바꾸기 직전(통독모드가 읽던 것을 정리), open = 상자 열기, close = 설정창 닫기 */
@@ -166,8 +166,8 @@ function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
   tog.setAttribute("aria-label","보이는 역본");tog.classList.add("vr-tog");
   const bare=id=>VER[id].chip.match(/\((.+)\)/)?.[1]||VER[id].chip,full=id=>`${VER[id].lang==="ko"?"한국어":LANG_INFO[VER[id].lang].name} - ${bare(id)}`;   // 한국어 - 개역한글, 영어 - BSB
   const now=el("div",{className:"vr-now"},el("i"),el("span",{},el("small",{textContent:"현재"}),el("b")));now.setAttribute("role","status");   // 누르는 것이 아니라 보여 주는 창(아래 '수동넘김 중'과 같은 모양): (한) 현재 / 개역한글
-  const row=el("div",{className:"sp-vers"},el("button",{type:"button",className:"vr-open",onclick:()=>show("ver")},verOnly?"역본 설정":"역본설정"),verOnly?now:tog);
-  if(verOnly)row.firstChild.insertAdjacentHTML("afterbegin",SP_GEAR);   // 톱니 + 역본 설정(2026-12-30 제이쌤)
+  const row=el("div",{className:"sp-vers"},el("button",{type:"button",className:"vr-open",onclick:()=>show("ver")},"역본 설정"),verOnly?now:tog);
+  row.firstChild.insertAdjacentHTML("afterbegin",SP_GEAR);   // 톱니 + 역본 설정(2026-12-30 제이쌤, 두 모드 다)
   // ── 상자 ──
   const [seg,R]=pair(k=>{role=k;paint()});seg.setAttribute("aria-label","고를 대상");
   seg.className="vr-tabs fpk-tabs";seg.setAttribute("role","tablist");for(const b of R)b.setAttribute("role","tab");   // 상자 속 기준·대조는 켜고 끄기가 아니라 탭(2026-12-30 제이쌤) — 모양은 글꼴 고르기 탭(css/settings.css .fpk-tabs)
@@ -178,7 +178,7 @@ function bibleParts({onSet=()=>{},open=()=>{},close=()=>{}}={}){
   const taken=(k,id)=>k==="ver"?verOnB()&&id===st.vB:id===st.vA;   // 기준과 대조에 같은 역본은 못 고름
   const get=async(k,id)=>{
     want=k+id;const done=await verGet(id);
-    if(!done){if(verNow?.fail&&!box.isConnected)toast(`${VER[id].chip} 받기가 멈췄어요. [역본설정]에서 다시 시도해 주세요`);return}
+    if(!done){if(verNow?.fail&&!box.isConnected)toast(`${VER[id].chip} 받기가 멈췄어요. [역본 설정]에서 다시 시도해 주세요`);return}
     if(want!==k+id)return;
     toast(`${VER[id].chip} 받기 완료! 이제 인터넷 없이도 읽어요`);
     if(!taken(k,id))await apply(k,id);
