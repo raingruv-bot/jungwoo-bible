@@ -6,8 +6,8 @@
      폰 안에만 저장하고 어디로도 보내지 않아요. church는 나중에 '교회 맞춤' 기능에서 다시 쓸 수 있게 남겨 둠. 모양은 css/first.css */
 
 /* ── ① ── */
-// 오늘이 그림 세 장(제이쌤 그림에서 바탕만 지움, 2026-12-31): hi 인사 · wait 두 손 모으고 기다림 · joy 기뻐함. 그림을 바꾸면 여기와 sw.js의 ?v=를 같이 올릴 것
-const ONEUL_IMG=k=>`img/oneul/${k}.webp?v=1`;
+// 오늘이 그림. 그림을 바꾸면 여기와 sw.js의 ?v=를 같이 올릴 것
+const ONEUL_IMG=()=>"img/oneul/oneul.webp?v=1";   // 최종판 한 장으로 모두(2027-01-03 제이쌤). 부르는 쪽의 hi·wait·joy(인사·기다림·기쁨)는 나중에 표정·움직임이 오면 다시 씀
 const PF_TITLES=["성도","집사","권사","장로","전도사","목사","사모","청년","학생"],PF_PLAIN=["청년","학생"];   // PF_PLAIN = '님'을 안 붙이는 직분
 const PF_NAME_MAX=12;
 const fsBtn=(cls,fn,...kids)=>el("button",{type:"button",className:cls,onclick:fn},...kids);
@@ -88,7 +88,7 @@ function oiShow(n){
   oi.setAttribute("aria-label",n?"오늘이 첫 인사":"내 정보");
   let top=[],foot=[];
   if(n===1){
-    top=[el("div",{className:"oi-logo",textContent:"별성경"}),oneul("walk"),oiPaper(el("div",{className:"ol-tape"}),el("div",{className:"oi-name",textContent:"오늘이"}),
+    top=[el("div",{className:"oi-logo"},el("img",{src:"img/app-icon.webp?v=1",alt:"",width:40,height:40}),"별성경"),oneul("walk"),oiPaper(el("div",{className:"ol-tape"}),el("div",{className:"oi-name",textContent:"안녕하세요!"}),
       el("p",{className:"big"},"저는 별성경 속에 사는, 말씀친구 ",el("mark",{textContent:"오늘이"}),"라고 해요."),
       el("p",{textContent:"앞으로 저와 함께 매일 말씀을 읽으며 동역하는 좋은 친구가 되어 주셔요."}),el("p",{textContent:"잠시, 몇 가지만 여쭤봐도 될까요?"}))];
     foot=[go("반가워요, 오늘이!",()=>oiShow(2)),fsBtn("oi-later",done,"나중에 할게요")];
