@@ -14,6 +14,7 @@
 #orb .bk{font:800 32px/1 "Noto Sans KR",sans-serif;-webkit-text-stroke:6px #000;margin-bottom:4px}
 /* 숫자 = 옛 성경책 숫자 EB Garamond(2027-01-01 제이쌤 다안 — 예전 도트 글꼴은 깍두기 같아 거슬림). 세 자리(.n3)만 자간을 좁히고 조금 작게 */
 #orb .no{font:800 56px/1.18 "EB Garamond",Georgia,serif;margin-top:3px;transition:transform .35s}#orb .no.n3{font-size:50px;line-height:1.26;letter-spacing:-.055em;text-indent:-.055em}
+#orb .bk{transition:transform .35s}#orb:not(.big) .bk{transform:translateY(9.4px)}   /* 작은 구슬: 책 이름만 내려 숫자와의 틈을 7.5 → 3.75px로(2027-01-02 제이쌤, 숫자 자리는 그대로) */
 #orb:not(.big) .no{transform:translateY(-3.75px)}   /* 작은 구슬에서 화면 1.5px 위로 */
 /* 큰 구슬 안: [책 이름 / 장] → 위로 넘어가 [오늘분량 / %]. 구슬 원 안에서만 보임 */
 #orb .tk{position:absolute;inset:0;clip-path:circle(30.6% at 50% 50%);opacity:0;transition:opacity .3s}

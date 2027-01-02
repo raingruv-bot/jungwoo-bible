@@ -66,7 +66,7 @@ async function tongFinish(was="man"){
   e.done.push(tongDate());
   const all=!nx;
   if(nx)e.at=to;
-  else{e.end=tongDate();tongAll.active=tongAll.active.filter(x=>x!==e);tongAll.ended.push(e)}
+  else{e.end=tongDate();const gift=tongProg(e.pid).reward;if(gift)e.reward=gift;tongAll.active=tongAll.active.filter(x=>x!==e);tongAll.ended.push(e)}
   tongSave();
   tongOrb.fill(b,c,GRAPE.fill,tongKey(to));
   const more=await grape.finish({...span,round:e.done.length},all?null:thMore);   // 다 끝난 통독이 아니면 "계속 읽을까요?"(tong/js/home.js)

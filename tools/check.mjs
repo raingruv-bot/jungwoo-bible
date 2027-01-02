@@ -54,7 +54,7 @@ const goRef = async q => { if (!(await visible("#search"))) { await click("#find
 // 확인 목록 — CHECKLIST.md와 같은 번호
 const results = [];
 async function check(no, name, fn) {
-  if (/^\d/.test(PART) ? (PART.endsWith("-") ? !no.startsWith(PART) : PART !== no) : PART && (PART === "tong") !== ["1-9", "1-11", "1-12", "1-13", "1-14", "11-2", "11-3"].includes(no)) return;
+  if (/^\d/.test(PART) ? (PART.endsWith("-") ? !no.startsWith(PART) : PART !== no) : PART && (PART === "tong") !== ["1-9", "1-11", "1-12", "1-13", "1-14", "1-15", "11-2", "11-3"].includes(no)) return;
   const before = errors.length;
   try { await fn(); if (errors.length > before) throw new Error("화면 오류: " + errors.slice(before).join(" / ")); results.push([no, name, true]); console.log(`✅ ${no} ${name}`); }
   catch (e) { results.push([no, name, false, e.message]); console.log(`❌ ${no} ${name} — ${e.message}`); try { await shot(`실패-${W}-${no}`); } catch {} }
@@ -70,7 +70,7 @@ await send("Page.reload", { ignoreCache: true });
 await until(`return document.querySelectorAll("#main .v").length>20`, 15000, "본문이 뜨기");
 await sleep(800);
 
-if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12", "1-13", "1-14", "11-2", "11-3"].includes(PART)) { await clickText("#oi button", "나중에 할게요"); await tap("#hm [data-go=read]"); await sleep(300); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 첫 인사·첫 화면부터 걷기
+if (/^\d/.test(PART) && !["1-1", "1-9", "1-11", "1-12", "1-13", "1-14", "1-15", "11-2", "11-3"].includes(PART)) { await clickText("#oi button", "나중에 할게요"); await tap("#hm [data-go=read]"); await sleep(300); await dismissHint(); await sleep(3000); }   // 한 항목만 따로 돌릴 땐 첫 인사·첫 화면부터 걷기
 // ── 1. 읽기 ──
 await check("1-1", "앱을 열면 바로 오늘이 첫 인사 → [나중에 할게요] → 첫 화면 → [성경 읽기] → 창세기 1장 31절", async () => {
   ok(!(await ev(`return !!document.querySelector("#start,#boot")`)) && (await text("#oi")).includes("저는 별성경 속에 사는, 말씀친구 오늘이라고 해요"), "앱을 열었는데 첫 인사가 안 나옴");
@@ -806,17 +806,23 @@ await check("1-12", "통독 음성인식: 처음 안내 → 읽으면 저절로 
 
 await check("1-13", "통독 첫 화면: 0/2 → 주간 요한복음 5일(4~5장·약 17분·1송이 5알) 시작 → 카드 → 하나 더 → 세 번째는 막힘 → ◁", async () => {
   await atStart(); await ev(`localStorage.removeItem("tong:plans");return 1`);
-  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-tile").length===11`, 9000, "타일 11개"); await sleep(600);
+  await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-tile").length===13`, 9000, "타일 13개"); await sleep(600);
   ok(await ev(`return tongTooLight().join()`) === "", "하루 4장보다 적은 기간이 있음: " + await ev(`return tongTooLight().join()`));
   ok((await text(".th-h")) === "현재 나의 통독0 / 2" && await visible(".th-none"), "맨 위가 '현재 나의 통독 0 / 2'가 아님");
   const sheet = () => ev(`return document.querySelector("#th .th-shade").classList.contains("on")`);
+  // 마가복음 4일(2027-01-02): 맨 앞, '처음이라면', 보상 글, 1월에만 1년 신·구·신이 두 번째
+  const rest = "john,paul12,paul3,johnheart,david,jesus,moses,nt,ot,nto,all";
+  ok(await ev(`return tongShelf(1).map(p=>p.id).join()`) === "mark4,nton," + rest && await ev(`return [2,12].every(m=>tongShelf(m).map(p=>p.id).join()==="mark4,${rest},nton")`), "타일 차례가 다름");
+  ok(await ev(`return document.querySelector(".th-tile").dataset.pid==="mark4"&&[...document.querySelectorAll(".th-chips .first")].filter(i=>i.textContent==="처음이라면").map(i=>i.closest(".th-tile").dataset.pid).join()==="mark4"&&tongShelf(1)[1].tag==="새해를 맞이하며"&&tongShelf(2).every(p=>!p.tag)`) && (await text(".th-none")).includes("나흘짜리 마가복음 4일"), "마가복음 4일이 맨 앞·처음이라면이 아님");
+  await tap("[data-pid=mark4]"); ok(/1회 분량\s*4장.*약 16분.*약 23분.*1송이 \(4알\)/.test(await text(".th-calc")) && (await text(".th-gift")).includes("새끼양 한 마리와 목양 지팡이"), "마가 창이 다름: " + await text(".th-calc")); await back();
   await tap("[data-pid=john]"); ok(await sheet() && /4~5장.*약 17분.*약 25분.*1송이 \(5알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
   await back(); ok(!(await sheet()) && await visible("#th"), "◁가 기간 창만 닫지 않음");
-  await tap("[data-pid=john]"); await tap(".th-start"); await sleep(500);
+  await tap("[data-pid=john]"); await tap(".th-nl"); ok(await visible(".th-note.on") && (await text(".th-note h2")) === "주간 요한복음" && (await text(".tn-body button")) === "닫기", "편집자의 한마디가 안 열림"); await back(); ok(!(await visible(".th-note")) && await sheet(), "한마디에서 ◁가 기간 창으로 안 돌아감");
+  await tap(".th-start"); await sleep(500); ok(await visible(".th-note.on") && (await text(".tn-body button.first")) === "1일째 시작하기", "시작했는데 한마디가 저절로 안 뜸"); await back(); ok((await text(".th-flash")).includes("시작했어요"), "◁로 돌아왔는데 시작했다는 알림이 없음");
   ok(!(await sheet()) && (await text(".th-card")).includes("1회째 · 5회 중") && (await text(".th-card")).includes("요한복음 1~4장"), "시작했는데 카드가 없음: " + await text(".th-card"));
   ok(await ev(`return document.querySelector("[data-pid=john]").disabled`) && (await text("[data-pid=john]")).includes("진행 중") && (await text(".th-read")) === "바로 읽기", "진행 중인 타일이 d/t가 아님");
   await tap(".th-ended"); ok((await text(".th-flash")) === "아직 통독을 마친 적이 없어요", "끝낸 통독 안내가 다름: " + await text(".th-flash"));
-  await tap("[data-pid=moses]"); await tap(".th-start"); await sleep(500); await tap("[data-pid=nt]");
+  await tap("[data-pid=moses]"); await tap(".th-start"); await sleep(500); await back(); await tap(".th-nb"); ok(await visible(".th-note.on"), "카드에서 한마디가 안 열림"); await tap(".tn-body button"); ok(!(await visible(".th-note")) && await visible("#th"), "[닫기]가 첫 화면으로 안 돌아감"); await tap("[data-pid=nt]");
   ok((await text(".th-h")).includes("2 / 2") && await ev(`return document.querySelector(".th-start").disabled`) && await visible(".th-why"), "두 개인데 세 번째가 안 막힘");
   await back(); await tap(".th-card .x-box"); ok((await text(".th-quit")).includes("정말로 통독을 포기하려 하시나요?"), "포기 물음이 안 뜸"); await tap(".th-quit .on"); ok((await text(".th-h")).includes("2 / 2"), "포기 안 해요인데 바뀜");
   await click(".th-card:nth-of-type(2) .th-read"); await until(`return document.querySelector("#main h1")?.textContent.includes("창세기 1장")`, 8000, "모세 → 창세기 1장");
@@ -825,11 +831,23 @@ await check("1-13", "통독 첫 화면: 0/2 → 주간 요한복음 5일(4~5장�
   await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return document.querySelectorAll("#th.on .th-card").length===2`, 9000, "카드 2개"); await tap(".th-card .x-box"); await tap(".th-quit .ask-row button:last-child"); ok((await text(".th-h")).includes("1 / 2") && !(await text(".th-cur")).includes("요한복음"), "정말로 포기했는데 카드가 남음");
 });
 
+await check("1-15", "다윗의 마음으로: 14일 하나·포도 1송이 (12알) → 1일째 삼상 16~19장·시 59편 → 시편 앞 작은 카드(이 통독에서만)", async () => {
+  const open = async () => { await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return !!document.querySelector("#th.on .th-tile")`, 9000, "통독 첫 화면"); await sleep(600); };
+  const h1 = t => until(`return document.querySelector("#main h1")?.textContent.startsWith(${JSON.stringify(t)})`, 9000, t);
+  await atStart(); await ev(`localStorage.removeItem("tong:plans");return 1`); await open();
+  ok(await ev(`return document.querySelector("[data-pid=david]").offsetHeight===285&&document.querySelector("[data-pid=david]").textContent.includes("14일")`), "타일이 없음");
+  await tap("[data-pid=david]"); ok(await ev(`return document.querySelectorAll("#th .th-opts button").length===1`) && /4~5장.*약 13분.*약 18분.*1송이 \(12알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
+  await tap(".th-start"); ok((await text(".th-note h2")) === "다윗의 마음으로" && (await text(".th-card")).includes("현재 사무엘상 16~19장, 시편 59편"), "한마디·1일째 분량이 다름: " + await text(".th-card"));
+  await tap(".tn-body button.first"); await h1("사무엘상 16장"); ok(!(await visible(".tf-psalm")), "사무엘상에 시편 카드가 보임");
+  await ev(`localStorage.setItem("tong:plans",JSON.stringify({active:[{pid:"david",days:14,start:"2026-12-01",done:["2026-12-01","2026-12-02"],at:10},{pid:"ot",days:100,start:"2026-12-01",done:[],at:0}],ended:[]}));return 1`); await open();
+  await click("#th .th-read"); await h1("시편 52편"); ok((await text(".tf-psalm")) === "표제에돔 사람 도엑이 사울에게 고했을 때", "시편 카드가 다름: " + await text(".tf-psalm"));
+  ok(await ev(`[st.b,st.c]=nextPlace(1);await render();return document.querySelector("#main h1").textContent.startsWith("시편 142편")&&tongIs(nextPlace(1),8,22)`), "시 52 → 시 142 → 삼상 23 차례가 아님");
+});
 await check("1-14", "바울 1·2차 전도여행(절 단위 조각): 4일 창(4~5장·약 13분·1송이 5알) → 첫날 행 13장~갈 3장 → 예전 7일짜리로 읽던 분은 그대로 3일째 끝 15장 1~35절 → 아멘 → 계속 → 15장 36~41절 → 16장", async () => {
   const open = async () => { await send("Page.navigate", { url: APP_URL.replace("/?", "/tong.html?") }); await until(`return !!document.querySelector("#th.on .th-tile")`, 9000, "통독 첫 화면"); await sleep(600); };
   await atStart(); await ev(`localStorage.removeItem("tong:plans");return 1`); await open();
   await tap("[data-pid=paul12]"); ok(/4~5장.*약 13분.*약 18분.*1송이 \(5알\)/.test(await text(".th-calc")), "기간 창 계산이 다름: " + await text(".th-calc"));
-  await tap(".th-start"); await sleep(500); ok((await text(".th-card")).includes("현재 사도행전 13~14장, 갈라디아서 1~3장"), "첫날 분량이 다름: " + await text(".th-card"));
+  await tap(".th-start"); await sleep(500); ok((await text(".th-card")).includes("현재 사도행전 13~14장, 갈라디아서 1~3장"), "첫날 분량이 다름: " + await text(".th-card")); await tap(".tn-body button.first"); await until(`return !document.querySelector("#th.on")&&document.querySelector("#main h1")?.textContent.includes("사도행전 13장")`, 9000, "[1일째 시작하기] → 사도행전 13장");
   // 없어진 7일 기간으로 시작했던 통독: 그대로 이어짐. 3일째 마지막 조각(차례로 8번)부터
   await ev(`localStorage.setItem("tong:plans",JSON.stringify({active:[{pid:"paul12",days:7,start:"2026-12-01",done:["2026-12-01","2026-12-02"],at:8}],ended:[]}));return 1`); await open();
   const rows = () => ev(`const n=[...document.querySelectorAll("#main .v .n")].map(e=>e.textContent);return n[0]+"~"+n.at(-1)`), h1 = t => until(`return document.querySelector("#main h1")?.textContent.startsWith(${JSON.stringify(t)})`, 9000, t);

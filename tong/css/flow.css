@@ -12,6 +12,10 @@ body::before{background:var(--bg)}
 #main>h1{font:700 26px/1.2 "Hahmlet",var(--ko),serif;text-align:center;margin:0 0 18px}
 #main>h1 small{display:block;font:italic 400 14px/1.3 "Source Serif 4",serif;color:var(--muted);margin-top:4px}
 
+/* 시편 앞 작은 카드(다윗의 마음으로) */
+.tf-psalm{display:flex;flex-direction:column;align-items:center;gap:2px;width:fit-content;max-width:100%;box-sizing:border-box;margin:-4px auto 18px;padding:8px 16px 9px;border:1px solid color-mix(in srgb,var(--gold-line) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--gold-line) 10%,transparent);text-align:center;word-break:keep-all;text-wrap:balance}
+.tf-psalm small{font:700 11px/1.4 var(--ui);color:var(--gold-t)}.tf-psalm span{font:700 15px/1.45 "Gowun Batang",var(--ko),serif;color:var(--ink)}
+
 /* ── 아래 탭: 왼쪽 비움, 오른쪽에 한 묶음 ── */
 nav .wrap{justify-content:flex-end}
 .tf-nav{display:flex;align-items:center;gap:3px;flex:none;margin-right:-9px}   /* 오른쪽 끝으로 조금 더(2026-12-23) */

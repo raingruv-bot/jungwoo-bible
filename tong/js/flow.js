@@ -484,11 +484,16 @@ function tfManualCheck(){
 }
 addEventListener("scroll",()=>{if(tab==="read")tfManualCheck()},{passive:true});
 
+// 시편 앞 작은 카드(다윗의 마음으로, 2027-01-02 「임시 모양」): 이 시가 어느 날의 기도인지. 글은 js/programs.js의 psalms — 그 통독으로 읽을 때만
+function tfPsalm(){
+  const x=st.b===18&&tongP&&tongProg(tongP.pid).psalms?.[st.c+1];
+  return x?[el("div",{className:"tf-psalm"},el("small",{textContent:x[1]?"표제":"흔히 이렇게 봅니다"}),el("span",{textContent:x[0]}))]:[];
+}
 // render(tong/js/read.js) 끝에서 불러요: 장이 바뀌었으면 처음부터, 같은 장을 다시 그렸으면(글자 크기 등) 하던 자리에서 이어서
 function tfChapter(){
   const main=$("#main");if(!main.querySelector(".v"))return;
   document.body.classList.toggle("tf-ot",st.b<39);document.body.classList.toggle("tf-nt",st.b>=39);
-  const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(pad):main.prepend(pad);
+  const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(...tfPsalm(),pad):main.prepend(pad);
   h1?.append(el("small",{textContent:(st.b===18?"Psalm":EN[st.b])+" "+(st.c+1)+tongSpanText("en")}));   // 제목 밑 작은 영어(확정 시안)
     // 띄움 칸은 제목 밑, 첫 절 위
   if(tongKey()!==tfKey)tongKeep();   // 읽을 차례를 먼저 저장해야 아래 알약이 '1회 분량 끝'인지 바르게 앎(늦으면 통독 마지막 장의 알약이 안 밀렸음, 2026-12-30)

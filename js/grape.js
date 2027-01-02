@@ -12,9 +12,11 @@
 const GRAPE={ch:4,max:12,min:11,fill:800,pulse:420,cover:500,roll:1500,squash:220,gap:350,rise:1100,sway:180,text:650,fly:2000,ask:1800,dust:24,hangDust:28};
 /* 전체 장 수 N → {G 알 수, st 알마다 첫 장(0부터, 맨 뒤에 N), sz 송이마다 알 수, from 송이마다 첫 알}. 장도 알도 고르게(차이는 1까지) */
 // 둘째 칸(없어도 됨): floor = 이 통독만 알 수를 버림 · cut(k) = 알 경계를 직접 정함(절 단위 조각이 있는 통독, js/programs.js tongGrapeOpt)
-function grapePlan(N,{floor=false,cut=null}={}){
+// fixed = 이 통독만 알 수를 못박고 한 송이로(다윗의 마음으로 12알, 2027-01-02 제이쌤)
+function grapePlan(N,{floor=false,cut=null,fixed=0}={}){
   const {ch,max,min}=GRAPE,even=(n,k)=>Array.from({length:k+1},(_,i)=>Math.floor(i*n/k));
   let G=Math.max(1,(floor?Math.floor:Math.round)(N/ch)),C=Math.ceil(G/max);
+  if(fixed){G=fixed;C=1}
   if(C>1&&G<C*min){const lo=(C-1)*max,hi=C*min;G=G-lo<hi-G?lo:hi;C=Math.ceil(G/max)}   // 11·12알로 안 나뉘는 수면 가장 가까운 되는 수로(신약 260장: 65알 → 66알 = 11알 6송이)
   // 짧은 통독도 4장에 한 알 그대로(2026-12-31 제이쌤): 요한복음 21장 = 5알 한 송이. 송이를 채우려고 알을 늘리지 않음
   const from=even(G,C);
