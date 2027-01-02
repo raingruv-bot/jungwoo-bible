@@ -155,6 +155,7 @@ const tongHomeOn=()=>th.classList.contains("on");
 function tongHome(){
   if(tfMode!=="man")tfSetMode("man");tfEarForget();   // 자동넘김·읽어주기·음성인식은 멈춤
   tfPanel.close();thFlash.hidden=true;thPaint();th.classList.add("on");th.scrollTop=0;setThemeColor("#121a2b");clearTimeout(thCallT);thCallT=setTimeout(thCall,1200);
+  setTimeout(()=>{if(tongHomeOn()&&!rcOn()&&!thShade.classList.contains("on")&&!thNoteEl.classList.contains("on"))gdVisit("tong")},500);   // 처음이면 오늘이 안내(js/guide.js). 바로 읽기로 넘어갔으면 다음에
 }
 function tongHide(){th.classList.remove("on");thNoteHide();tongSheetClose();applyLook()}
 // [바로 읽기]: 다음에 읽을 장부터. 방금 읽던 장이면 보던 자리 그대로

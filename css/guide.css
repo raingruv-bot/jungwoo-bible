@@ -1,0 +1,31 @@
+/* 사용법 안내(js/guide.js, 2027-01-03): 오늘이 한 바퀴 · 금빛 점 · 첫 방문 안내. 말풍선은 진짜 단추와 헷갈리지 않게 크림색 + 고운 바탕 */
+#gd{position:fixed;inset:0;z-index:70;display:none;overflow:hidden;touch-action:none;color-scheme:light;color:#3b2c14;font:400 17px/1.55 "Gowun Batang",serif;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#gd.on{display:block}#gd p{margin:0;text-wrap:pretty}#gd b{font-weight:700;color:#8a5a12}#gd img{display:block;flex:none;object-fit:contain;pointer-events:none}
+#gd button{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:0 14px;border:1.5px solid #c9a85c;border-radius:22px;background:#fffaf0;color:#3b2c14;box-shadow:none;font:700 16px/1.2 "Noto Sans KR",system-ui,sans-serif;white-space:nowrap;touch-action:manipulation}
+#gd button:active{filter:brightness(.95);transform:none;box-shadow:none}#gd button:focus-visible{outline:3px solid #f6c453;outline-offset:2px}
+#gd button.go{border:0;background:radial-gradient(circle at 35% 30%,#f3dfa8,#d9b866 70%);color:#1f2a44}
+.gd-say{position:relative;min-width:0;padding:14px;border-radius:18px;background:#fbf6ea;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.gd-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px}.gd-row>:first-child{margin-right:auto}.gd-row>span,.gd-row small{font:500 16px/1.35 "Noto Sans KR",system-ui,sans-serif;color:#75643f}
+/* 0장: 묻기 */
+#gd.on.ask{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(10,16,34,.84)}
+.gd-big{width:150px;height:min(178px,26vh);filter:drop-shadow(0 0 16px rgba(246,196,83,.55));animation:gdHop 1.8s ease-in-out infinite}
+.ask .gd-say{max-width:340px;font-size:19px;text-align:center;padding:18px}.ask .gd-say p{text-wrap:balance!important}
+#gd.ask button{width:100%;max-width:340px}#gd.ask button.go{min-height:56px;border-radius:28px;font-size:18px}#gd button.gd-later{border:0;background:none;color:#e9dcc0;text-decoration:underline;font-weight:500}
+/* 1~6장: 한 곳만 밝게(구멍 둘레의 아주 큰 그림자가 어둠) */
+.gd-hole{position:absolute;box-sizing:border-box;border-radius:18px;box-shadow:0 0 0 3px #f6c453,0 0 20px 6px rgba(246,196,83,.55),0 0 0 200vmax rgba(10,16,34,.8);transition:left .3s,top .3s,width .3s,height .3s;cursor:pointer}.gd-hole.round{border-radius:50%}
+.gd-box{position:absolute;left:8px;right:8px;max-width:440px;margin:0 auto;display:flex;align-items:flex-end;gap:6px;animation:gdIn .25s}
+.gd-s{width:52px;height:64px;filter:drop-shadow(0 0 7px rgba(246,196,83,.6))}.gd-box .gd-say{flex:1;box-sizing:border-box;max-height:inherit;display:flex;flex-direction:column}.gd-box p{overflow-y:auto;min-height:26px}.gd-box .gd-row{flex:none}.gd-box .gd-row span{white-space:nowrap}#gd .gd-box button{padding:0 12px}
+.gd-box .gd-say::after{content:"";position:absolute;left:var(--tail,50%);bottom:100%;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:#fbf6ea}.gd-box.above .gd-say::after{bottom:auto;top:100%;border-top:10px solid #fbf6ea;border-bottom:0}
+#gd button.gd-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-weight:500}
+/* 첫 방문 안내 */
+#gd.visit{background:rgba(10,16,34,.45)}
+.gd-sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;max-height:80%;overflow-y:auto;box-sizing:border-box;margin:0 auto;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:22px 22px 0 0;background:#fbf6ea;box-shadow:0 -6px 24px rgba(0,0,0,.35);animation:gdUp .32s ease-out}
+.gd-in{display:flex;align-items:center;gap:12px}.gd-m{width:74px;height:90px;filter:drop-shadow(0 0 7px rgba(246,196,83,.5))}
+/* 금빛 점 */
+#hm .hm-nav button{position:relative}.gd-dot{position:absolute;top:3px;left:calc(50% + 11px);width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a6,#eeb02f 70%);box-shadow:0 0 0 1.5px #fffaf0,0 0 7px 1px rgba(240,180,50,.8);pointer-events:none;animation:gdDot 2.8s ease-in-out infinite}.hm-nav .mid .gd-dot{top:3px;left:calc(50% + 21px)}
+/* 오늘이 꾹 누르기 · 다시 보기 두 단추 */
+#hm .hm-peek{pointer-events:auto;touch-action:pan-y;-webkit-touch-callout:none}
+.sp-lang.gd-set{flex-wrap:wrap;gap:8px}.gd-set>b{flex:0 0 100%}.gd-set button{flex:1;min-width:0;min-height:44px;margin:0;padding:0 2px;font:700 16px/1.2 var(--ui);letter-spacing:-.06em;white-space:nowrap}
+.gd-two{display:grid;gap:8px;margin-top:12px}.gd-two button{min-height:48px;margin:0;border:1.5px solid #c9a85c;border-radius:14px;background:#fffaf0;color:#1f2a44;font:700 16px/1.2 "Noto Sans KR",system-ui,sans-serif}
+@keyframes gdHop{50%{transform:translateY(-9px)}}@keyframes gdIn{from{opacity:0}}@keyframes gdUp{from{transform:translateY(100%)}}@keyframes gdDot{50%{transform:scale(.72);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.gd-big,.gd-box,.gd-sheet,.gd-dot{animation:none}.gd-hole{transition:none}}

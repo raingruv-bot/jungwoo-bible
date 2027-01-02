@@ -6,8 +6,8 @@
      폰 안에만 저장하고 어디로도 보내지 않아요. church는 나중에 '교회 맞춤' 기능에서 다시 쓸 수 있게 남겨 둠. 모양은 css/first.css */
 
 /* ── ① ── */
-// 오늘이 그림. 그림을 바꾸면 여기와 sw.js의 ?v=를 같이 올릴 것
-const ONEUL_IMG=()=>"img/oneul/oneul.webp?v=1";   // 최종판 한 장으로 모두(2027-01-03 제이쌤). 부르는 쪽의 hi·wait·joy(인사·기다림·기쁨)는 나중에 표정·움직임이 오면 다시 씀
+// 오늘이 그림 주소는 js/guide.js의 ONEUL_SRC(통독모드와 같이 씀)
+const ONEUL_IMG=()=>ONEUL_SRC;   // 최종판 한 장으로 모두(2027-01-03 제이쌤). 부르는 쪽의 hi·wait·joy(인사·기다림·기쁨)는 나중에 표정·움직임이 오면 다시 씀
 const PF_TITLES=["성도","집사","권사","장로","전도사","목사","사모","청년","학생"],PF_PLAIN=["청년","학생"];   // PF_PLAIN = '님'을 안 붙이는 직분
 const PF_NAME_MAX=12;
 const fsBtn=(cls,fn,...kids)=>el("button",{type:"button",className:cls,onclick:fn},...kids);
@@ -84,29 +84,29 @@ const oiDots=n=>{const d=el("div",{className:"oi-dots"},...[1,2,3].map(i=>el("i"
 const oiSay=(...t)=>el("div",{className:"oi-say"},oneul("s"),el("p",{},...t));
 const oiPaper=(...kids)=>el("div",{className:"ol-paper"},...kids);
 function oiShow(n){
-  oiStep=n;const go=(t,fn)=>fsBtn("go",fn,t),who=()=>el("b",{textContent:callName(oiD)}),done=()=>{if(!oiTry)pfSave({...oiD,onboardingDone:true});oiEnd()};
+  oiStep=n;const go=(t,fn)=>fsBtn("go",fn,t),who=()=>el("b",{textContent:callName(oiD)}),done=later=>{if(!oiTry){pfSave({...oiD,onboardingDone:true});gdSave({tourDone:later===true})}oiEnd(later===true)};   // 끝까지 마치면 오늘이 한 바퀴(js/guide.js), [나중에 할게요]면 안 띄움
   oi.setAttribute("aria-label",n?"오늘이 첫 인사":"내 정보");
   let top=[],foot=[];
   if(n===1){
     top=[el("div",{className:"oi-logo"},el("img",{src:"img/app-icon.webp?v=1",alt:"",width:40,height:40}),"별성경"),oneul("walk"),oiPaper(el("div",{className:"ol-tape"}),el("div",{className:"oi-name",textContent:"안녕하세요!"}),
       el("p",{className:"big"},"저는 별성경 속에 사는, 말씀친구 ",el("mark",{textContent:"오늘이"}),"라고 해요."),
       el("p",{textContent:"앞으로 저와 함께 매일 말씀을 읽으며 동역하는 좋은 친구가 되어 주셔요."}),el("p",{textContent:"잠시, 몇 가지만 여쭤봐도 될까요?"}))];
-    foot=[go("반가워요, 오늘이!",()=>oiShow(2)),fsBtn("oi-later",done,"나중에 할게요")];
+    foot=[go("반가워요, 오늘이!",()=>oiShow(2)),fsBtn("oi-later",()=>done(true),"나중에 할게요")];
   }else if(n===2){   // ('미래 미리 보기 애니메이션'을 넣게 되면 이 화면 다음, 3번 앞자리)
     top=[oiSay("제가 뭐라고 불러 드리면 좋을까요?"),oiPaper(...pfNameBox(oiD))];
-    foot=[go("이렇게 불러 줘요",()=>oiShow(3)),el("p",{textContent:"직분은 설정에서 언제든 바꿀 수 있어요"})];
+    foot=[el("p",{textContent:"직분은 설정에서 언제든 바꿀 수 있어요"}),oiDots(2),el("div",{className:"oi-stick"},go("이렇게 불러 줘요",()=>oiShow(3)))];   // 확인 버튼만 늘 화면 맨 아래에(2027-01-03 제이쌤)
   }else if(n===3){
     top=[oiSay(who(),", 출석하시는 교회를 여쭤봐도 될까요?"),oiPaper(...pfChurchBox(oiD))];
-    foot=[el("div",{className:"oi-pair"},go("저장해 주세요",done),fsBtn("oi-line",()=>{oiD.church="";done()},"다음 화면으로…"))];   // 다음 화면으로 = 교회는 저장하지 않고 넘어감
+    foot=[el("div",{className:"oi-pair"},go("저장해 주세요",()=>done()),fsBtn("oi-line",()=>{oiD.church="";done()},"다음 화면으로…"))];   // 다음 화면으로 = 교회는 저장하지 않고 넘어감
   }else{
     top=[el("div",{className:"oi-head"},el("h1",{textContent:"내 정보"}),xBox(oiClose,"내 정보 닫기")),pfCard("name",oiD),pfCard("church",oiD)];
     foot=[go("저장하기",()=>{pfSave({...oiD,onboardingDone:true});oiClose();pfPaintRow();toast("내 정보를 저장했어요")}),...(LOGIN_ON?[lgCard()]:[]),bkCard(),...(OI_TRY?[fsBtn("oi-later",()=>{oiTry=true;oiD=pfClean(null);oiShow(1)},"첫 인사 다시 보기 (테스트용)")]:[])];
   }
-  if(n)foot.push(oiDots(n));
+  if(n===1||n===3)foot.push(oiDots(n));
   oi.replaceChildren(el("div",{className:"ol-body oi-"+n},...top,el("div",{className:"oi-foot"},...foot)));
   oi.classList.add("on");oi.scrollTop=0;setThemeColor(FS_NIGHT);
 }
-function oiEnd(){const t=oiTry;oiTry=false;oi.classList.remove("on");oi.replaceChildren();hmShow();if(t)toast("첫 인사를 다시 봤어요. 내 정보는 그대로예요",3000)}   // 첫 인사 끝 → 첫 화면
+function oiEnd(later=true){const t=oiTry;oiTry=false;oi.classList.remove("on");oi.replaceChildren();hmShow();if(t&&!later)gdTour();else if(t)toast("첫 인사를 다시 봤어요. 내 정보는 그대로예요",3000)}   // 첫 인사 끝 → 첫 화면
 function oiClose(){oi.classList.remove("on");oi.replaceChildren();if(hmOn()){setThemeColor(FS_NIGHT);hmPaint()}else applyLook()}   // 첫 화면의 이름도 새로
 function pfOpen(){oiD=pfRead();oiShow(0)}
 // 설정창의 [내 정보] 줄(js/top.js)
@@ -128,6 +128,8 @@ scrollHint(hmIn,{top:false});scrollHint(oi,{top:false});   // 더있어요 신�
 hmNav.setAttribute("aria-label","아래 메뉴");
 const hmPeek=oneul("hm-peek");   // 날짜·이름 오른쪽에 서 있음(.hm-top 안, 같이 스크롤). 오늘 통독을 마치면 기뻐하는 모습으로(hmPaint)
 hm.append(el("div",{className:"ol-paper hm-paper"},hmIn,hmNav));document.body.append(hm);
+holdPress(hmPeek,gdAsk);hmPeek.tabIndex=0;hmPeek.setAttribute("role","button");hmPeek.setAttribute("aria-label","오늘이, 길게 누르면 사용법 다시 보기");hmPeek.addEventListener("keydown",e=>{if(e.key==="Enter")gdAsk()});
+hmNav.addEventListener("click",e=>gdSee(e.target.closest("button")?.dataset.go),true);   // 한 번 누르면 금빛 점이 사라짐
 const hmOn=()=>hm.classList.contains("on");
 const hmDate=s=>{const [y,m,d]=s.split("-").map(Number);return {y,m,d,w:(new Date(y,m-1,d).getDay()+6)%7}};   // w: 월 0 … 주일 6
 const HM_W=["월","화","수","목","금","토","주일"],hmWk=w=>w===6?" sun":w===5?" sat":"";   // 주일 = 붉은색, 토요일 = 청록색(css .sun/.sat)
@@ -166,6 +168,7 @@ function hmPart(e){const L=tongList(e.pid),[b,c]=L[Math.min(e.at,L.length-1)];re
 async function hmPaint(){
   const me=fsBtn("hm-me",pfOpen,fsHtml("ic",'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>'),el("span",{textContent:callName()}));me.setAttribute("aria-label",callName()+", 내 정보 열기");
   const run=++hmRun,t=rcDate(),{y,m,d}=hmDate(t),plans=(tongAll=tongLoad()).active,D=rcRead(),due=rcDue(D).length,out=[];
+  // 차례(2027-01-03 제이쌤): 날짜·이름 → 통독|암송 → 오늘의 말씀 → (못 한 것) → 오늘 일정 → 디데이 → 내일부터는…
   // 앗, 아직 못 한 것: 어제 쉰 통독 · 날이 지난 암송 복습(없으면 칸도 없음)
   const y1=rcPlus(t,-1),md=s=>{const x=hmDate(s);return `${x.m}/${x.d}`},late=[],sch=scRead();
   // 맨 윗줄(2027-01-02 제이쌤): 왼쪽에 날짜 / [정우 선교사님]의 — 이름 알약 = [내 정보] 열기, 바로 아래 '오늘 통독'으로 이어 읽힘. 오른쪽에 오늘이
@@ -173,11 +176,11 @@ async function hmPaint(){
   for(const e of plans)if(e.start<=y1&&!e.done.includes(y1)&&!e.done.includes(t))late.push([md(y1)+" 통독",`${tongProg(e.pid).title}, 오늘 이어서`,"읽기 ›",()=>tongVisit(e.pid)]);
   const over=rcOver(D,t).filter(i=>i.due<t);
   if(over.length)late.push([md(over[0].due)+" 암송",`복습 ${rcRef(over[0])}${over.length>1?` 외 ${over.length-1}`:""}`,"복습 ›",()=>rcOpen(true,hmShow)]);
-  if(late.length)out.push(el("section",{className:"hm-late",ariaLabel:"아직 못 한 것"},el("div",{className:"ol-tape blue"}),el("div",{className:"torn"},el("h2",{textContent:`앗, 아직 못 한 것 ${late.length}`}),
+  const low=[];if(late.length)low.push(el("section",{className:"hm-late",ariaLabel:"아직 못 한 것"},el("div",{className:"ol-tape blue"}),el("div",{className:"torn"},el("h2",{textContent:`앗, 아직 못 한 것 ${late.length}`}),
     ...late.map(([a,b,c,fn])=>fsBtn("",fn,el("span",{},el("b",{textContent:a}),` · ${b}`),el("i",{textContent:c}))))));
   // 오늘 일정: 예배·봉사·모임·약속·생일(2026-12-31 제이쌤 — 넣은 일정이 첫 화면에도 바로 보이게). 통독·암송은 아래 카드로
-  const today=hmSched(t,0,sch);if(today.length)out.push(el("section",{className:"hm-sched",ariaLabel:"오늘 일정"},el("h2",{textContent:"일정"}),el("div",{className:"its"},...today)));
-  const dd=ddRow();if(dd)out.push(dd);   // 디데이 한 줄(js/sched.js)
+  const today=hmSched(t,0,sch);if(today.length)low.push(el("section",{className:"hm-sched",ariaLabel:"오늘 일정"},el("h2",{textContent:"일정"}),el("div",{className:"its"},...today)));
+  const dd=ddRow(true);if(dd)low.push(dd);   // 디데이 한 줄(js/sched.js)
   // 오늘 받을 열매
   // 오늘 통독 = 이번에 읽을 책·장 + 작게 '읽기'(2027-01-02 제이쌤), 오늘의 말씀은 "시편 23:5"만
   const [e,...more]=plans,did=e?.done.includes(t),begun=e&&(e.done.length||tongGot(e)>0);
@@ -188,17 +191,18 @@ async function hmPaint(){
   // 오늘 통독 | 오늘 암송 한 줄, 그 아래 오늘의 말씀 한 줄(2026-12-31 제이쌤: '오늘 받을 열매' 제목은 뺌)
   const rec=fsBtn("hm-rec",()=>rcOpen(due>0,hmShow),el("small"),el("strong"));
   out.push(el("section",{className:"hm-today",ariaLabel:"오늘 통독, 암송, 말씀"},el("div",{className:"hm-2"},card,rec),
-    ...more.map(x=>hmRow(FS_GRAPE,"",`${tongProg(x.pid).title}${x.done.includes(t)?" ✓":""} · 더 읽기`,()=>tongVisit(x.pid),"s")),qt));
-  // 다가오는 일정: 예배·봉사·통독·암송은 사흘 앞까지, 넣은 일정은 '미리 보여 주기'에서 고른 날부터(길게는 이레 앞)
-  const soon=[1,2,3,4,5,6,7].map(k=>{
-    const s=rcPlus(t,k),x=hmDate(s),its=[],evs=hmSched(s,k,sch);
+    ...more.map(x=>hmRow(FS_GRAPE,"",`${tongProg(x.pid).title}${x.done.includes(t)?" ✓":""} · 더 읽기`,()=>tongVisit(x.pid),"s")),qt),...low);
+  // 다가오는 일정: 예배·봉사·통독·암송은 사흘 앞까지, 넣은 일정은 '미리 보여 주기'에서 고른 날부터. 이레보다 먼 것(한 달 전·3개월 전·오늘부터)은 다음 돌아오는 날 하나씩
+  const far=new Set(sch.custom.filter(ev=>!ev.dd&&ev.previewDays>7).map(ev=>rcDays(t,scTarget({...ev,ddNext:true},t))).filter(k=>k>7));   // 디데이로 지정한 것은 디데이 줄에 있으니 뺌
+  const soon=[1,2,3,4,5,6,7,...[...far].sort((a,b)=>a-b)].map(k=>{
+    const s=rcPlus(t,k),x=hmDate(s),its=[],evs=hmSched(s,k,k>7?{...sch,custom:sch.custom.filter(ev=>!ev.dd)}:sch);
     if(k<=3){   // 앞날 통독·암송은 누르면 그 첫 화면으로(뒤 분량을 건너뛰어 읽지 않게, 2026-12-31 제이쌤)
     const qs=plans.map(p=>tongAhead(p,k)).filter(Boolean);if(qs.length)its.push(hmSq(FS_GRAPE,"통","통독, "+qs.map(tongRange).join(", "),()=>tongVisit()));
     const r=D.items.filter(i=>i.lv>0&&i.due===s);if(r.length)its.push(hmSq(FS_STAR,"암",`암송 복습, ${rcRef(r[0])}${r.length>1?` 외 ${r.length-1}`:""}`,()=>rcOpen(false,hmShow)));}
     its.push(...evs);
     return its.length?el("div",{className:"ol-day"+hmWk(x.w)},el("div",{className:"dt"},el("b",{textContent:`${x.m}/${x.d}`}),el("span",{textContent:HM_W[x.w]})),el("div",{className:"its"},...its)):null}).filter(Boolean);
   out.push(el("section",{className:"hm-soon",ariaLabel:"내일부터의 일정"},el("h2",{textContent:"내일부터는…"}),...(soon.length?soon:[el("p",{className:"ol-empty",textContent:"통독이나 암송을 시작하거나 일정을 넣으면 여기에 보여요."})])));
-  const y0=hmIn.scrollTop;hmIn.replaceChildren(...out);hmIn.scrollTop=y0;
+  const y0=hmIn.scrollTop;hmIn.replaceChildren(...out);hmIn.scrollTop=y0;gdDots();gdPlace();
   // 암송 목록과 말씀 글은 받아 와서 채움
   const recPaint=()=>{
     const n=hmNew(rcRead(),rcToday()),bits=[due?`복습 ${due}구절`:"",n?`새 구절 ${n}`:""].filter(Boolean),did=D.days.includes(rcToday());
@@ -215,14 +219,47 @@ async function hmPaint(){
 }
 
 /* ── ⑥ 열고 닫기 ── */
-function hmShow(){hm.classList.add("on");hmIn.scrollTop=0;setThemeColor(FS_NIGHT);hmPaint()}
+function hmShow(){hm.classList.add("on");hmIn.scrollTop=0;setThemeColor(FS_NIGHT);hmPaint();if(gdRead().tourDone===false)gdTour();tipSoon()}
+/* 주일 '예배 일정 등록' 말풍선(2027-01-03 제이쌤 시안 B): 주일 + 예배를 저장한 적 없음 + 이번 주일에 안 닫음 + 첫 화면 위에 다른 창이 없을 때, 0.8초 뒤.
+   저장 sundayTipClosed = 닫은 날짜 또는 "done"(예배를 한 번이라도 저장함 → 다시는 안 뜸). 백업에는 안 넣음.
+   테스트 앱·PC에서만: 주소 끝 ?sundaytip=1 = 오늘을 주일로 치고 닫은 기록도 무시(앱을 한 번 열 때 한 번) */
+const TIP_TRY=OI_TRY&&new URLSearchParams(location.search).get("sundaytip")==="1";
+let tipEl=null,tipTimer=0,tipShut=false;
+const tipSchedBtn=()=>hmNav.querySelector("[data-go=sched]");
+function tipWanted(){
+  if(scRead().services.length){stash("sundayTipClosed","done");return false}
+  if(TIP_TRY)return !tipShut;
+  const c=load("sundayTipClosed","");return new Date().getDay()===0&&c!=="done"&&c!==rcDate();
+}
+function tipSoon(){
+  clearTimeout(tipTimer);if(tipEl||!tipWanted())return;
+  tipTimer=setTimeout(()=>{
+    if(!hmOn()||tipEl||document.hidden)return;
+    if(gdOn()||oiOn()||scOn()||rcOn()||cardV!==null||setPanel.isOpen||!$("#search").hidden||!$("#pop").hidden||!$("#sheet").hidden||$(".ask-box"))return tipSoon();   // 위에 다른 창이 있으면 닫힐 때까지 기다림
+    if(tipWanted())tipOpen();
+  },800);
+}
+function tipOpen(){
+  const b=tipSchedBtn();
+  tipEl=el("div",{className:"hm-tip"},
+    el("div",{className:"say"},el("span",{className:"pic"},el("img",{src:ONEUL_IMG("hi"),alt:"",draggable:false})),el("p",{},el("b",{textContent:"오늘이"}),"예배 일정을 등록해두시면 별성경 앱이 알려드려요!")),
+    el("div",{className:"two"},fsBtn("later",()=>tipClose(),"다음에"),fsBtn("go",tipGo,"지금 등록하기")));
+  tipEl.setAttribute("role","dialog");tipEl.setAttribute("aria-label","예배 일정 안내");
+  hm.querySelector(".hm-paper").append(tipEl);b.classList.add("ring");
+  const r=b.getBoundingClientRect(),t=tipEl.getBoundingClientRect();tipEl.style.setProperty("--tail",(r.left+r.width/2-t.left)+"px");   // 꼬리 = 일정 칸 한가운데
+}
+function tipHide(){clearTimeout(tipTimer);tipEl?.remove();tipEl=null;tipSchedBtn().classList.remove("ring")}
+function tipClose(){tipHide();tipShut=true;stash("sundayTipClosed",rcDate())}
+function tipGo(){tipClose();gdSee("sched");scOpenDays()}   // 여쭙는 창 없이 요일 고르기부터(js/sched.js)
+// 말풍선이 떠 있을 땐: 일정 칸 = [지금 등록하기], 그 밖의 곳 = 말풍선만 닫힘(밑의 버튼은 안 눌림)
+hm.addEventListener("click",e=>{if(!tipEl||tipEl.contains(e.target))return;e.stopPropagation();e.preventDefault();e.target.closest("[data-go=sched]")?tipGo():tipClose()},true);
 function hmOff(){   // 읽기 화면이 보이게(js/read.js go가 어디서든 부름)
   if(!hmOn()&&!oiOn()&&!scOn())return;oiTry=false;
-  for(const x of [hm,oi,sc])x.classList.remove("on");scShut();applyLook();topStart();
+  tipHide();for(const x of [hm,oi,sc])x.classList.remove("on");scShut();applyLook();topStart();
 }
 // [성경 읽기]: 보던 자리 그대로. 읽기 안내(#hint)는 앱을 켠 뒤 처음 한 번만
 function hmRead(){
-  hmOff();
+  hmOff();if(gdVisit("read"))return;   // 처음 들어온 분께는 오늘이 안내만(한 번에 안내 하나), 아래 안내는 다음에 들어올 때
   let seen=false;try{seen=!!sessionStorage.getItem("hintSeen");sessionStorage.setItem("hintSeen","1")}catch{}
   if(!seen){hideHint();showHint()}
 }
@@ -234,6 +271,7 @@ function hmStart(){
 function hmBack(){
   if(oiOn()){if(!oiStep){oiClose();return true}if(oiStep>1){oiShow(oiStep-1);return true}if(oiTry){oiEnd();return true}return false}
   if(scOn()){scBack();return true}
+  if(tipEl){tipClose();return true}
   return false;
 }
 const hmAny=()=>hmOn()||oiOn()||scOn();
@@ -241,8 +279,8 @@ addEventListener("keydown",e=>{if(hmAny()&&/^Arrow/.test(e.key)&&$("#search").hi
 function hmFresh(){   // 통독에 다녀왔거나 날짜가 바뀌었을 수 있음
   let from=false;try{from=!!sessionStorage.getItem("hmGo");sessionStorage.removeItem("hmGo")}catch{}
   if(from&&!hmOn()){scShut();sc.classList.remove("on");return hmShow()}   // 통독에서 ◁로 돌아옴 = 늘 첫 화면
-  if(rcOn())return;if(hmOn())hmPaint();if(scOn())scPaint();
+  if(rcOn())return;if(hmOn()){hmPaint();tipSoon()}if(scOn())scPaint();
 }
 addEventListener("pageshow",e=>{if(e.persisted)hmFresh()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)hmFresh()});
-topExtra.insertBefore(pfRow(),topExtra.children[1]);   // 설정창: 역본 줄 다음, 버전 줄 앞
+topExtra.insertBefore(gdRow(),topExtra.children[1]);topExtra.insertBefore(pfRow(),topExtra.children[1]);   // 설정창: 역본 줄 다음, 버전 줄 앞

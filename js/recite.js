@@ -491,7 +491,7 @@ let rcAfter=null;
 async function rcOpen(review,after=null){
   rcAfter=after;rcHush();rcEl.classList.add("on");rcEl.scrollTop=0;rcTheme();rcPaint();ttsWarm();   // AI 엔진은 암송 첫 화면에서 미리 켜 둠
   if(!rcProgs?.length){await rcLoadProgs();if(rcEl.classList.contains("on"))rcPaint()}
-  if(review===true)rcReview();
+  if(review===true)rcReview();else if(rcEl.classList.contains("on"))gdVisit("recite");   // 처음이면 오늘이 안내(js/guide.js)
 }
 function rcClose(){rcSheetClose();rcEl.classList.remove("on");rcTheme();rcBar();if(typeof tongHomeOn==="function"&&tongHomeOn())thPaintCur();const f=rcAfter;rcAfter=null;f?.()}
 function rcTheme(){if(rcCardEl.classList.contains("on"))setThemeColor("#e8dbbb");else if(rcOn()||typeof tongHomeOn==="function"&&tongHomeOn())setThemeColor("#121a2b");else applyLook()}

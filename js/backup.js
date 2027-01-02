@@ -6,7 +6,7 @@
    · 가져온 뒤엔 첫 화면이 아니라 보던 화면·보던 자리로(2026-12-31 제이쌤, bkHere·bkBack). 새 폰처럼 창세기 1장 맨 위면 파일에 있던 자리로
    · 테스트 앱 파일은 테스트 앱에만, 진짜 앱 파일은 진짜 앱에만(env가 다르면 막음)
    새 저장 이름을 만들면 BK_KEYS에도 넣기 */
-const BK_KEYS=["saved","tong:plan","tong:plans","pos","tong:pos","look","recentQ","aiFix","recite","profile","schedule"];
+const BK_KEYS=["saved","tong:plan","tong:plans","pos","tong:pos","look","recentQ","aiFix","recite","profile","schedule","guide"];
 const BK_ENV=()=>IS_TEST?"test":"main",BK_NAME={test:"테스트 앱",main:"별성경 앱"};
 const bkCount=a=>Array.isArray(a)?a.length:0;
 function bkMake(){
@@ -22,7 +22,7 @@ function bkExport(){
 }
 // ── 합치기 ──
 const BK_NONE=(k,d)=>d,BK_LOOK=["pos","tong:pos","look"];
-const BK_GROUPS={word:["saved","tong:plan","tong:plans","recite","recentQ","aiFix",...BK_LOOK],sched:["schedule","profile"]};
+const BK_GROUPS={word:["saved","tong:plan","tong:plans","recite","recentQ","aiFix",...BK_LOOK],sched:["schedule","profile","guide"]};
 const bkObj=o=>!!o&&typeof o==="object"&&!Array.isArray(o);
 const bkItem=e=>Array.isArray(e)&&typeof e[0]==="string"&&bkObj(e[1])&&["b","c","v"].every(k=>Number.isInteger(e[1][k])&&e[1][k]>=0)&&e[1].b<66&&e[0]===id(e[1].b,e[1].c,e[1].v);
 const bkText=(a,b)=>!a?b:!b||a.includes(b)?a:b.includes(a)?b:a+"\n"+b;   // 두 메모가 다르면 이어 붙임(하나도 안 잃게)
@@ -66,6 +66,7 @@ function bkMerge(data,base=load){   // 새로 저장할 값들. base = 지금 �
   if(bkObj(data["tong:plans"]))out["tong:plans"]=bkPlanMerge(base("tong:plans",{}),data["tong:plans"]);
   if(bkObj(data.recite))out.recite=rcMerge(base("recite",null),data.recite);   // 암송: 구절마다 더 많이 외운 쪽(js/recite.js)
   if(bkObj(data.profile))out.profile=pfMerge(base("profile",null),data.profile);   // js/first.js
+  if(bkObj(data.guide))out.guide=gdMerge(base("guide",null),data.guide);   // js/guide.js
   if(bkObj(data.schedule))out.schedule=scMerge(base("schedule",null),data.schedule);   // js/sched.js
   if(base===BK_NONE)for(const k of BK_LOOK)if(bkObj(data[k]))out[k]=data[k];   // 합치기에서는 화면 설정·읽던 자리는 지금 그대로
   if(Array.isArray(data.recentQ))out.recentQ=[...new Set([...base("recentQ",[]),...data.recentQ.filter(x=>typeof x==="string")])].slice(0,5);
@@ -80,7 +81,7 @@ function bkWrite(out){   // 중간에 저장 공간이 모자라면 모두 원�
 // 고른 묶음만. mode "merge" = 합치기, "file" = 파일 것으로(백업할 때 비어 있던 칸은 비움 = null. 옛 파일은 어떤 칸이 비었는지 몰라 그대로 둠)
 function bkPlan(j,groups,mode){
   const keys=groups.flatMap(g=>BK_GROUPS[g]),all=bkMerge(j.data,mode==="file"?BK_NONE:load),out={};
-  for(const k of keys)if(k in all)out[k]=all[k];else if(mode==="file"&&j.keys?.includes(k)&&!(k in j.data)&&!BK_LOOK.includes(k)&&k!=="profile"&&load(k,null)!==null)out[k]=null;
+  for(const k of keys)if(k in all)out[k]=all[k];else if(mode==="file"&&j.keys?.includes(k)&&!(k in j.data)&&!BK_LOOK.includes(k)&&k!=="profile"&&k!=="guide"&&load(k,null)!==null)out[k]=null;
   return out;
 }
 /* 파일 것으로 바꾸면 사라질 것 = 백업한 뒤 새로 적은 것. 답 = ["담은 구절 3개", …], 없으면 []. 합친 것과 파일 것을 견줌(지운 것만 있으면 물을 필요 없음) */
