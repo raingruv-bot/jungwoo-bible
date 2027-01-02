@@ -100,14 +100,14 @@ function oiShow(n){
     foot=[el("div",{className:"oi-pair"},go("저장해 주세요",done),fsBtn("oi-line",()=>{oiD.church="";done()},"다음 화면으로…"))];   // 다음 화면으로 = 교회는 저장하지 않고 넘어감
   }else{
     top=[el("div",{className:"oi-head"},el("h1",{textContent:"내 정보"}),xBox(oiClose,"내 정보 닫기")),pfCard("name",oiD),pfCard("church",oiD)];
-    foot=[go("저장하기",()=>{pfSave({...oiD,onboardingDone:true});oiClose();pfPaintRow();toast("내 정보를 저장했어요")}),bkCard(),...(OI_TRY?[fsBtn("oi-later",()=>{oiTry=true;oiD=pfClean(null);oiShow(1)},"첫 인사 다시 보기 (테스트용)")]:[])];
+    foot=[go("저장하기",()=>{pfSave({...oiD,onboardingDone:true});oiClose();pfPaintRow();toast("내 정보를 저장했어요")}),...(LOGIN_ON?[lgCard()]:[]),bkCard(),...(OI_TRY?[fsBtn("oi-later",()=>{oiTry=true;oiD=pfClean(null);oiShow(1)},"첫 인사 다시 보기 (테스트용)")]:[])];
   }
   if(n)foot.push(oiDots(n));
   oi.replaceChildren(el("div",{className:"ol-body oi-"+n},...top,el("div",{className:"oi-foot"},...foot)));
   oi.classList.add("on");oi.scrollTop=0;setThemeColor(FS_NIGHT);
 }
 function oiEnd(){const t=oiTry;oiTry=false;oi.classList.remove("on");oi.replaceChildren();hmShow();if(t)toast("첫 인사를 다시 봤어요. 내 정보는 그대로예요",3000)}   // 첫 인사 끝 → 첫 화면
-function oiClose(){oi.classList.remove("on");oi.replaceChildren();if(hmOn())setThemeColor(FS_NIGHT);else applyLook()}
+function oiClose(){oi.classList.remove("on");oi.replaceChildren();if(hmOn()){setThemeColor(FS_NIGHT);hmPaint()}else applyLook()}   // 첫 화면의 이름도 새로
 function pfOpen(){oiD=pfRead();oiShow(0)}
 // 설정창의 [내 정보] 줄(js/top.js)
 const pfRowBtn=fsBtn("pf-open",()=>{setPanel.close();pfOpen()});
@@ -126,8 +126,8 @@ const HM_NAV=[
 const hmNav=el("nav",{className:"hm-nav"},...HM_NAV.map(([name,t,fn,svg],i)=>{const b=fsBtn(i===2?"mid":"",fn,fsHtml("ic",`<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`),el("span",{textContent:t}));b.setAttribute("aria-label",name);b.dataset.go=["find","tong","read","recite","sched"][i];return b}));
 scrollHint(hmIn,{top:false});scrollHint(oi,{top:false});   // 더있어요 신호: 아래로 더 있으면 맨 아래가 흐려짐
 hmNav.setAttribute("aria-label","아래 메뉴");
-const hmPeek=oneul("hm-peek");   // 종이 앞 오른쪽 위에 서 있음(글씨와 안 겹치게). 오늘 통독을 마치면 기뻐하는 모습으로(hmPaint)
-hm.append(el("div",{className:"ol-paper hm-paper"},hmPeek,hmIn,hmNav));document.body.append(hm);
+const hmPeek=oneul("hm-peek");   // 날짜·이름 오른쪽에 서 있음(.hm-top 안, 같이 스크롤). 오늘 통독을 마치면 기뻐하는 모습으로(hmPaint)
+hm.append(el("div",{className:"ol-paper hm-paper"},hmIn,hmNav));document.body.append(hm);
 const hmOn=()=>hm.classList.contains("on");
 const hmDate=s=>{const [y,m,d]=s.split("-").map(Number);return {y,m,d,w:(new Date(y,m-1,d).getDay()+6)%7}};   // w: 월 0 … 주일 6
 const HM_W=["월","화","수","목","금","토","주일"],hmWk=w=>w===6?" sun":w===5?" sat":"";   // 주일 = 붉은색, 토요일 = 청록색(css .sun/.sat)
@@ -161,12 +161,15 @@ async function hmCardBack(){
   const k=hmCardKeep;hmCardKeep=null;hmShow();st.b=k.b;st.c=k.c;await render();readRestore(k.spot);
 }
 let hmRun=0;
+// 오늘 통독 칸: 바로 읽게 될 책 + 장 하나만(2027-01-02 제이쌤: 복잡한 건 싫어)
+function hmPart(e){const L=tongList(e.pid),[b,c]=L[Math.min(e.at,L.length-1)];return `${KO[b]} ${c+1}${unit(b)}`}
 async function hmPaint(){
+  const me=fsBtn("hm-me",pfOpen,fsHtml("ic",'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>'),el("span",{textContent:callName()}));me.setAttribute("aria-label",callName()+", 내 정보 열기");
   const run=++hmRun,t=rcDate(),{y,m,d}=hmDate(t),plans=(tongAll=tongLoad()).active,D=rcRead(),due=rcDue(D).length,out=[];
   // 앗, 아직 못 한 것: 어제 쉰 통독 · 날이 지난 암송 복습(없으면 칸도 없음)
   const y1=rcPlus(t,-1),md=s=>{const x=hmDate(s);return `${x.m}/${x.d}`},late=[],sch=scRead();
-  // 맨 윗줄(2026-12-31 제이쌤 '나안'): 날짜 / (작게) 양정우 선교사님의 (크게) 오늘 / 짧은 금색 선, 모두 가운데. 오늘이는 종이 위로 빼꼼(.hm-peek)
-  out.push(el("div",{className:"hm-top"},el("small",{textContent:`${y}년 ${m}월 ${d}일 (${HM_W[hmDate(t).w]})`}),el("h1",{},el("span",{textContent:callName()+"의"})," ",el("b",{textContent:"오늘"}))));
+  // 맨 윗줄(2027-01-02 제이쌤): 왼쪽에 날짜 / [정우 선교사님]의 — 이름 알약 = [내 정보] 열기, 바로 아래 '오늘 통독'으로 이어 읽힘. 오른쪽에 오늘이
+  out.push(el("div",{className:"hm-top"},el("div",{className:"tx"},el("small",{textContent:`${y}년 ${m}월 ${d}일 (${HM_W[hmDate(t).w]})`}),el("h1",{},me,"의")),hmPeek));
   for(const e of plans)if(e.start<=y1&&!e.done.includes(y1)&&!e.done.includes(t))late.push([md(y1)+" 통독",`${tongProg(e.pid).title}, 오늘 이어서`,"읽기 ›",()=>tongVisit(e.pid)]);
   const over=rcOver(D,t).filter(i=>i.due<t);
   if(over.length)late.push([md(over[0].due)+" 암송",`복습 ${rcRef(over[0])}${over.length>1?` 외 ${over.length-1}`:""}`,"복습 ›",()=>rcOpen(true,hmShow)]);
@@ -176,9 +179,9 @@ async function hmPaint(){
   const today=hmSched(t,0,sch);if(today.length)out.push(el("section",{className:"hm-sched",ariaLabel:"오늘 일정"},el("h2",{textContent:"일정"}),el("div",{className:"its"},...today)));
   const dd=ddRow();if(dd)out.push(dd);   // 디데이 한 줄(js/sched.js)
   // 오늘 받을 열매
-  // 오늘 통독·오늘의 말씀은 작게(2026-12-31 제이쌤: 설명 없이 [더 읽기]와 "시편 23:5"만, 읽을 사람은 눌러서)
+  // 오늘 통독 = 이번에 읽을 책·장 + 작게 '읽기'(2027-01-02 제이쌤), 오늘의 말씀은 "시편 23:5"만
   const [e,...more]=plans,did=e?.done.includes(t),begun=e&&(e.done.length||tongGot(e)>0);
-  const card=fsBtn("hm-card "+(!e?"invite":did?"done":"glow"),()=>tongVisit(e?.pid),el("small",{textContent:did?"오늘 통독 ✓":"오늘 통독"}),el("strong",{textContent:!e?"시작해 볼까요?":begun?"더 읽기 ›":"읽기 ›"}));
+  const card=fsBtn("hm-card "+(!e?"invite":did?"done":"glow"),()=>tongVisit(e?.pid),el("small",{textContent:did?"오늘 통독 ✓":"오늘 통독"}),el("strong",{textContent:e?hmPart(e):"시작해 볼까요?"}),...(e?[el("span",{textContent:begun?"더 읽기 ›":"읽기 ›"})]:[]));
   if(e)card.setAttribute("aria-label",`오늘 통독, ${tongRange(tongPortion(e))}${did?", 오늘 분량을 마쳤어요":""}, ${begun?"더 읽기":"읽기"}`);
   card.dataset.pid=e?.pid||"";const face=ONEUL_IMG(did?"joy":"hi");if(hmPeek.getAttribute("src")!==face)hmPeek.src=face;
   const qRef=el("strong",{textContent:"…"}),qt=fsBtn("hm-qt",()=>{},el("small",{textContent:"오늘의 말씀"}),qRef);

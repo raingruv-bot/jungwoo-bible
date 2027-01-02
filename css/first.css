@@ -57,6 +57,12 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 .pf-say b{font:700 22px/1.4 "Gowun Batang",serif;color:#f6c453;margin-left:auto;overflow-wrap:anywhere}
 #oi .ol-paper.pf-view{flex-direction:row;align-items:center;gap:10px;padding:14px}.pf-view .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pf-view small{font-size:16px;color:#6b5626}.pf-view b{font:700 20px/1.35 "Gowun Batang",serif;overflow-wrap:anywhere}.pf-view svg{width:28px;height:28px;stroke:#8a6a22}
 .pf-bk{margin-top:8px}.pf-bk p{color:#1f2a44}.pf-bk p b{color:#8a6a22}#oi .pf-bk p.sub{color:#5b6275}.pf-bk .bk-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* 카카오 로그인 칸(js/login.js, 2027-01-02 다안). 노랑 #FEE500·검은 말풍선·글자 85%는 카카오 디자인 규칙이라 바꾸지 말 것 */
+#oi .lg{gap:10px;padding:14px}.lg-row{display:flex;align-items:center;gap:10px}.lg-row>:is(p,.tx){flex:1;min-width:0}.lg-row .tx{display:flex;flex-direction:column}.lg-row small{font-size:16px;line-height:1.35;color:#6b5626}
+.lg-k{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#FEE500}.lg-row b{font:700 20px/1.35 "Gowun Batang",serif;overflow-wrap:anywhere}
+.lg p{color:#5b6275;line-height:1.4}.lg p.why{color:#1f2a44}
+#oi button.lg-go{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:0;background:#FEE500;color:rgba(0,0,0,.85);font:600 16px/1 system-ui,sans-serif}:is(.lg-go,.lg-k) svg{width:18px;height:18px;fill:#000;stroke:none}.lg-k svg{width:22px;height:22px}
+#oi button.lg-out{flex:none;border:0;background:none;color:#8a6a22;text-decoration:underline;padding:0 4px}
 #oi button.bk-undo{border:0;background:none;color:#8a6a22;text-decoration:underline}
 #oi button.pf-fix{flex:none;min-width:60px}
 #oi .oi-0 .oi-foot button.go{width:auto;min-width:132px;min-height:50px;align-self:flex-end;justify-content:center}.oi-0 .oi-foot{margin-top:0}
@@ -64,16 +70,18 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 :is(#oi,#sc) button.x-box.x-box{width:44px;height:44px;min-height:44px;margin-left:auto;padding:0;border:1px solid #c9b27c;border-radius:12px;background:#fffaf0;color:#6a5a3d}
 
 /* ── 첫 화면 ── */
-.hm-top{text-align:center}.hm-top small{font:500 16px/1.4 "Noto Sans KR",sans-serif;color:#8a6a22}
-.hm-top h1{font:700 20px/1.3 "Gowun Batang",serif;letter-spacing:-.02em;overflow-wrap:anywhere}.hm-top h1 span{color:#4a3d1c}.hm-top h1 b{font-size:33px;letter-spacing:-.02em}.hm-top::after{content:"";display:block;width:60px;height:2px;margin:7px auto 0;background:#c9a85c}
+.hm-top{display:flex;align-items:flex-end;gap:6px;margin-bottom:-9px}.hm-top .tx{flex:1;min-width:0}.hm-top small{font:500 16px/1.4 "Noto Sans KR",sans-serif;color:#8a6a22}
+.hm-top h1{display:flex;align-items:center;gap:3px;margin-top:6px;font:700 20px/1.3 "Gowun Batang",serif;letter-spacing:-.02em;color:#4a3d1c}
+#hm button.hm-me{position:relative;display:flex;align-items:center;gap:5px;min-width:0;min-height:38px;margin-left:-3px;padding:4px 12px 4px 9px;border-radius:19px;font:inherit;letter-spacing:inherit;color:inherit;text-align:left;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hm-me::after{content:"";position:absolute;inset:-4px 0}.hm-me svg{width:18px;height:18px;stroke:#8a6a22}   /* 보이는 것보다 위아래로 조금 더 눌림(44px 이상) */
 /* 위 밤하늘 빈자리 132px: 제이쌤이 쓸 일이 있어 비워 둔 곳(2027-01-01, 예전 72px) */
-#hm .hm-paper{top:calc(env(safe-area-inset-top,0px) + 132px)}.oneul.hm-peek{position:absolute;z-index:1;right:8px;top:-68px;width:80px;height:96px}
+#hm .hm-paper{top:calc(env(safe-area-inset-top,0px) + 132px)}.oneul.hm-peek{width:84px;height:100px}
 .hm-sched{display:flex;gap:6px}.hm-sched h2{flex:none;width:42px;font:700 17px/46px "Gowun Batang",serif;text-align:center}.hm-sched .its{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .hm-paper{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:max(10px,calc(50% - 280px));right:max(10px,calc(50% - 280px));display:flex;flex-direction:column}
 .hm-in{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:16px;padding:20px 14px 22px;border-radius:18px 18px 0 0}
 .hm-in::-webkit-scrollbar{display:none}.hm-in>*{flex:none}
-/* 글은 오늘이 발 아래에서 시작하고, 스크롤해도 거기서 스르르 사라져 오늘이와 안 겹침 */
-#hm .hm-in{margin-top:24px;padding-top:8px;padding-bottom:36px;-webkit-mask-image:linear-gradient(transparent,#000 8px);mask-image:linear-gradient(transparent,#000 8px)}
+/* 스크롤하면 종이 맨 위에서 스르르 사라짐(오늘이도 같이 올라감) */
+#hm .hm-in{margin-top:4px;padding-top:8px;padding-bottom:36px;-webkit-mask-image:linear-gradient(transparent,#000 8px);mask-image:linear-gradient(transparent,#000 8px)}
 .hm-late{position:relative}.torn{padding:10px 12px 18px;background:#fde3df;clip-path:polygon(0 0,100% 0,100% 88%,94% 100%,86% 90%,77% 100%,68% 91%,58% 100%,49% 90%,40% 100%,31% 91%,22% 100%,13% 90%,5% 100%,0 92%)}
 .torn h2{font:700 17px/1.5 "Gowun Batang",serif;color:#a3322c}
 #hm .torn button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:0;border:0;background:none;color:#3a2a2a;font-weight:400;text-align:left}.torn b,.torn i{color:#a3322c}.torn i{flex:none;font-style:normal;font-weight:500}
@@ -88,6 +96,7 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 .hm-qt::before{background:#fffdf4;clip-path:polygon(1.3px 0%,0.3px 6.9%,0.2px 12.0%,1.7px 16.9%,1.7px 23.4%,0.9px 29.7%,2.3px 39.3%,0.2px 45.7%,0.6px 49.2%,3.3px 55.5%,2.6px 62.8%,0.3px 68.9%,2.7px 73.8%,2.3px 80.5%,3.2px 86.7%,2.3px 92.7%,3.5px 100%,calc(100% - 2.9px) 100%,calc(100% - 2.1px) 92.7%,calc(100% - 2.8px) 86.7%,calc(100% - 1.8px) 80.5%,calc(100% - 1.7px) 73.8%,calc(100% - 0.2px) 68.9%,calc(100% - 1.5px) 62.8%,calc(100% - 0.7px) 55.5%,calc(100% - 0.5px) 49.2%,calc(100% - 3.4px) 45.7%,calc(100% - 1.6px) 39.3%,calc(100% - 2.5px) 29.7%,calc(100% - 3.3px) 23.4%,calc(100% - 0.3px) 16.9%,calc(100% - 2.0px) 12.0%,calc(100% - 2.1px) 6.9%,calc(100% - 0.6px) 0%)}
 .hm-qt::after{background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency=".0125 .2" numOctaves="4" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 .95  .75 0 0 0 -.2"/></filter><rect width="160" height="80" filter="url(%23f)"/></svg>'),linear-gradient(rgba(255,255,255,.35),transparent 14%,transparent 86%,rgba(90,90,40,.12)),var(--tape);clip-path:polygon(4.2px 0%,5.0px 4.7%,5.4px 11.1%,7.1px 19.4%,4.4px 26.5%,6.0px 31.6%,8.2px 38.9%,2.9px 44.4%,8.5px 50.6%,4.8px 55.4%,5.3px 60.6%,2.9px 67.2%,4.0px 73.5%,3.0px 82.7%,7.8px 87.7%,4.2px 95.2%,4.7px 100%,calc(100% - 7.8px) 100%,calc(100% - 5.0px) 95.2%,calc(100% - 7.4px) 87.7%,calc(100% - 5.2px) 82.7%,calc(100% - 4.8px) 73.5%,calc(100% - 7.1px) 67.2%,calc(100% - 3.5px) 60.6%,calc(100% - 6.5px) 55.4%,calc(100% - 7.4px) 50.6%,calc(100% - 6.7px) 44.4%,calc(100% - 5.3px) 38.9%,calc(100% - 5.2px) 31.6%,calc(100% - 6.7px) 26.5%,calc(100% - 5.9px) 19.4%,calc(100% - 2.7px) 11.1%,calc(100% - 7.0px) 4.7%,calc(100% - 8.4px) 0%)}
 .hm-today small{white-space:nowrap;letter-spacing:-.06em;font-size:16px;font-weight:700;color:#6b5626}.hm-today strong{font:700 18px/1.35 "Noto Serif KR",serif;letter-spacing:-.03em;white-space:nowrap}
+.hm-today .hm-card strong{max-width:100%;line-height:1.3;letter-spacing:-.05em;white-space:normal;word-break:keep-all;text-wrap:balance}.hm-card>span{color:#8a6a22;line-height:1.3}   /* 오늘 읽을 책·장은 길면 두 줄, '읽기 ›'는 작게 */
 @keyframes hmGlow{0%,100%{box-shadow:0 2px 6px rgba(31,42,68,.2),0 0 6px rgba(201,168,92,.45)}50%{box-shadow:0 2px 6px rgba(31,42,68,.2),0 0 18px rgba(201,168,92,.95)}}
 /* 읽는 통독이 없을 때: 느리고 깊게 숨쉬는 빛 */
 @keyframes hmInvite{0%,100%{box-shadow:0 0 4px rgba(226,180,80,.35);background-color:#fffaf0}50%{box-shadow:0 0 0 2px rgba(226,180,80,.55),0 0 24px 5px rgba(240,190,80,.8);background-color:#fff1c9}}

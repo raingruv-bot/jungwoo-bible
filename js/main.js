@@ -99,7 +99,7 @@ document.addEventListener("keydown",e=>{
 })();
 applyLook();
 if(!bkBack())render();   // 읽기 안내(#hint)는 첫 화면의 [성경 읽기]를 처음 누를 때(js/first.js hmRead)
-if($("#boot")){hmStart();$("#boot").remove()}   // 앱을 열면 첫 화면(처음 한 번은 첫 인사). 기록을 가져온 뒤엔 #boot가 없어 보던 자리로(js/backup.js)
+if($("#boot")){hmStart();$("#boot").remove();lgBack()}   // 앱을 열면 첫 화면(처음 한 번은 첫 인사). 기록을 가져온 뒤엔 #boot가 없어 보던 자리로(js/backup.js)
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION(index.html 아래쪽)과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402)
